@@ -1,0 +1,16 @@
+{
+  "name": "Gruglin Summongineering",
+  "short_name": "Gruglin",
+  "description": "The last Gruglin in Hollowburrow gathers, crafts and calls back spirit companions, idle or with match-3 boards.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14201a",
+  "theme_color": "#14201a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
