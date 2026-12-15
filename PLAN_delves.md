@@ -1,0 +1,171 @@
+# Plan: Delves (turn-based dungeon floors)
+
+**Status:** a draft for Andy to approve (2026-12-14). Nothing is built. The open questions at the
+end need answers before phase D1 starts; each one has a suggested default.
+
+**The idea, in Andy's words:** "Dungeons/delves. Several floors of monsters that the player must
+navigate, they move when the player moves."
+
+**In one line:** the delve map is the strategy layer, and the match-3 battle board is the tactics
+layer. Where and how you meet a monster changes the fight.
+
+## Research: what turn-based dungeon games do well
+
+We borrow genre mechanics only. No names, characters, art or places.
+
+| Game | What it does well | What we take |
+| --- | --- | --- |
+| Pokémon Mystery Dungeon | Turns tied to your steps; random floors with stairs; traps and items on the floor; a whole party | The turn rhythm (monsters move when you move), stairs and floor items |
+| Shiren the Wanderer | Every monster has its own movement and trick, so each one is a small puzzle; tense push-your-luck | Monsters with distinct, learnable moves. *Not* its harshness: you lose everything when you fall |
+| Hoplite (phone) | A tiny grid; every enemy shows what it will do next; a floor takes 1–2 minutes; one upgrade per floor | Readable intents on the map, short floors, a pick-one boon per floor |
+| Crypt of the NecroDancer | Monster patterns you learn and dance around | Simple fixed patterns for each kind of monster |
+| Desktop Dungeons | 10-minute runs; exploring is a resource; every fight's result shown before you commit | Show what a fight will start like before you bump into a monster |
+| Dungeon Raid / Puzzle Quest | Match-3 as the fight itself | Already ours: the battle board |
+| Darkest Dungeon / Slay the Spire | Wear and tear across fights; retreat or press on | HP and spirit charge carry over; cash out at each staircase |
+
+**Lessons:**
+- Telegraph everything. On a phone screen, a surprise hit feels unfair, while a foreseen one
+  feels like your own mistake.
+- Keep floors short (2–4 minutes).
+- Make position matter more than grinding.
+- The run should end on the player's choice (leaving at the stairs) more often than on a faint.
+
+## How a delve plays
+
+1. **Enter** from the delve door. Pick your spirits and gear as for a battle.
+2. **Each floor** is a grid of rooms and corridors under fog of war. Find the stairs.
+3. **Every step you take, each monster takes its step.** Monsters show an arrow for their next
+   step, using the intent idea from Phase 4 of the feel plan.
+4. **Bump into a monster** (or let one reach you) to open the battle board.
+5. **At each staircase:** go deeper or leave with your haul. Loot improves on each floor, and the
+   last floor has a boss.
+
+### Moving (phone first)
+- **Tap a tile** to walk there along the shortest path. Walking stops when a monster comes into
+  view or next to you.
+- **Swipe** to take one step.
+- **A Wait button** passes one turn, for timing a patrol.
+- **Tap a monster next to you** to attack it.
+- Keyboard and mouse work too (arrow keys, space to wait).
+
+### Monster kinds
+Each kind has an icon (a shape, not a colour) above it, and its next step shows as an arrow:
+
+| Kind | Moves | Icon |
+| --- | --- | --- |
+| Wanderer | A random step, or stays put | ↻ |
+| Chaser | Comes straight at you once it sees you | ‼ |
+| Sleeper | Doesn't move until you end a turn next to it | Zz |
+| Guard | Stands by the stairs or a chest and never leaves it | ⚓ |
+| Slowpoke | Moves every other turn | ⏳ |
+
+Later delves can add new kinds: one that moves two steps, one that moves in straight lines.
+
+### Meeting a monster
+Before you bump, the monster's tag shows what the start of the fight will be:
+
+| How you meet | Fight starts with |
+| --- | --- |
+| **Ambush:** it's asleep, or you reach it from behind | Its attack dial starts 2 moves later |
+| **Even:** face to face | Normal |
+| **Jumped:** it reaches you first | Its first attack comes 1 move sooner |
+
+- **One fight at a time.** Other monsters freeze while a board is open.
+- **A monster that is next to you when a fight ends jumps you next.** Being surrounded is a real
+  and readable danger.
+
+### Fights
+- **Skirmish boards for ordinary monsters:** about 6 moves. If the monster survives, it keeps its
+  HP and its attack dial. The board closes and the map turn goes on, so you can retreat, lure it
+  or finish it later.
+- **Full boards for elites and the boss,** with the Phase 4 intents and weaknesses.
+- **What carries over:** HP and spirit charge carry over between fights on a floor. Block resets.
+  Gear works as usual.
+- **Healing is scarce** and comes from Moss matches, springs and food. There is no regeneration
+  per step, so waiting around never heals you.
+
+### Things on the floor
+- **Chests:** loot. Some are guarded.
+- **Springs:** heal once.
+- **Shrines:** choose 1 of 3 boons for the rest of this delve. Each boon ties to a tile, for
+  example "Water tiles also heal 1", "the first special each fight is free" or "Spark resists are
+  ignored".
+- **Traps:** hidden until stepped on or spotted.
+  - A root trap roots tiles on your next board.
+  - A pit drops you a floor and costs HP.
+  - An alarm wakes the sleepers.
+- **Skill obstacles** tie the idle skills into delves. Each one only ever guards optional loot or
+  shortcuts, never the stairs:
+  - Woodcutting chops bramble walls.
+  - Mining breaks rubble.
+  - Fishing crosses pools.
+  - Foraging finds hidden caches.
+- **Spirit map powers:** each spirit in the party can use one power per floor. For example,
+  Chopsy fells a bramble wall at any level, and Clonk knocks a sleeper back a tile.
+
+### Not stalling
+- Each floor has a **lantern** that burns down as you take steps. It shows as a bar *and* a flame
+  that shrinks.
+- When it runs out, "the dark stirs": every sleeper wakes and wanderers become chasers.
+- Nothing is lost outright, but lingering gets dangerous.
+
+### Ending a delve (forgiving)
+- **Leaving at a staircase** banks everything found so far.
+- **Fainting:** your spirits carry you home. You keep everything banked at the last staircase and
+  lose only what was found on the current floor. Nothing lasting is lost (CLAUDE.md "Keep it
+  forgiving").
+- **Rewards:**
+  - delve-only materials for a new tier of gear;
+  - spirit XP;
+  - a boss trophy;
+  - a bonus for each delve's first clear.
+- **Idle progress keeps ticking** during a delve, as it does during any board.
+
+### Saving
+- The delve saves after every turn: the floor, its seed, the positions and the HP. Closing the app
+  and reopening it resumes on the same turn.
+- Save the floor's seed rather than the whole map. Add a `delve` field to the save with a
+  `migrate` step (notes/saves.md).
+
+### Surprise reveal
+- Nothing hints at delves before they unlock: no locked menu entry and no greyed-out door.
+- The door appears on the home island with a short story beat when the unlock condition is met
+  (see open questions).
+- Delve-only monsters stay unseen until met.
+
+## Build phases (one fresh session each)
+
+| Phase | Builds | Done when |
+| --- | --- | --- |
+| **D0 Mockup** | Two or three mockups of the map screen (look, HUD, monster tags, lantern) on real game frames, beside the island screen | Andy picks one. Nothing is wired in yet |
+| **D1 Map core** | `js/delve.js`: seeded floor generation, fog, tap-to-walk and swipe, turn lock, the 5 monster kinds with arrows, stairs. A bump opens the existing full battle board | Floors play end to end. The test page checks that 1,000 seeds all connect start to stairs and no monster starts next to you |
+| **D2 Encounters** | Ambush, Even and Jumped; skirmish boards; HP and charge carry-over; surviving monsters keep HP and dial; jump-after-fight | A careful player can win a fight they would lose head-on by using position. Tests cover each encounter type |
+| **D3 Delve loop** | 3 floors, a boss floor, cash-out at the stairs, banked loot, fainting, the lantern, rewards, the unlock and its reveal, save and resume each turn | A full delve can be played, quit mid-floor and resumed. A faint keeps the banked loot (tested) |
+| **D4 Floor things** | Chests, springs, shrines and boons, traps, skill obstacles, spirit map powers | Every item has an icon and a test. Obstacles never block the stairs (checked over seeds) |
+| **D5 Feel and balance** | Sounds, step juice, a first-delve tutorial floor, bot runs for floor time and survival | A floor averages 2–4 minutes. A new player clears floor 1 most of the time. Calm mode is respected |
+
+**Size:** about the same as feel plan Phases 1–4 together. D1 is the riskiest: if moving on the
+grid doesn't feel good on a phone, stop and rethink before D2.
+
+## Open questions for Andy (suggested default first)
+
+1. **What fainting costs:**
+   - (default) Keep everything banked at the last staircase; lose only the current floor's finds.
+   - Or keep half the whole haul.
+2. **The unlock:**
+   - (default) A sealed burrow door on the home island opens after you've beaten Thornback and
+     called back two spirits.
+   - Or a door you build at the workshop.
+3. **Fights:**
+   - (default) Skirmish boards (about 6 moves) for ordinary monsters; full boards for elites and
+     the boss.
+   - Or a full board every time.
+4. **The map's look:** the same isometric style as the islands, or flat top-down, which is easier
+   to tap. Let D0's mockups decide.
+5. **Floors:** (default) the first delve has 3 floors plus the boss; later delves have 5.
+6. **Monsters:**
+   - (default) Delves mix the existing foes with 2–3 new delve-only monsters, kept as a surprise.
+   - Or existing foes only at first.
+7. **The name:** "delve" is a placeholder. Suggestions: the Deep Burrows, the Undertunnels or the
+   Sunken Warren. In the story, these could be the old burrows that monsters took over after the
+   King emptied Hollowburrow.
