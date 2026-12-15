@@ -1,0 +1,34 @@
+# Saves
+
+## Save key
+
+Saves live in `localStorage` (through `store` in `js/core.js`, which swallows storage errors).
+The key is `SAVEKEY`: `grublin-save-v1` for players (the old spelling stays, or saves are lost).
+In test mode (`?test` in the URL) it is `grublin-save-test`, so tests never touch a player's save.
+Every write goes through `SAVEKEY`; never write another key without a test-mode version.
+
+## Shape and version
+
+`fresh()` in `js/world.js` is the whole save shape with defaults. `S.v` is the save version
+(`SAVE_V` in `js/save.js`). Every new field goes in `fresh()`, in `migrate` when it needs more
+than a default, and in the test page's old-save check.
+
+## Load and migrate
+
+`loadSave(raw)` parses, then `migrate(loaded)` returns a full state: it merges onto `fresh()`
+(new fields get defaults, nested `set` and `buff` too) and runs one numbered step per format change.
+Today's steps are the v1 fix-ups that used to sit in `boot()`: `beaten` from old items, `strength`
+XP from `attack`, empty maps, no saved Deepwood without the rootway. Add a step by raising `SAVE_V`
+and adding `if(v<N){...}`.
+
+## Export and import
+
+Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"
+writes it to `SAVEKEY` and reloads, so it runs through `migrate` like any save. "Start over" sets
+`skipSave`, clears the key and reloads.
+
+## Offline catch-up
+
+`save()` stamps `S.t`. On boot, and when the tab comes back (`visibilitychange`), `catchUp(sec)`
+replays the idle game in 0.5 s steps with `OFF=true` (no effects), capped at 8 hours (more with
+upgrades), then shows "While you were away".

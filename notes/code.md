@@ -1,0 +1,37 @@
+# Code layout
+
+## Files and load order
+
+`index.html` holds the markup and loads `css/style.css`, then these classic scripts in order:
+
+| File | Owns |
+| --- | --- |
+| `js/core.js` | `VERSION`, `TEST`, `SAVEKEY`, helpers (`$`, `clamp`, `rnd`, `ri`, `esc`, `store`). |
+| `js/data.js` | Content tables: `SKILLS`, `ITEMS`, `SLOTS`, `NODES`, `STATIONS`, `RECIPES`, `FOES`, `GRUBS`, `EMP`, `JOBS`, `RESTORE`, `REGIONS`, `STYLES`, the XP curve (`XPT`, `lvlOf`). |
+| `js/world.js` | State `S` (`fresh()`), the island (`buildWorld`, `buildHub`, `buildDeep`, `OBJ`, `foes`), pathfinding (`astar`), the player `P` and tasks, stats (`maxHP`, `maxHit`, `pDef`), items and XP (`give`, `take`, `addXP`), island combat, actives, `update(dt)`, restore, travel, summoning. |
+| `js/render.js` | Canvas `#cv`: `resize`, `buildGround`, sprites (`drawGruglin`, `drawFoe`, `drawObj`), particles and floaters, `render()`, `tickFX`. |
+| `js/ui.js` | Island input (`tap`, `interact`), toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, goals (`currentGoal`), tips, `updateHUD`. |
+| `js/board.js` | Every match-3 board (notes/board.md). |
+| `js/audio.js` | `unlockAudio`, `tone`, `sfx`, haptics (`buzz`). |
+| `js/save.js` | `save`, `exportSave`, `migrate`, `loadSave`, `restoreTask`, `catchUp` (notes/saves.md). |
+| `js/changelog.js` | `CHANGELOG`, the What's new list (notes/ui.md "Changelog"). |
+| `js/main.js` | `frame` (the loop), `boot`, the `window.__G` test hooks, service worker registration. |
+
+## Shared scope
+
+The game was one IIFE. It is now classic scripts (no modules, no build) whose top-level `const`,
+`let` and `function` declarations share the page's global lexical scope, so every file sees every
+other file's names, as before.
+
+- **Only `main.js` runs the game** (`boot()` at its end). Other files only declare things and add
+  event listeners. A top-level statement must not call a function from a *later* file: function
+  declarations hoist only within their own file.
+- Top-level `let`/`const` names are not `window` properties. Tests reach state through `window.__G`.
+- Don't name a top-level declaration after a locked `window` property (`top`, `location`,
+  `document`, `window`): it is a SyntaxError that stops the whole file.
+
+## Adding a file
+
+Add its `<script>` tag in `index.html` at the right place in the order, add it to `FILES` in
+`sw.js`, change `CACHE`, add it to the table above and to `tests/index.html` if the test page lists
+files.

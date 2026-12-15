@@ -1,0 +1,35 @@
+# Testing
+
+## Test page
+
+`tests/index.html`, served with the game: open `http://localhost:8765/tests/` in the browser pane.
+It loads the game in an iframe as `../index.html?test`, runs scripted checks through
+`window.__G`, and prints `TEST OK` or each `FAILED` line. Pass means `TEST OK` and no `FAILED`.
+It takes a few seconds. Run it after every change.
+
+## Test mode
+
+`?test` sets `TEST` in `js/core.js`: the save key becomes `grublin-save-test` (notes/saves.md), and
+the service worker is not registered. The test page clears that key before it starts, so every run
+begins from a fresh game. Nothing else in the game changes.
+
+## Hidden pane
+
+When the browser pane is hidden, `requestAnimationFrame` pauses, so the game's own loop stops.
+The tests never wait on frames: they step boards by hand with `__G.boardStep(1/60)` and set `B.L`
+(the board layout `boardRender` normally sets) when it is missing, so flights launch.
+
+## Checks
+
+- An invalid swap costs no move; a valid swap does.
+- A battle against `mudslug` and against `thornback` can be won (best-move bot, strong stats).
+- A Focus board ends after 20 moves.
+- Nothing stays in `B.pend` after flights land.
+- The score shown in the board HUD matches `B.score`.
+- An old (v1, pre-migrate) save object loads through `migrate` with its progress kept.
+
+## Adding a check
+
+Add a `check('name', () => {...})` block in `tests/index.html`. Use `__G` hooks; add a hook to
+`window.__G` in `js/main.js` if one is missing (mark it as a test hook). A bug fix comes with a
+check that would have caught it.
