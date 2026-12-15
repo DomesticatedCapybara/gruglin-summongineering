@@ -5,6 +5,18 @@
 let skipSave=false;
 function serialTask(){if(!task)return null;if(task.type==='gather')return{type:'gather',id:task.obj.id};if(task.type==='refine')return{type:'refine',id:task.obj.id,r:task.rec.id};if(task.type==='fight')return{type:'fight',id:task.foe.idx};if(task.type==='summon')return{type:'summon',g:task.g};if(task.type==='restore')return{type:'restore',id:task.obj.id};return null}
 function save(){if(skipSave)return;S.pos={x:P.x,y:P.y};S.task=serialTask();S.t=Date.now();store.set(SAVEKEY,JSON.stringify(S))}
+// Loading: parse the stored JSON (null if missing or not a save), then migrate() it to a full current state.
+function loadSave(raw){if(!raw)return null;let d=null;try{d=JSON.parse(raw)}catch(e){return null}return d&&typeof d==='object'&&d.xp?d:null}
+function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
+  // every load: new fields get defaults (nested settings and buffs too)
+  s.set=Object.assign(fresh().set,d.set||{});s.buff=Object.assign(fresh().buff,d.buff||{});
+  for(const k of['beaten','foeStars','mastery','insp','bond','restored','seen','tick','cd'])s[k]=s[k]||{};
+  // v1 -> v2 (v1.0 to v1.3 saves): beaten foes from the items they dropped, Strength xp from Attack
+  if(v<2){if(!d.beaten){const m={goo:'mudslug',thorn:'thornback',chitin:'grubcrab',pelt:'bramblewolf',heartwood:'rotstump',gnarlheart:'oldgnarl'};for(const[i,k]of Object.entries(m))if((s.got||{})[i])s.beaten[k]=1}
+    if(d.xp.strength===undefined)s.xp.strength=d.xp.attack||0}
+  // every load: no Deepwood without the rootway, every skill has xp
+  if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
+  s.v=SAVE_V;return s}
 function exportSave(){S.pos={x:P.x,y:P.y};S.task=serialTask();S.t=Date.now();return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function restoreTask(st){if(!st)return;const o=OBJ[st.id];
   if(st.type==='gather'&&o){task={type:'gather',obj:o,prog:0,arrived:false}}

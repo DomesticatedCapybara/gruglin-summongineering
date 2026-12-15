@@ -13,6 +13,9 @@ It takes a few seconds. Run it after every change.
 the service worker is not registered. The test page clears that key before it starts, so every run
 begins from a fresh game. Nothing else in the game changes.
 
+The game saves on `pagehide`: to load a prepared save, unload the iframe (`about:blank`) first,
+then write the save, then load the game again.
+
 ## Hidden pane
 
 When the browser pane is hidden, `requestAnimationFrame` pauses, so the game's own loop stops.

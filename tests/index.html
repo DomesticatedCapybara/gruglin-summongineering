@@ -113,6 +113,32 @@ async function run() {
     });
   }
 
+  // An old v1 save (shape from v1.0 to v1.3): no strength xp, no beaten map, missing settings, in the
+  // Deepwood without the rootway. It must load with its progress kept.
+  const OLD = { v: 1, xp: { woodcut: 900, mining: 400, attack: 350, defense: 120 }, bag: { shiny: 7 }, got: { goo: 3, thorn: 1, shiny: 7 },
+    grubs: [], party: [], hp: 15, pos: null, task: null, region: 'deep', set: { sound: false }, intro: true, t: Date.now() - 5000 };
+  await check('migrate turns an old v1 save into a full current one', () => {
+    const s = G.migrate(JSON.parse(JSON.stringify(OLD)));
+    expect(s.v === G.SAVE_V, 'version ' + s.v);
+    expect(s.xp.woodcut === 900 && s.xp.strength === 350, 'xp not kept/migrated: ' + JSON.stringify(s.xp));
+    expect(s.beaten.mudslug && s.beaten.thornback && !s.beaten.grubcrab, 'beaten not rebuilt: ' + JSON.stringify(s.beaten));
+    expect(s.region === 'hub', 'left in the Deepwood without the rootway');
+    expect(s.set.sound === false && s.set.bspeed !== undefined && s.set.tips !== undefined, 'settings not merged: ' + JSON.stringify(s.set));
+    expect(s.bag.shiny === 7 && s.buff && s.bond && s.mastery, 'fields missing');
+    expect(Object.keys(G.S.xp).every(k => typeof s.xp[k] === 'number'), 'a skill has no xp');
+  });
+
+  await check('an old v1 save loads in the game', async () => {
+    frame.src = 'about:blank'; // unload first: the game saves on pagehide
+    expect(await waitFor(() => !frame.contentWindow.__G), 'the game did not unload');
+    localStorage.setItem(TEST_KEY, JSON.stringify(OLD));
+    frame.src = '../index.html?test';
+    expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot with the old save');
+    W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
+    expect(G.S.v === G.SAVE_V && G.S.xp.woodcut === 900 && G.S.xp.strength === 350 && G.S.bag.shiny === 7, 'progress lost: ' + JSON.stringify(G.S.xp));
+    expect(G.REGION === 'hub', 'region ' + G.REGION);
+  });
+
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

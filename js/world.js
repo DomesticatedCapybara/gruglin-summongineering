@@ -2,7 +2,7 @@
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 'use strict';
 /* =================== STATE =================== */
-const fresh=()=>({v:1,xp:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),bag:{},got:{},grubs:[],party:[],hp:20,pos:null,task:null,cd:{},buff:{shield:0,shieldT:0,over:0,wild:0},tick:{},t:Date.now(),
+const fresh=()=>({v:SAVE_V,xp:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),bag:{},got:{},grubs:[],party:[],hp:20,pos:null,task:null,cd:{},buff:{shield:0,shieldT:0,over:0,wild:0},tick:{},t:Date.now(),
   set:{sound:true,lite:false,frame:'off',tips:true,haptic:true,bspeed:1},tips:{},intro:false,region:'hub',bond:{},restored:{},style:'stab',rootway:false,gnarl:0,bounties:[],boost:{},up:{},cos:{},owned:{},luckyT:0,beaten:{},foeStars:{},mastery:{},insp:{},surge:0,kills:0,seen:{}});
 let S=fresh();
 const lv=k=>lvlOf(S.xp[k]||0);

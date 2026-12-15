@@ -11,9 +11,7 @@ let hudT=0,sheetT=0,saveT=0;
 
 /* =================== BOOT =================== */
 function boot(){
-  const raw=store.get(SAVEKEY);let loaded=null;if(raw){try{loaded=JSON.parse(raw)}catch(e){}}
-  if(loaded&&loaded.xp){S=Object.assign(fresh(),loaded);S.set=Object.assign(fresh().set,loaded.set||{});S.buff=Object.assign(fresh().buff,loaded.buff||{});for(const k of['beaten','foeStars','mastery','insp'])S[k]=S[k]||{};if(!loaded.beaten){const m={goo:'mudslug',thorn:'thornback',chitin:'grubcrab',pelt:'bramblewolf',heartwood:'rotstump',gnarlheart:'oldgnarl'};for(const[i,k]of Object.entries(m))if((S.got||{})[i])S.beaten[k]=1}
-  if(loaded.xp&&loaded.xp.strength===undefined)S.xp.strength=loaded.xp.attack||0;for(const k of['bond','restored','seen','tick','cd'])S[k]=S[k]||{};if(S.region==='deep'&&!S.rootway)S.region='hub';for(const k of Object.keys(SKILLS))S.xp[k]=S.xp[k]||0}
+  const loaded=loadSave(store.get(SAVEKEY));if(loaded)S=migrate(loaded);
   REGION=S.region||'hub';buildWorld();
   if(S.pos&&walk(Math.floor(S.pos.x),Math.floor(S.pos.y))){P.x=S.pos.x;P.y=S.pos.y}
   S.party=S.party.filter(g=>S.grubs.includes(g));syncComps();
@@ -31,7 +29,7 @@ function boot(){
     x.save();x.translate(sz/2,sz*.78);x.scale(1,.42);x.strokeStyle='rgba(185,140,255,.85)';x.lineWidth=sz*.02;x.beginPath();x.arc(0,0,sz*.36,0,7);x.stroke();x.lineWidth=sz*.008;x.beginPath();for(let k=0;k<=5;k++){const a=k*Math.PI*4/5-Math.PI/2;x.lineTo(Math.cos(a)*sz*.3,Math.sin(a)*sz*.3)}x.stroke();x.restore();
     const s=sz/(mask?78:72);x.translate(sz/2,sz*(mask?.76:.82));drawGruglin(x,0,0,s,{skin:'#7fbf4d',body:'#5b3f8c',player:1,dir:1,seed:1},0.6);return c.toDataURL('image/png')},
     // test hooks (tests/index.html, notes/testing.md)
-    get B(){return B},bHUD,bBestMove,FOCUS_MOVES,NODES,FOES,openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,get S(){return S},P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
+    get B(){return B},bHUD,migrate,SAVE_V,bBestMove,FOCUS_MOVES,NODES,FOES,openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,get S(){return S},P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
 }
 boot();
 // offline play when hosted (GitHub Pages); the claude.ai preview blocks service workers, so this quietly does nothing there
