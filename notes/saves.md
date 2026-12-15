@@ -29,6 +29,11 @@ region load as they were; `goTo` puts the player straight at the work spot.
 **`pick` (v1.7, no version step):** the node or recipe you last trained in each skill, which its page's vignette
 shows while you train something else (notes/ui.md "Village hub"). A plain `fresh()` default (`{}`).
 
+**v3 -> v4 (v1.6 and v1.7 saves, PLAN_hub.md H3):** `built` (building id -> tier, 1 rebuilt, 2 upgraded) is what
+the village has shown so far; `checkBuilds()` plays a repair moment for each tier above it. The step fills `built`
+with what the save's progress already earned (`builtNow(s)`), so old players see their village rebuilt at once,
+with no burst of repair moments.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

@@ -369,7 +369,7 @@ async function run() {
   await check('H2: every summoned spirit is at work in the village', () => {
     const s0 = { grubs: G.S.grubs.slice(), party: G.S.party.slice() };
     for (let n = 1; n <= 8; n++) {
-      G.S.grubs = Object.keys(G.VJOB).slice(0, n); G.S.party = []; G.hubRender();
+      G.S.grubs = Object.keys(G.HOME).slice(0, n); G.S.party = []; G.hubRender();
       const shown = G.HIT.filter(h => h.act.sheet === 'gruglins').length; expect(shown === n, n + ' spirits summoned but ' + shown + ' shown');
     }
     W.eval('time += 3'); G.hubRender(); // Brakka patrols: still shown mid-walk
@@ -388,6 +388,65 @@ async function run() {
     nt.querySelector('[data-act=stopT]').click(); expect(!G.task, 'Stop on the card did not stop'); G.renderTray();
     expect(/Resting/.test(nt.textContent), 'the card does not say Resting'); nt.querySelector('[data-act=trayOpen]').click();
     expect(G.trayOpen && nt.hidden, 'tapping Resting does not open the tray');
+  });
+  // --- rebuilding the village (PLAN_hub.md H3) ---
+  const snap = () => JSON.parse(JSON.stringify({ xp: G.S.xp, restored: G.S.restored, rootway: G.S.rootway, grubs: G.S.grubs, party: G.S.party, built: G.S.built, up: G.S.up, seen: G.S.seen, set: G.S.set }));
+  const back = s0 => { Object.assign(G.S, JSON.parse(JSON.stringify(s0))); G.V.init = false; };
+  const ruins = () => { if (G.task) W.eval('stopTask()'); for (const k in G.S.xp) G.S.xp[k] = 0; G.S.restored = {}; G.S.rootway = false; G.S.seen.deep = 0; G.S.grubs = []; G.S.party = []; G.S.built = {}; G.S.up = {}; };
+  const lookAt = (i, j, z) => { const [x, y] = W.eval('VP(' + i + ',' + j + ')'); G.V.init = true; G.V.x = x; G.V.y = y; G.V.Z = z || 1; G.hubRender(); };
+  const XPT = l => W.eval('XPT[' + l + ']');
+  await check('H3: a new save starts in ruins, and rubble names nothing', () => {
+    const s0 = snap(); try { G.closeSheet(); ruins();
+    expect(G.BUILDS.every(b => b.tier(G.S) === 0), 'something stands on a new save');
+    expect(G.checkBuilds() === 0 && !Object.keys(G.S.built).length, 'a repair moment on a new save');
+    expect(G.rebuiltFrac() === 0, 'the village is not fully run down');
+    const names = W.eval('BUILDS.filter(b=>b.kind!=="shop").map(bName)');
+    for (const [i, j] of [[0, 0], [-6, 3], [4, -5], [1, 5], [-3, -5]]) { lookAt(i, j, 1.6); for (const n of names) expect(!G.vLabs.includes(n), 'rubble is labelled "' + n + '"'); }
+    expect(!G.VDRAWN.has('camp'), 'the camp shows before the Rootway is cleared');
+    lookAt(-7, 3.4, 1.2); const r = G.HIT.find(h => h.act.rubble === 'lean'); expect(r, 'the lean-to rubble is not tappable');
+    G.hubTap(r.x, r.y); expect(!G.sheetMode || W.document.getElementById('sheet').hidden, 'tapping rubble opened a page');
+    G.S.grubs = ['chopsy']; G.hubRender(); expect(G.VSPOT.chopsy && G.VSPOT.chopsy.home === null, 'a spirit works at a building that does not exist');
+    G.openSkill('woodcut'); expect(/Drifting by the Circle/.test(sheetText()), 'the skill page does not say the spirit has no home');
+    G.openSheet('map'); const mt = sheetText();
+    for (const n of names.concat(['Scout'])) expect(!mt.includes(n), 'the Map names "' + n + '" before it is rebuilt');
+    expect(/Nothing yet/.test(mt) && /heaps of rubble/.test(mt), 'the Map does not show the village in ruins');
+    G.closeSheet(); } finally { back(s0); }
+  });
+  await check('H3: progress rebuilds the village with a repair moment, and spirits move in', () => {
+    const s0 = snap(); try { G.closeSheet(); ruins(); G.S.grubs = ['chopsy', 'clonk', 'brakka']; G.S.party = [];
+    G.S.xp.woodcut = XPT(5); expect(G.checkBuilds() === 1 && G.S.built.lean === 1, 'Woodcutting 5 did not rebuild the lean-to');
+    expect(/Rebuilt: Woodcutter's Lean-to/.test(G.banner), 'no banner: ' + G.banner);
+    expect(G.VFXB.some(f => f.id === 'lean') && W.eval('MOVEIN.chopsy') != null, 'no dust, or Chopsy does not move in');
+    lookAt(-6, 3, 1); expect(G.VDRAWN.has('lean'), 'the lean-to is not drawn');
+    W.eval('time += 3'); G.hubRender();
+    expect(G.VSPOT.chopsy && G.VSPOT.chopsy.home === 'lean', 'Chopsy is not working at the lean-to');
+    expect(G.VSPOT.clonk && G.VSPOT.clonk.home === null, 'Clonk works at a quarry shack that does not exist');
+    G.S.xp.woodcut = XPT(15); G.checkBuilds(); expect(G.S.built.lean === 2 && /upgraded/.test(G.banner), 'Woodcutting 15 did not upgrade the lean-to');
+    G.S.xp.smelt = XPT(5); G.checkBuilds(); expect(G.S.built.smelter === 1, 'the smelter hut was not rebuilt');
+    G.S.restored.grubbin = 1; G.checkBuilds(); expect(G.S.built.grubbin === 1 && G.homeOf('brakka'), 'Brakka did not move into the Watch Burrow');
+    expect(G.rebuiltFrac() > 0, 'the dusk tint does not lift');
+    G.openSkill('woodcut'); expect(/Chopping in the grove/.test(sheetText()), 'the skill page still says Chopsy drifts');
+    G.openSheet('map'); const mt = sheetText(); expect(/Woodcutter's Lean-to/.test(mt) && /upgraded/.test(mt) && /Chopsy: Woodcutter's Lean-to/.test(mt), 'the Map does not list what was rebuilt: ' + mt.slice(0, 300));
+    const c = doc().querySelector('#shBody canvas.mapc'); expect(c, 'no drawn map'); G.vigTick(true); expect(c._d && ink(c).lit > 50, 'the map did not draw');
+    const n = G.vigDraws; W.eval('time += 1'); G.vigTick(true); expect(G.vigDraws === n, 'the still map redraws every frame');
+    expect(G.mapPins().map(p => p.id).join() === 'hub,root', 'the map pins the Deepwood before it is found');
+    G.mapGo('root'); expect(doc().getElementById('mp-root').classList.contains('flash'), 'a map pin does not lead to its card');
+    G.S.rootway = true; G.checkBuilds(); expect(G.S.built.camp === 1, 'no camp after the Rootway');
+    G.closeSheet(); } finally { back(s0); }
+  });
+  await check('H3: upgrades show in the village, and only what is on screen is drawn', () => {
+    const s0 = snap(); try { G.closeSheet(); G.S.up = { lantern: 1, bounty4: 1, magpie: 1 }; lookAt(0, 0, 1);
+    for (const k of ['lantern', 'bounty4', 'magpie']) expect(G.VDRAWN.has(k), k + ' is not shown in the village');
+    G.S.up = {}; G.hubRender(); expect(!['lantern', 'bounty4', 'magpie'].some(k => G.VDRAWN.has(k)), 'an upgrade shows before it is bought');
+    lookAt(-7, 3.4, 1.9); expect(G.VDRAWN.has('lean') && !G.VDRAWN.has('shack') && !G.VDRAWN.has('tinker'), 'buildings off screen were drawn: ' + [...G.VDRAWN].join());
+    G.S.set.fx = 'calm'; G.S.set.lite = true; G.VFXB.push({ id: 'lean', b: W.eval('time') }); G.hubRender(); G.S.set.fx = 'full'; G.S.set.lite = false; G.hubRender();
+    } finally { back(s0); }
+  });
+  await check('H3: a v1.7 save loads with what it earned already standing, quietly', () => {
+    const m = G.migrate({ v: 3, xp: { woodcut: XPT(16), smelt: XPT(6), mining: 10 }, restored: { mossfoot: 1 }, rootway: true, grubs: ['chopsy'], party: [], seen: {}, set: {} });
+    expect(m.v === G.SAVE_V && G.SAVE_V >= 4, 'no save version bump');
+    expect(m.built.lean === 2 && m.built.smelter === 1 && m.built.mossfoot === 1 && m.built.camp === 1 && !m.built.shack, 'built: ' + JSON.stringify(m.built));
+    const s0 = snap(); ruins(); Object.assign(G.S, { xp: JSON.parse(JSON.stringify(m.xp)), restored: m.restored, rootway: true, built: m.built }); try { expect(G.checkBuilds() === 0, 'an old save replays its repair moments'); } finally { back(s0); }
   });
   await check('hub: the Rootway clears from the Map, and the Deepwood appears', () => {
     G.S.xp.woodcut = Math.max(G.S.xp.woodcut, 5000); G.give('mosslog', 10); G.give('thornsigil', 2);

@@ -1,0 +1,127 @@
+// Gruglin Summongineering: rebuilding Hollowburrow (PLAN_hub.md H3). Every building in the village has a tier
+// worked out from progress (skills, spirits called back, restored burrows, the Rootway): 0 rubble, 1 rebuilt,
+// 2 upgraded. A rise in tier plays the repair moment (building dust, a chime, a banner, the spirit moving in).
+// Spirits work at their own rebuilt building; until it exists they drift by the Summoning Circle.
+// Classic script; all js/ files share one top-level scope (notes/code.md).
+'use strict';
+/* =================== THE BUILDINGS =================== */
+// skill buildings come back at level 5 and are upgraded at level 15
+const SK_BUILD=5,SK_UPGRADE=15;
+const skTier=(s,k)=>{const l=lvlOf((s.xp||{})[k]||0);return l>=SK_UPGRADE?2:l>=SK_BUILD?1:0};
+// kind: shop (a workshop: its station stands in the open among the rubble until the hut is rebuilt), lean, shack,
+// well, garden, burrow (RESTORE), camp. job: where its spirit works once it has moved in [i,j,dir].
+// d: shown when it is rebuilt, u: when it is upgraded. Rubble never says what it will become (surprise reveals).
+const BUILDS=[
+  ...VHUTS.map(([st,i,j,o])=>({id:st,kind:'shop',st,sk:SKILL_OF_STATION[st],at:[i,j],o,tier:s=>skTier(s,SKILL_OF_STATION[st])})),
+  {id:'lean',kind:'lean',n:"Woodcutter's Lean-to",i:'🪓',sk:'woodcut',at:[-7.0,3.4],tier:s=>skTier(s,'woodcut'),d:'A roof for the axes, and a log pile by the grove.',u:'A proper log store, stacked high.'},
+  {id:'shack',kind:'shack',n:'Quarry Shack',i:'⛏️',sk:'mining',at:[4.1,-6.6],tier:s=>skTier(s,'mining'),d:'A shed by the quarry for picks and ore.',u:'An ore cart, back on its wheels.'},
+  {id:'well',kind:'well',n:'The Well',i:'🎣',sk:'fishing',at:[3.7,4.0],tier:s=>skTier(s,'fishing'),d:'The well has a winch and fresh water again.',u:'A little roof keeps the rain off the rope.'},
+  {id:'garden',kind:'garden',n:'Moss Garden',i:'🌿',sk:'forage',at:[-.6,5.1],tier:s=>skTier(s,'forage'),d:'The weeds are out and the rows are dug.',u:'A fence, and a scarecrow made of junk.'},
+  ...VLOTS.map(([rid,i,j,o])=>({id:rid,kind:'burrow',rid,at:[i,j],o,tier:s=>(s.restored||{})[rid]?1:0,quiet:1})),
+  {id:'camp',kind:'camp',n:"Scout's Camp",i:'⛺',at:[.5,-6.7],tier:s=>s.rootway?1:0,quiet:1,hidden0:1}];
+const BUILD_BY={};for(const b of BUILDS)BUILD_BY[b.id]=b;
+// each spirit's home: [building, i, j, dir]
+const HOME={chopsy:['lean',-5.8,2.7,-1],clonk:['shack',2.8,-5.5,-1],gloop:['well',4.4,4.7,-1],mendle:['garden',.2,5.7,-1],sparkwick:['smelter',-3.6,.5,-1],
+  pip:['tinker',3.1,-1.3,1],brakka:['grubbin',3.0,6.1,-1],fernwhisk:['camp',1.2,-5.9,-1]};
+const bName=b=>b.n||(b.st?STATIONS[b.st].n:RESTORE[b.rid].n);
+const bIcon=b=>b.i||(b.sk?SKILLS[b.sk].i:'🏠');
+const bTier=(id,s=S)=>BUILD_BY[id].tier(s);
+const builtNow=s=>{const o={};for(const b of BUILDS){const t=b.tier(s);if(t)o[b.id]=t}return o};
+const homeOf=q=>HOME[q]&&bTier(HOME[q][0])>=1?HOME[q]:null;
+// how rebuilt the village is, 0 to 1 (the dusk tint lifts as it grows)
+function rebuiltFrac(){let a=0,m=0;for(const b of BUILDS){if(b.hidden0)continue;a+=b.tier(S);m+=b.kind==='burrow'?1:2}return m?a/m:0}
+
+/* =================== THE REPAIR MOMENT =================== */
+// checkBuilds() runs with the HUD (every 0.1 s). A tier that rose since S.built plays dust at that building, a
+// chime and a banner (restored burrows and the Rootway have their own banner already), and its spirit moves in.
+let VFXB=[],MOVEIN={};
+function checkBuilds(){const S_=S.built||(S.built={});const up=[];
+  for(const b of BUILDS){const t=b.tier(S);if(t>(S_[b.id]||0)){up.push([b,t,S_[b.id]||0]);S_[b.id]=t}}
+  if(!up.length||OFF)return up.length;
+  for(const[b,t,was]of up){VFXB.push({id:b.id,b:time});const h=Object.entries(HOME).find(([q,H])=>H[0]===b.id);if(h&&was===0&&S.grubs.includes(h[0])&&!inParty(h[0]))MOVEIN[h[0]]=time}
+  if(VFXB.length>12)VFXB=VFXB.slice(-12);
+  const loud=up.filter(([b])=>!b.quiet);if(loud.length){const[b,t]=loud[0];banner(t>=2?`${bName(b)} upgraded`:`Rebuilt: ${bName(b)}`,(t>=2?b.u:b.d)||'Hollowburrow feels a little less empty.');
+    sfx(t>=2?'rise':'summon');shake=Math.max(shake,.2);if(loud.length>1)toast(`${loud.length-1} more rebuilt in Hollowburrow`)}
+  dirtyUI=true;save();return up.length}
+
+/* =================== DRAWING THE BUILDINGS =================== */
+let VDRAWN=new Set(),VSPOT={},vLabs=[];// what the last village frame drew (test hooks and "draw only what is visible")
+function vBuilding(g,b,x,y,t,wob){const k=b.kind,sd=b.at[0]*3;
+  if(k==='shop'){if(t)wob(x,y,b.o,()=>vHut(g,0,-2,true,sd));else{g.save();g.translate(x-8,y-2);g.scale(1.1,1.1);vRubble(g,0,0);g.restore()}
+    drawObj(g,{kind:b.st,type:'station',shake:0},x+b.o.ox,y+b.o.oy,time);if(t>=2)vSignPost(g,x-b.o.ox*.9,y+8,SKILLS[b.sk].i);return}
+  if(k==='burrow'){if(t){wob(x,y,b.o,()=>vHut(g,0,0,true,sd));vBurrowProp(g,b.rid,x,y)}else vRubble(g,x,y);return}
+  if(k==='well'){vWell(g,x,y,t);return}
+  if(k==='garden'){vGarden(g,x,y,t);return}
+  if(!t){g.save();g.translate(x,y);g.scale(.75,.75);vRubble(g,0,0);g.restore();return}
+  if(k==='lean')vLean(g,x,y,t);else if(k==='shack'){g.save();g.translate(x,y);g.scale(.62,.62);vHut(g,0,0,true,sd);g.restore();if(t>=2)vOreCart(g,x+26,y+6)}else if(k==='camp')vCamp(g,x,y)}
+function vSignPost(g,x,y,icon){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.fillStyle='#5a4028';g.fillRect(-1.5,-26,3,26);g.strokeRect(-1.5,-26,3,26);
+  g.fillStyle='#c29a52';g.beginPath();g.roundRect(-11,-36,22,14,3);g.fill();g.stroke();g.font='9px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(icon,0,-28.5);g.restore()}
+function vLean(g,x,y,t){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,3,26,8,'rgba(0,0,0,.25)');
+  g.fillStyle='#5a4028';for(const a of[-18,16]){g.fillRect(a,-30+(a<0?0:12),3,a<0?30:18);g.strokeRect(a,-30+(a<0?0:12),3,a<0?30:18)}
+  g.fillStyle='#c29a52';g.beginPath();g.moveTo(-24,-32);g.lineTo(24,-16);g.lineTo(22,-11);g.lineTo(-26,-27);g.closePath();g.fill();g.stroke();
+  const logs=t>=2?[[-8,-3],[2,-3],[12,-3],[-3,-10],[7,-10],[2,-17]]:[[-6,-3],[4,-3],[-1,-10]];
+  for(const[a,b]of logs){g.fillStyle='#8a6038';g.beginPath();g.ellipse(a,b,5.5,4,0,0,7);g.fill();g.stroke();ell(g,a,b,2.6,1.8,'#c79a5a')}g.restore()}
+function vOreCart(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.3;g.strokeStyle=OUT;g.fillStyle='#6d6759';g.beginPath();g.moveTo(-11,-14);g.lineTo(11,-14);g.lineTo(8,-3);g.lineTo(-8,-3);g.closePath();g.fill();g.stroke();
+  for(const[a,c]of[[-5,'#e0823f'],[1,'#c9d3df'],[6,'#e0823f']])ell(g,a,-15,3.4,2.6,c);for(const a of[-6,6]){g.fillStyle='#3a2a1c';g.beginPath();g.arc(a,-1,3,0,7);g.fill();g.stroke()}g.restore()}
+function vCamp(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,3,26,8,'rgba(0,0,0,.25)');
+  g.fillStyle='#6f7f4a';g.beginPath();g.moveTo(-20,2);g.lineTo(-2,-26);g.lineTo(16,2);g.closePath();g.fill();g.stroke();g.fillStyle='#2a2216';g.beginPath();g.moveTo(-6,2);g.lineTo(-2,-12);g.lineTo(2,2);g.closePath();g.fill();
+  const f=.7+.3*Math.sin(time*9);ell(g,24,4,7,3,'#3a2a1c');g.fillStyle=`rgba(255,170,70,${f})`;g.beginPath();g.moveTo(20,3);g.quadraticCurveTo(24,-8-f*3,28,3);g.closePath();g.fill();g.restore()}
+// a restored burrow says what it is now: a log stack, a fish rack, a violet hearth glow, a cog sign, a lookout flag
+function vBurrowProp(g,rid,x,y){g.save();g.translate(x,y);g.lineWidth=1.3;g.strokeStyle=OUT;
+  if(rid==='mossfoot')for(const[a,b]of[[30,4],[38,2],[34,-4]]){g.fillStyle='#8a6038';g.beginPath();g.ellipse(a,b,5,3.6,0,0,7);g.fill();g.stroke();ell(g,a,b,2.2,1.5,'#c79a5a')}
+  if(rid==='pondsnout'){g.fillStyle='#5a4028';g.fillRect(28,-20,2.5,22);g.fillRect(44,-18,2.5,20);g.fillRect(28,-20,19,2.5);for(const a of[33,38,43]){ell(g,a,-13,2.2,5,'#9aa3ad')}vSmoke(g,37,-24,.6)}
+  if(rid==='neighbors'){const f=.6+.4*Math.sin(time*2.5);const rg=g.createRadialGradient(0,-4,1,0,-4,26);rg.addColorStop(0,`rgba(185,140,255,${.5*f})`);rg.addColorStop(1,'rgba(185,140,255,0)');g.fillStyle=rg;g.beginPath();g.arc(0,-4,26,0,7);g.fill()}
+  if(rid==='tinkerwhistle'){g.fillStyle='#5a4028';g.fillRect(30,-24,2.5,26);g.save();g.translate(31,-28);g.rotate(time*.5);g.fillStyle='#9aa3ad';g.beginPath();for(let k=0;k<16;k++){const r=k%2?7:9.5,a=k/16*Math.PI*2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke();ell(g,0,0,2.6,2.6,'#3a2a1c');g.restore()}
+  if(rid==='grubbin'){g.fillStyle='#5a4028';g.fillRect(-36,-56,3,58);g.strokeRect(-36,-56,3,58);const w=Math.sin(time*3)*2;g.fillStyle='#c9b98a';g.beginPath();g.moveTo(-33,-56);g.lineTo(-18,-52+w);g.lineTo(-33,-46);g.closePath();g.fill();g.stroke()}
+  g.restore()}
+function vSmoke(g,x,y,a){for(let k=0;k<2;k++){const p=(time*.35+k*.5)%1;g.fillStyle=`rgba(210,210,200,${.3*a*(1-p)})`;g.beginPath();g.arc(x+p*6,y-p*20,3+p*5,0,7);g.fill()}}
+// the shop upgrades (S.up), shown in the village: a Spirit Lantern by the Circle, a 4th note on the Bounty Board,
+// a Magpie Pouch at your Gruglin's hip
+function vLantern(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,2,8,3,'rgba(0,0,0,.25)');g.fillStyle='#5a4028';g.fillRect(-1.5,-40,3,40);g.strokeRect(-1.5,-40,3,40);g.fillRect(-1.5,-40,12,3);
+  const f=.75+.25*Math.sin(time*3);const rg=g.createRadialGradient(10,-30,1,10,-30,20);rg.addColorStop(0,`rgba(217,194,255,${.7*f})`);rg.addColorStop(1,'rgba(217,194,255,0)');g.fillStyle=rg;g.beginPath();g.arc(10,-30,20,0,7);g.fill();
+  g.fillStyle='#c9a04a';g.beginPath();g.roundRect(6,-36,8,11,2);g.fill();g.stroke();ell(g,10,-30.5,2.4,3,`rgba(240,230,255,${f})`);g.restore()}
+function vNote(g,x,y){g.save();g.translate(x,y);g.rotate(.12);g.fillStyle='#e8dcb4';g.strokeStyle=OUT;g.lineWidth=1;g.fillRect(-4,-5,8,10);g.strokeRect(-4,-5,8,10);ell(g,0,-4,1.6,1.6,'#3a2a1c');g.fillStyle='rgba(60,40,20,.6)';g.fillRect(-2.5,-1,5,1);g.fillRect(-2.5,1.5,4,1);g.restore()}
+function vPouch(g,x,y){g.save();g.translate(x,y);g.fillStyle='#4a3a6a';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-4,-4);g.quadraticCurveTo(-6,5,0,5);g.quadraticCurveTo(6,5,4,-4);g.closePath();g.fill();g.stroke();ell(g,0,-4,4.2,1.6,'#2a2040');ell(g,1.5,1,1.2,1.2,'#f1ead2');g.restore()}
+// building dust for the repair moment: fewer puffs with Calm or Lite
+function vDust(g,x,y,a){const n=calmFx()?4:S.set.lite?6:12;for(let k=0;k<n;k++){const p=clamp(a/2.2,0,1),ang=k/n*Math.PI*2+vh(k,3);const r=10+p*(30+vh(k,7)*20);
+    g.fillStyle=`rgba(205,185,150,${.55*(1-p)})`;g.beginPath();g.arc(x+Math.cos(ang)*r,y-14+Math.sin(ang)*r*.45-p*10,4+p*9,0,7);g.fill()}
+  if(!calmFx())for(let k=0;k<5;k++){const p=clamp(a/2.2,0,1);g.fillStyle=`rgba(255,230,150,${1-p})`;g.fillRect(x-20+k*10,y-30-p*40-vh(k,1)*12,2.6,2.6)}}
+
+/* =================== THE MAP =================== */
+// An illustrated map of the places you've found, drawn once (it doesn't move). Places you haven't found are fog:
+// no shapes, no names. Pins differ by shape (house, root knot, pine), not by colour.
+const MW=374,MH=200;
+let MAPPINS=[];
+function mapPins(){const P_=[{id:'hub',x:187,y:150,n:'Hollowburrow'},{id:'root',x:187,y:84,n:'The Rootway'}];if(deepFound())P_.push({id:'deep',x:187,y:30,n:'The Deepwood'});return P_}
+function mapVig(g){const deep=deepFound();
+  g.fillStyle='#d8c69a';g.fillRect(0,0,MW,MH);for(let k=0;k<60;k++){g.fillStyle=`rgba(120,90,50,${.04+vh(k,2)*.06})`;g.beginPath();g.arc(vh(k,1)*MW,vh(1,k)*MH,4+vh(k,k)*18,0,7);g.fill()}
+  // the home clearing, its forest ring and the known spots
+  g.fillStyle='rgba(70,110,60,.35)';for(let k=0;k<34;k++){const a=k/34*Math.PI*2,r=58+vh(k,5)*8;mTree(g,187+Math.cos(a)*r*1.4,150+Math.sin(a)*r*.62)}
+  g.fillStyle='rgba(150,120,70,.35)';g.beginPath();g.ellipse(187,150,62,26,0,0,7);g.fill();
+  g.font='italic 700 8px Georgia,serif';g.fillStyle='rgba(60,40,20,.75)';g.textAlign='center';
+  for(const[t,x,y]of[['the grove',122,140],['the quarry',248,128],['the pond',236,172],['the meadow',150,176],['Gloom Hollow',300,166]])g.fillText(t,x,y);
+  // the village: rebuilt buildings as little huts, the rest as rubble dots
+  for(const b of BUILDS){if(b.hidden0&&!b.tier(S))continue;const x=187+b.at[0]*6-b.at[1]*6,y=150+(b.at[0]+b.at[1])*2.4;if(b.tier(S))mHut(g,x,y);else{g.fillStyle='rgba(80,70,55,.6)';for(let k=0;k<3;k++){g.beginPath();g.arc(x-3+k*3,y+(k%2),1.4,0,7);g.fill()}}}
+  g.strokeStyle='rgba(110,70,150,.8)';g.lineWidth=1.4;g.beginPath();g.ellipse(187,150,7,3.5,0,0,7);g.stroke();
+  // the Rootway: a path north, tangled shut or open
+  g.strokeStyle='rgba(90,60,30,.8)';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.moveTo(187,126);g.quadraticCurveTo(170,108,187,90);if(S.rootway){g.quadraticCurveTo(204,64,187,44)}g.stroke();g.setLineDash([]);
+  if(!S.rootway){g.strokeStyle='rgba(60,40,20,.9)';g.lineWidth=2.2;g.beginPath();g.moveTo(170,84);g.bezierCurveTo(180,72,192,96,204,80);g.moveTo(172,92);g.bezierCurveTo(184,100,194,72,202,90);g.stroke()}
+  // the Deepwood, once found; fog over everything not yet found
+  if(deep){g.fillStyle='rgba(30,60,40,.7)';for(let k=0;k<26;k++)mTree(g,110+vh(k,9)*154,10+vh(9,k)*36,1.3)}
+  const fog=(y0,y1)=>{for(let k=0;k<26;k++){const x=vh(k,y0)*MW,y=y0+vh(y0,k)*(y1-y0);const rg=g.createRadialGradient(x,y,2,x,y,40);rg.addColorStop(0,'rgba(236,228,205,.85)');rg.addColorStop(1,'rgba(236,228,205,0)');g.fillStyle=rg;g.fillRect(x-40,y-40,80,80)}};
+  if(!deep)fog(0,70);for(let k=0;k<12;k++){const x=k%2?vh(k,4)*60:MW-vh(k,4)*60,y=vh(4,k)*MH;const rg=g.createRadialGradient(x,y,2,x,y,46);rg.addColorStop(0,'rgba(236,228,205,.8)');rg.addColorStop(1,'rgba(236,228,205,0)');g.fillStyle=rg;g.fillRect(x-46,y-46,92,92)}
+  // pins with names
+  MAPPINS=mapPins();for(const p of MAPPINS){g.save();g.translate(p.x,p.y);g.fillStyle='#2a2216';g.strokeStyle='#f1ead2';g.lineWidth=1.4;
+    if(p.id==='hub'){g.beginPath();g.moveTo(-8,2);g.lineTo(-8,-6);g.lineTo(0,-13);g.lineTo(8,-6);g.lineTo(8,2);g.closePath()}
+    else if(p.id==='root'){g.beginPath();g.arc(0,-5,7,0,7)}else{g.beginPath();g.moveTo(-8,2);g.lineTo(0,-15);g.lineTo(8,2);g.closePath()}
+    g.fill();g.stroke();if(p.id==='root'){g.strokeStyle='#f1ead2';g.beginPath();g.moveTo(-4,-8);g.quadraticCurveTo(0,0,4,-8);g.stroke()}
+    g.font='800 9px system-ui';g.textAlign='left';g.textBaseline='middle';const w=g.measureText(p.n).width+8;g.fillStyle='rgba(42,34,22,.85)';g.beginPath();g.roundRect(12,-11,w,13,4);g.fill();g.fillStyle='#f1ead2';g.fillText(p.n,16,-4.2);g.restore()}
+  // a compass, so north reads as the way out
+  g.save();g.translate(MW-24,MH-26);g.strokeStyle='rgba(60,40,20,.7)';g.lineWidth=1.2;g.beginPath();g.arc(0,0,11,0,7);g.stroke();g.fillStyle='rgba(60,40,20,.8)';g.beginPath();g.moveTo(0,-10);g.lineTo(3,0);g.lineTo(-3,0);g.closePath();g.fill();
+  g.font='800 7px system-ui';g.textAlign='center';g.fillText('N',0,-14);g.restore()}
+function mTree(g,x,y,s=1){g.beginPath();g.moveTo(x-4*s,y+3*s);g.lineTo(x,y-7*s);g.lineTo(x+4*s,y+3*s);g.closePath();g.fill()}
+function mHut(g,x,y){g.fillStyle='#7a5530';g.strokeStyle='rgba(42,34,22,.9)';g.lineWidth=1;g.beginPath();g.moveTo(x-4,y+2);g.lineTo(x-4,y-2);g.lineTo(x,y-6);g.lineTo(x+4,y-2);g.lineTo(x+4,y+2);g.closePath();g.fill();g.stroke()}
+// tapping a pin on the map scrolls to that place's card
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('canvas.mapc');if(!c)return;const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*MW,y=(e.clientY-r.top)/r.height*MH;
+  let best=null,bd=40;for(const p of mapPins()){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p}}if(best)mapGo(best.id)});
+function mapGo(id){const el=$('#mp-'+id);if(!el)return;sfx('tap');el.scrollIntoView({block:'nearest',behavior:calmFx()?'auto':'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}

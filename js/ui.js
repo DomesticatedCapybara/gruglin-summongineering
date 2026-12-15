@@ -213,6 +213,8 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'replayTips':S.tips={};S.set.tips=true;tipQ=[];toast('Tips will show again as you play');renderSheet();break;
     case'restore':restoreBurrow(sheetArg.rid);break;
     case'clearRoot':clearRootway();renderSheet();break;
+    case'burrow':S.seen.burrow=1;openSheet('sign',burrowSign(a));break;
+    case'mapGo':mapGo(a);break;
     case'travel':travel(a);break;
     case'gift':{if(!has('shiny',5))break;take('shiny',5);addBond(a,20);sfx('active');renderSheet();break}
   }});

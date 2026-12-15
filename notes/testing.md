@@ -66,6 +66,13 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   vignette doesn't draw; a full-width page counts as covering the village; 1 to 8 summoned spirits all show (Brakka
   mid-patrol too) and a job's haul pops up; the chip over your Gruglin opens Woodcutting, the folded tray card
   shows the task, its ring and Stop, and Resting opens the tray.
+- Rebuilding (H3): a new save has every building as rubble, no repair moment, no names on rubble (pins, plaques or
+  the Map), no camp before the Rootway, and a spirit with no home drifts (its page says so); Woodcutting 5
+  rebuilds the lean-to with a banner, dust and Chopsy moving in, 15 upgrades it; the smelter, the Watch Burrow
+  (Brakka moves in) and the camp follow their progress; the Map lists what was rebuilt, draws once and doesn't
+  redraw, pins no unfound place, and a pin flashes its card; the three shop upgrades show only once bought; a
+  zoomed-in view draws only the buildings on screen; Calm and Lite draw the dust; a v3 save migrates to v4 with its
+  buildings standing and replays no moments.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

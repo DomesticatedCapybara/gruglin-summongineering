@@ -24,11 +24,11 @@ const vigWorking=sk=>!!(task&&task.arrived&&((task.type==='gather'&&NODES[task.o
 function vigTick(force){if(document.hidden||!sheetMode||$('#sheet').hidden||B||D)return 0;
   const els=document.querySelectorAll('#shBody canvas[data-vig]');if(!els.length)return 0;
   const due=force||vigLast<0||time-vigLast>=1/(S.set.lite?12:30)||time<vigLast;const box=$('#shBody').getBoundingClientRect();let n=0;
-  for(const c of els){if(c._d&&!due)continue;const r=c.getBoundingClientRect();if(!r.width||r.bottom<box.top||r.top>box.bottom)continue;drawVig(c);n++}
+  for(const c of els){if(c._d&&(!due||c._static))continue;const r=c.getBoundingClientRect();if(!r.width||r.bottom<box.top||r.top>box.bottom)continue;drawVig(c);n++}
   if(due)vigLast=time;vigDraws+=n;return n}
-function drawVig(c){const[kind,arg]=c.dataset.vig.split(':');const w=kind==='foe'?FW:VW,h=kind==='foe'?FH:VH;const d=Math.min(3,Math.max(2,DPR));
+function drawVig(c){const[kind,arg]=c.dataset.vig.split(':');const w=kind==='foe'?FW:kind==='map'?MW:VW,h=kind==='foe'?FH:kind==='map'?MH:VH;const d=Math.min(3,Math.max(2,DPR));
   if(c.width!==w*d){c.width=w*d;c.height=h*d}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.lineJoin='round';
-  if(kind==='foe')foeVig(g,arg,d);else skillVig(g,arg,d);c._d=1}
+  if(kind==='map'){mapVig(g);c._static=1}else if(kind==='foe')foeVig(g,arg,d);else skillVig(g,arg,d);c._d=1}
 // the cached still layer of a vignette (sky, backdrop, ground), drawn once per scene
 function vigLayer(key,w,h,d,fn){const k=key+'|'+d;if(vigBG[k])return vigBG[k];const c=document.createElement('canvas');c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);g.lineJoin='round';fn(g);return vigBG[k]=c}
 // screen point of a ground-cell corner in the 5x3 block that skill vignettes stand on
@@ -40,7 +40,9 @@ function vigEmoji(g,ch,x,y,sz,a){g.save();g.globalAlpha=a==null?1:a;g.font=sz+'p
 function vigFlies(g,t,n,w,h){if(S.set.lite)return;for(let k=0;k<n;k++){const x=(k*71+t*7*(k%2?1:-1)+w*4)%w,y=14+(k*37)%(h*.5)+Math.sin(t*1.3+k)*5;g.fillStyle=`rgba(255,240,160,${.35+.3*Math.sin(t*3+k*2)})`;g.beginPath();g.arc(x,y,1.3,0,7);g.fill()}}
 const SCENE={woodcut:{tile:'forest',alt:'grass',back:'trees'},mining:{tile:'stone',alt:'dirt',back:'rocks'},fishing:{tile:'meadow',alt:'grass',back:'reeds'},forage:{tile:'meadow',alt:'grass',back:'bushes'}};
 const ORE_COL={copperrock:'#e0823f',ironrock:'#c9d3df',glimrock:'#b48cff',moonrock:'#bcd6ff'};
-function skillBack(g,sk,deep){const s=g.createLinearGradient(0,0,0,VH);s.addColorStop(0,deep?'#1c2c33':REFINE.has(sk)?'#3a3326':'#2b4d4a');s.addColorStop(1,deep?'#0b1214':'#11201b');g.fillStyle=s;g.fillRect(0,0,VW,VH);
+// the skill's building in the backdrop: a broken hut, a rebuilt one with a lit window, or upgraded with a flag (H3)
+const skBuild=sk=>{const b=BUILDS.find(b=>b.sk===sk);return b?b.tier(S):0};
+function skillBack(g,sk,deep,bt=0){const s=g.createLinearGradient(0,0,0,VH);s.addColorStop(0,deep?'#1c2c33':REFINE.has(sk)?'#3a3326':'#2b4d4a');s.addColorStop(1,deep?'#0b1214':'#11201b');g.fillStyle=s;g.fillRect(0,0,VW,VH);
   const sc=SCENE[sk],back=sc?sc.back:sk==='summon'?'stones':'huts';g.fillStyle=deep?'rgba(6,14,12,.75)':'rgba(10,22,16,.6)';
   for(let k=0;k<14;k++){const x=k*29-6+vh(k,3)*10,y=58+vh(k,8)*10;g.beginPath();
     if(back==='trees'||deep){const hh=34+vh(k,1)*26;g.moveTo(x-12,y);g.lineTo(x,y-hh);g.lineTo(x+12,y)}
@@ -49,7 +51,11 @@ function skillBack(g,sk,deep){const s=g.createLinearGradient(0,0,0,VH);s.addColo
     else if(back==='bushes'){g.arc(x,y,9+vh(k,4)*7,Math.PI,0)}
     else if(back==='stones'){g.rect(x-3,y-14-vh(k,6)*10,7,30)}
     else{if(k%3)continue;g.moveTo(x-18,y+4);g.lineTo(x-18,y-12);g.lineTo(x,y-30);g.lineTo(x+18,y-12);g.lineTo(x+18,y+4)}
-    g.closePath();g.fill()}}
+    g.closePath();g.fill()}
+  if(deep||sk==='summon')return;const hx=sc?40:58,hy=62;g.fillStyle='rgba(10,22,16,.85)';g.beginPath();g.moveTo(hx-20,hy+4);g.lineTo(hx-20,hy-12);g.lineTo(hx,hy-32);g.lineTo(hx+20,hy-12);g.lineTo(hx+20,hy+4);g.closePath();g.fill();
+  if(!bt){g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.moveTo(hx+2,hy-28);g.lineTo(hx+14,hy-16);g.lineTo(hx+6,hy-12);g.closePath();g.fill();return}
+  g.fillStyle='rgba(255,207,122,.8)';g.fillRect(hx-5,hy-10,10,9);g.fillStyle='rgba(10,22,16,.9)';g.fillRect(hx-.6,hy-10,1.2,9);
+  if(bt>=2){g.fillStyle='rgba(10,22,16,.9)';g.fillRect(hx+12,hy-44,2,26);g.fillStyle='rgba(241,234,210,.75)';g.beginPath();g.moveTo(hx+14,hy-44);g.lineTo(hx+26,hy-40);g.lineTo(hx+14,hy-36);g.closePath();g.fill()}}
 function skillGround(g,sk,deep){const sc=SCENE[sk];const base=sc?sc.tile:'dirt',alt=deep?'deepforest':sc?sc.alt:'stone';
   for(let j=0;j<3;j++)for(let i=0;i<5;i++){const wet=sk==='fishing'&&(i<=1||(i===2&&j>=1));const k=wet?'water':vh(i+3,j+7)<.3?alt:(deep&&base!=='stone'?'deepmoss':base);
     const A=vip(i,j),Bp=vip(i+1,j),C=vip(i+1,j+1),D_=vip(i,j+1);
@@ -59,7 +65,7 @@ function skillGround(g,sk,deep){const sc=SCENE[sk];const base=sc?sc.tile:'dirt',
   for(let k=0;k<10;k++){if(sk==='fishing'&&k%2)continue;const[x,y]=vip(.3+vh(k,4)*4.4,.3+vh(4,k)*2.4);if(sk==='fishing'&&x<190)continue;g.strokeStyle='rgba(30,60,25,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y-5);g.moveTo(x,y);g.lineTo(x+2,y-6);g.stroke()}}
 const meLook=work=>({skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0});
 function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&nodePlace(pick)==='deep';const work=vigWorking(sk),t=time,calm=calmFx();
-  g.drawImage(vigLayer('sk|'+sk+'|'+deep,VW,VH,d,b=>{skillBack(b,sk,deep);skillGround(b,sk,deep)}),0,0,VW,VH);
+  const bt=skBuild(sk);g.drawImage(vigLayer('sk|'+sk+'|'+deep+'|'+bt,VW,VH,d,b=>{skillBack(b,sk,deep,bt);skillGround(b,sk,deep)}),0,0,VW,VH);
   vigFlies(g,t,calm?3:6,VW,VH);
   const L=[];const at=(x,y,fn)=>L.push([y,()=>fn(x,y+6)]);const me=[sk==='woodcut'||sk==='fishing'||REFINE.has(sk)?222:206,96];const my=me[1]+6;
   if(sk==='fishing'){const spot=vip(1.2,1.6),sx=spot[0],sy=spot[1];const N_=NODES[pick];const cyc=work?(t/N_.t)%1:.5;
@@ -130,9 +136,10 @@ function vJob(g,q,x,y,dir){const t=time,calm=calmFx();let px=x,py=y,d=dir,fl=6+M
   if(q==='gloop'){const[wx,wy]=VP(3.7,4.0);const bx=wx+Math.sin(t*.8)*3,by=wy-9+Math.sin(t*3)*1;const hx=px-14,hy=py-fl-40;
     g.strokeStyle='#6b4a2a';g.lineWidth=2;g.beginPath();g.moveTo(px-6,py-fl-20);g.lineTo(hx,hy);g.stroke();g.strokeStyle='rgba(241,234,210,.6)';g.lineWidth=1;g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo((hx+bx)/2,hy-8,bx,by);g.stroke();ell(g,bx,by,2.2,2.2,'#f1ead2');
     const c=(t/6)%1;if(c<.25){const p=c/.25;g.save();g.translate(bx+(px-bx)*p,by+(py-10-by)*p-Math.sin(p*Math.PI)*30);g.rotate(p*6);ell(g,0,0,5,2.2,'#7b6a4f');g.restore()}}
-  if(q==='pip'){const[jx,jy]=VP(-2.0,-5.9);vChips(g,jx,jy-4,'#9aa3ad',.6);if(!calm)vChips(g,jx+4,jy-2,'#c9a04a',.15)}
+  if(q==='pip'){const jx=px+22,jy=py+4;g.strokeStyle=OUT;g.lineWidth=1.2;for(const[a,b,c]of[[-5,0,'#8b8576'],[4,1,'#9aa3ad'],[0,-4,'#6d6759']]){g.fillStyle=c;g.beginPath();g.ellipse(jx+a,jy+b,5,3.4,0,0,7);g.fill();g.stroke()}
+    vChips(g,jx,jy-4,'#9aa3ad',.6);if(!calm)vChips(g,jx+4,jy-2,'#c9a04a',.15)}
   if(q==='fernwhisk'){g.save();g.translate(px+16,py+2);g.fillStyle='#8a6a3a';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-7,-8);g.lineTo(7,-8);g.lineTo(5,0);g.lineTo(-5,0);g.closePath();g.fill();g.stroke();ell(g,-2,-9,3,1.6,'#8ed65a');ell(g,3,-9,2.6,1.4,'#6fb64a');g.restore();
-    const[sx,sy]=VP(-1.9,2.1);for(let k=0;k<(calm?2:4);k++){const p=(t*.6+k/4)%1;g.fillStyle=`rgba(142,214,90,${1-p})`;g.save();g.translate(sx+(px+16-sx)*p,sy-14+(py-6-(sy-14))*p-Math.sin(p*Math.PI)*16);g.rotate(p*4+k);g.fillRect(-2,-1,4,2);g.restore()}}
+    const sx=px-24,sy=py+2;g.fillStyle='#3f6a2e';g.beginPath();g.arc(sx,sy-6,7,Math.PI,0);g.fill();for(let k=0;k<(calm?2:4);k++){const p=(t*.6+k/4)%1;g.fillStyle=`rgba(142,214,90,${1-p})`;g.save();g.translate(sx+(px+16-sx)*p,sy-14+(py-6-(sy-14))*p-Math.sin(p*Math.PI)*16);g.rotate(p*4+k);g.fillRect(-2,-1,4,2);g.restore()}}
   if(q==='sparkwick'){g.save();g.translate(px-16,py+2);g.fillStyle='#55534e';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-8,-10);g.lineTo(9,-10);g.lineTo(6,-6);g.lineTo(3,-6);g.lineTo(4,0);g.lineTo(-4,0);g.lineTo(-3,-6);g.lineTo(-8,-6);g.closePath();g.fill();g.stroke();g.restore();
     if(swingHit(t)>.1)vigSpray(g,px-16,py-10,'#ffd24a',t*2.2,calm?2:5,2,14)}
   const G=GRUBS[q];ell(g,px,py,8,3.2,'rgba(0,0,0,.16)');spiritAura(g,px,py-20-fl,26);
@@ -141,9 +148,9 @@ function vJob(g,q,x,y,dir){const t=time,calm=calmFx();let px=x,py=y,d=dir,fl=6+M
   if(q==='mendle'){const cx=px-10,cy=py-fl-14;g.save();g.translate(cx,cy);g.rotate(-.5+Math.sin(t*1.5)*.15);g.fillStyle='#8b8576';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.roundRect(-5,-4,10,8,2);g.fill();g.stroke();g.beginPath();g.moveTo(-5,-1);g.lineTo(-11,-4);g.stroke();g.restore();
     for(let k=0;k<(calm?2:4);k++){const p=(t*1.2+k/4)%1;g.fillStyle=`rgba(160,220,255,${.9*(1-p)})`;g.fillRect(cx-12-k*2,cy-3+p*20,1.8,2.6)}}
   if(q==='chopsy')vChips(g,x-20,y-6,'#c79a5a',0);if(q==='clonk')vChips(g,x-4,y-4,'#e0823f',.3);
-  // the haul from the last job rises over the spirit
-  for(const p of JOBPOP){if(p.g!==q)continue;const a=time-p.b;if(a<0||a>1.6)continue;g.save();g.globalAlpha=clamp(1.6-a,0,1);g.font='bold 11px "Segoe UI Emoji",system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(p.txt,px,py-fl-44-a*18);g.fillStyle='#fff';g.fillText(p.txt,px,py-fl-44-a*18);g.restore()}
-  return[px,py]}
+  vJobPop(g,q,px,py,fl);return[px,py]}
+// the haul from the last job rises over the spirit (working at home or drifting by the Circle)
+function vJobPop(g,q,px,py,fl){for(const p of JOBPOP){if(p.g!==q)continue;const a=time-p.b;if(a<0||a>1.6)continue;g.save();g.globalAlpha=clamp(1.6-a,0,1);g.font='bold 11px "Segoe UI Emoji",system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(p.txt,px,py-fl-44-a*18);g.fillStyle='#fff';g.fillText(p.txt,px,py-fl-44-a*18);g.restore()}}
 
 /* =================== THE NOW-TRAINING CHIP AND CARD =================== */
 // which skill page the current task belongs to, and a short name for it

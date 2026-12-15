@@ -4,13 +4,34 @@
 the village hub, skill pages, Hunt and Map lists, the bottom bar and the save migrate (notes/ui.md "Village hub").
 Andy then chose not to wait for the island feedback and to take the hub live. **H2 is built (v1.7, 2026-12-14):** animated
 vignettes on every skill page and Hunt row, every summoned spirit at work in the village, the now-training chip and
-the folded-tray card (notes/ui.md "Village hub"). Next: H3.
+the folded-tray card (notes/ui.md "Village hub"). **H3 is built (v1.8, 2026-12-15):** the village starts in ruins and
+rebuilds with progress, the repair moment, spirits at home in their buildings, upgrades in the scene, and a drawn
+Map (notes/ui.md "Rebuilding"). Next: H4.
 
 **Left for H3 from H2:** the village is still run down everywhere (no rebuilding yet), and spirits work at fixed
 spots whether or not their building exists; H3 can move each spirit into its rebuilt building. Upgrades (a better
 tool, a built station) don't show in the scene or the vignettes yet. The vignette ground is one generic block per
 skill: the Deepwood only changes its colours, not its layout. Spirits in your party still stand beside you in a
 plain pose rather than joining your task.
+
+**Defaults chosen in H3 (the plan left these open; change any if Andy prefers):**
+- Skill buildings (the four workshops, the Lean-to, Quarry Shack, Well, Moss Garden) come back at skill level 5 and
+  are upgraded at 15. Burrows come back when restored (as before). The Scout's Camp appears at the Rootway gate once
+  it is cleared. The Circle's stones rise one per spirit called.
+- A workshop's station stays usable in the open among the rubble, so refining works from the start.
+- Each spirit has one home building (Chopsy the Lean-to, Clonk the Quarry Shack, Gloop the Well, Mendle the Garden,
+  Sparkwick the Smelter, Pip the Tinker workshop, Brakka the Watch Burrow, Fernwhisk the Camp). With no home it
+  drifts round the Circle; its job still pays (nothing is taken away).
+- The Summoning Circle starts dim rather than cold, because the intro says it "still hums".
+- Saves from v1.6 and v1.7 get their buildings at once, quietly (save v4), with no burst of repair moments.
+- The Map is one drawn parchment map plus the place cards, not a pannable map; the Bogroad isn't on it (not found).
+
+**Left for H4 from H3:** a real sound for the repair moment (it reuses the summon chime; upgrades use "rise"); the
+building art is first-pass canvas shapes (the Lean-to, Quarry Shack and Camp most of all); the spirit's glide in is
+a straight line; balance of the level 5 / 15 thresholds is untested on a real run; spirits in your party still
+stand beside you in a plain pose; the vignette ground is still one generic block per skill; the old `station` and
+`skills` sheets and the island drawing code are still there for the dead-code sweep; and the Map's pins open
+cards but the map doesn't zoom.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the

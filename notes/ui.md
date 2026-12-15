@@ -81,7 +81,44 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you, t
 - **Calm** (`S.set.fx`): no node shake or foe hops, fewer chips and motes. **Lite:** 12 fps, no fireflies.
 - **The village isn't drawn under a page:** `pageCovers()` (js/main.js) skips `hubRender` while a page sheet is as
   wide as the screen (phones); on wide screens the village still shows beside it.
-- The village stays run down (a dusk tint, broken huts) apart from restored burrows. H3 rebuilds it.
+- H3 replaced the always-run-down village: see "Rebuilding" below.
+
+**Rebuilding (H3, `js/rebuild.js`).**
+- **Buildings and tiers.** `BUILDS` lists every building: the four workshops (`kind:'shop'`, from `VHUTS`), the
+  Woodcutter's Lean-to (grove), the Quarry Shack, the Well, the Moss Garden, the five burrows (from `VLOTS`,
+  restored through `RESTORE` as before) and the Scout's Camp at the Rootway gate. `tier(s)` works the tier out from
+  progress every time: skill buildings are 0 rubble below level 5 (`SK_BUILD`), 1 rebuilt from 5, 2 upgraded from
+  15 (`SK_UPGRADE`); a burrow is 1 once restored; the camp is 1 once the Rootway is cleared (and isn't drawn at all
+  before, not even as rubble). A workshop's station stands in the open among the rubble at tier 0, so the skill
+  still works there; the Well and Garden are broken and overgrown at 0 and still open their pages.
+- **Rubble names nothing** (surprise reveals): no pin or plaque, no name on the Map, and a tap on skill-building
+  rubble only says "Just rubble, for now." (Burrow rubble keeps its H1 sheet with its lore and restore cost.)
+- **Upgrades show:** tier 2 adds a sign with the skill icon (workshops), a log store, an ore cart, a well roof, a
+  fence and junk scarecrow. Restored burrows each get their own prop (log stack, fish rack with smoke, violet
+  hearth glow, a turning cog sign, a lookout flag). Shop upgrades: the Spirit Lantern on a post by the Circle, a
+  4th note on the Bounty Board, the Magpie Pouch at your Gruglin's hip. Skill-page vignettes show the skill's
+  building in the backdrop: broken, rebuilt with a lit window (brightness, not hue), or upgraded with a flag.
+- **The Summoning Circle** glows dim (it still hums, as the intro says) until the first spirit answers, then fully;
+  one of its nine stones stands at the start and each spirit called raises another.
+- **The repair moment:** `checkBuilds()` runs with the HUD (not under a board or delve) and compares each tier with
+  `S.built` (notes/saves.md). A rise plays building dust at the spot (`VFXB`, fewer puffs with Calm or Lite), a
+  chime, and a banner "Rebuilt: …" or "… upgraded" with what it is now (burrows and the camp already have their
+  own banner, so they only get dust). Several at once (after time away): one banner and a toast for the rest.
+- **Spirit homes:** `HOME[spirit] = [building, i, j, dir]`: Chopsy the Lean-to, Clonk the Quarry Shack, Gloop the
+  Well, Mendle the Garden, Sparkwick the Grub Smelter, Pip the Tinker workshop (with his own junk heap), Brakka
+  the Watch Burrow, Fernwhisk the Scout's Camp. With its building at tier 1 or more the spirit works there
+  (`vJob`); when the building is rebuilt it glides in from the Circle (`MOVEIN`, 2.5 s). With no home it drifts on
+  a slow ring round the Circle with no tools, and its finds still pop up over it (`vJobPop`). Jobs pay the same
+  either way. Its skill page says "Drifting by the Circle until it has a home again."
+- **The dusk tint** lifts as the village is rebuilt (`rebuiltFrac()`).
+- **Only what is on screen is drawn:** buildings, props and spirits off screen are skipped (`VDRAWN` lists what
+  the last frame drew; `VSPOT` where each spirit is; `vLabs` the names shown).
+- **The Map** opens on a drawn parchment map (`canvas.mapc`, `data-vig="map:"`, drawn once: `vigTick` skips a
+  still canvas): Hollowburrow with a hut for each rebuilt building and rubble dots for the rest, the known spots,
+  the Rootway path (tangled shut, or open) and, once found, the Deepwood; everything else is fog, with no shapes or
+  names. Pins differ by shape (house, root knot, pine); tapping one scrolls to its card and flashes it
+  (`mapGo`). The Hollowburrow card adds "🔨 Rebuilt n of m" (rebuilt buildings only, "▲ upgraded" in words), the
+  count of rubble heaps, and where each spirit lives.
 
 **The simulation underneath.** The island world in `js/world.js` still runs the game (tasks, foes, regions) but
 is never drawn. `goTo()` teleports, so nothing walks. `setRegion(reg)` swaps the hidden region without a banner;

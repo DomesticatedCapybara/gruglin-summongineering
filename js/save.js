@@ -10,13 +10,16 @@ function loadSave(raw){if(!raw)return null;let d=null;try{d=JSON.parse(raw)}catc
 function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // every load: new fields get defaults (nested settings and buffs too)
   s.set=Object.assign(fresh().set,d.set||{});s.buff=Object.assign(fresh().buff,d.buff||{});
-  for(const k of['beaten','foeStars','mastery','insp','bond','restored','seen','tick','cd'])s[k]=s[k]||{};
+  for(const k of['beaten','foeStars','mastery','insp','bond','restored','seen','tick','cd','built'])s[k]=s[k]||{};
   // v1 -> v2 (v1.0 to v1.3 saves): beaten foes from the items they dropped, Strength xp from Attack
   if(v<2){if(!d.beaten){const m={goo:'mudslug',thorn:'thornback',chitin:'grubcrab',pelt:'bramblewolf',heartwood:'rotstump',gnarlheart:'oldgnarl'};for(const[i,k]of Object.entries(m))if((s.got||{})[i])s.beaten[k]=1}
     if(d.xp.strength===undefined)s.xp.strength=d.xp.attack||0}
   // v2 -> v3 (island saves, v1.5 and older): the village hub replaces walking (PLAN_hub.md H1). Position and island
   // fields stay but are unused; a player who had begun gets a one-time note about the hub; a Deepwood visit counts as found.
   if(v<3){s.pos=null;if(d.intro)s.hubNews=1;if(d.region==='deep'&&d.rootway)s.seen.deep=1}
+  // v3 -> v4 (v1.6 and v1.7 saves): the village rebuilds as you progress (PLAN_hub.md H3). What your progress has
+  // already earned stands rebuilt at once, quietly: no repair moments for old progress.
+  if(v<4)s.built=builtNow(s);
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

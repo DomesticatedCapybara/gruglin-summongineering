@@ -3,6 +3,14 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.8',d:'2026-12-15',t:'Rebuilding Hollowburrow',n:[
+    'Hollowburrow starts in ruins and comes back as you play. Train a skill and its building is rebuilt, then upgraded later on.',
+    'A rebuild is a moment: building dust, a chime and a banner saying what the building is now.',
+    'Each spirit moves into its own building and works there. Until it has a home, it drifts by the Summoning Circle.',
+    'The Circle wakes when your first spirit answers, and every spirit you call raises one of its fallen stones.',
+    'Restored burrows and shop upgrades show in the village, and the skill pages show your building in the background.',
+    'The Map is now an illustrated map of the places you know, with what\'s been rebuilt and where each spirit lives.',
+  ]},
   {v:'1.7',d:'2026-12-14',t:'A living village',n:[
     'Every skill page opens on a little scene of your Gruglin at work: chopping in the grove, chipping at the quarry, fishing the pond, foraging the meadow, or busy at a workshop.',
     'The scene shows the tree, rock, spot or recipe you picked, and waits beside it while you train something else.',
