@@ -559,6 +559,82 @@ async function run() {
     expect(G.D.mons.length >= 4 && G.D.turn === 0, 'floor 2 not set up');
     G.closeDelve();
   });
+  // --- delves D2: encounters, skirmishes, carry-over ---
+  const bump = (dx, dy) => { const r = G.delveAct(dx, dy); G.delveTick(0.5); return r; };
+  await check('delves: Ambush, Even and Jumped set the attack dial', () => {
+    G.openDelve(1);
+    // a sleeper, fast asleep: Ambush, its attack 2 moves later
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', x: 4, y: 4 }]);
+    G.D.mons[0].awake = false;
+    expect(G.dEnc(G.D.mons[0], 'you') === 'ambush', 'asleep is not an ambush');
+    bump(1, 0); expect(B() && B().delve.enc === 'ambush' && B().until === 4, 'ambush dial ' + (B() && B().until));
+    expect(/Ambush/.test(W.document.getElementById('bsub').textContent), 'no Ambush line: ' + W.document.getElementById('bsub').textContent);
+    G.bClose();
+    // a sleeper you just woke is still groggy: Ambush
+    G.delveLoad(at(ROOM, 2, 4, '@'), [{ type: 'sleeper', x: 4, y: 4 }]);
+    G.delveAct(1, 0); expect(G.D.mons[0].awake && G.D.mons[0].groggy, 'sleeper not groggy');
+    expect(G.dEnc(G.D.mons[0], 'you') === 'ambush', 'a groggy sleeper is not an ambush');
+    bump(1, 0); expect(B().delve.enc === 'ambush', 'woken sleeper: ' + B().delve.enc); G.bClose();
+    // a wanderer facing away (its arrow points away from you): Ambush; facing you: Even
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'wanderer', x: 4, y: 4 }]);
+    G.D.mons[0].next = [1, 0]; expect(G.dEnc(G.D.mons[0], 'you') === 'ambush', 'from behind is not an ambush');
+    G.D.mons[0].next = [-1, 0]; expect(G.dEnc(G.D.mons[0], 'you') === 'even', 'face to face is not even');
+    G.D.mons[0].next = null; bump(1, 0); expect(B().delve.enc === 'even' && B().until === 2, 'even dial ' + B().until); G.bClose();
+    // an awake chaser always faces you; it walking into you is Jumped
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', x: 5, y: 4 }]);
+    expect(G.dEnc(G.D.mons[0], 'you') === 'even', 'chaser not even');
+    G.delveAct(0, 0); expect(bump(0, 0) === 'jumped' && B().delve.enc === 'jumped' && B().until === 1, 'jumped dial ' + (B() && B().until));
+    G.bClose(); G.closeDelve();
+  });
+  await check('delves: ordinary monsters get a skirmish, the stairs guard a full fight', () => {
+    G.openDelve(1);
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'wanderer', x: 4, y: 4 }]);
+    bump(1, 0); expect(B().skirm === G.DSKIRM && G.DSKIRM === 6, 'skirmish moves ' + B().skirm);
+    expect(/Skirmish: 6 of 6/.test(W.document.getElementById('bsub').textContent), 'sub: ' + W.document.getElementById('bsub').textContent);
+    G.bClose();
+    G.delveLoad(at(ROOM, 6, 8, '@'), [{ type: 'guard', x: 7, y: 8 }]);
+    bump(1, 0); expect(B() && !B().skirm && /Full fight/.test(W.document.getElementById('bsub').textContent), 'guard fight is a skirmish');
+    G.bClose(); G.closeDelve();
+  });
+  await check('delves: a skirmish ends after 6 moves; the monster keeps its HP and dial, then jumps you', () => {
+    G.openDelve(1);
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', kind: 'thornback', x: 4, y: 4 }]);
+    bump(1, 0); const b = B(); b.php = b.pmax; b.ehp = 17; b.until = 9; b.moves = 6; b.onTurn();
+    expect(b.done && b.skirmEnd && !W.document.getElementById('bresult').hidden, 'skirmish did not end');
+    expect(/Skirmish over/.test(W.document.getElementById('bresult').textContent), 'no skirmish result');
+    G.bClose(); const m = G.D.mons[0];
+    expect(m && m.hp === 17 && m.until === 8 && !m.stun, 'monster kept ' + JSON.stringify([m && m.hp, m && m.until, m && m.stun]));
+    expect(m.jump && m.next[0] === -1 && m.next[1] === 0, 'it does not jump you next');
+    expect(bump(0, 0) === 'jumped' && B().ehp === 17 && B().until === 7, 'rematch: ' + B().ehp + ' / ' + B().until);
+    B().won = true; G.bClose(); expect(!G.D.mons.length, 'beaten monster still there');
+    // stepping away from a jumper (a wanderer) is safe
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'wanderer', x: 4, y: 4 }]);
+    bump(1, 0); B().moves = 6; B().until = 9; B().onTurn(); G.bClose();
+    expect(G.delveAct(-1, 0) === 'step' && !B(), 'stepping away still got you jumped');
+    G.closeDelve();
+  });
+  await check('delves: HP and spirit charge carry from fight to fight', () => {
+    G.openDelve(1); const mh = G.maxHP();
+    expect(W.document.getElementById('dhpt').textContent === mh + ' / ' + mh, 'HUD at start: ' + W.document.getElementById('dhpt').textContent);
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'wanderer', x: 4, y: 4 }, { type: 'sleeper', x: 8, y: 8 }]);
+    bump(1, 0); expect(B().php === mh, 'first fight HP ' + B().php);
+    B().php = 7; B().block = 30; B().charge = { chopsy: 0.5 }; B().won = true; G.bClose();
+    expect(G.D.hp === 7 && W.document.getElementById('dhpt').textContent === '7 / ' + mh, 'HP not kept: ' + G.D.hp);
+    expect(parseFloat(W.document.getElementById('dhpf').style.width) < 100, 'HP bar still full');
+    G.D.px = 7; G.D.py = 8; G.D.mons[0].awake = false; bump(1, 0);
+    expect(B().php === 7 && B().block === 0 && B().charge.chopsy === 0.5, 'next fight: ' + JSON.stringify([B().php, B().block, B().charge]));
+    // fainting ends the delve (D3 banks the loot first)
+    B().php = 0; G.bClose();
+    expect(!G.D && W.document.getElementById('dwrap').hidden, 'fainting did not end the delve');
+  });
+  await check('delves: an Ambush takes fewer hits in a skirmish than a head-on fight', () => {
+    const hits = enc => { G.openDelve(1); G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', kind: 'mudslug', x: 4, y: 4 }]);
+      if (enc === 'even') { G.D.mons[0].awake = true; G.D.mons[0].groggy = 0; } bump(1, 0); const b = B(); b.ehp = 1e6;
+      for (let i = 0; i < 6 && !b.done; i++) { b.php = b.pmax; b.moves++; b.onTurn(); }
+      const n = b.atkN; G.bClose(); G.closeDelve(); return n; };
+    const a = hits('ambush'), e = hits('even');
+    expect(a < e, 'ambush ' + a + ' hits, even ' + e);
+  });
   await check('delves are hidden from players', () => {
     expect(W.document.getElementById('dwrap').hidden, 'delve screen open');
     G.openSheet('settings'); const txt = W.document.getElementById('shBody').textContent;

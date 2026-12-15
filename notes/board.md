@@ -113,6 +113,8 @@ zero (tested).
 
 - **Battle** `openBattle(kind)`: foe tricks (`TRICKS`, `bTrick`), enemy attacks (`bEnemyAttack`),
   spirits (`bUseSpirit`), `bWin` / `bLose`, results in `bResult`. Winning unlocks auto-hunting.
+  In a delve (`B.delve`) the delve code sets HP, charge, the dial and `B.skirm` after opening;
+  `onTurn` ends a skirmish through `dSkirmEnd` and `#bsub` shows `dBattleSub()` (notes/delves.md).
 - **Focus** `openFocus(kind)`: 20 moves on a gathering node, stars by score, `bFocusEnd`.
 - **Craft** `openCraft(station,rid)`: orders and blueprints (`newOrder`, `newBlueprint`).
 - Themes (`THEME`, `RART`, `bDrawThemed`) dress tiles per skill; colours always pair with a shape.

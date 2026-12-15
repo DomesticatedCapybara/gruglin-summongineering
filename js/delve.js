@@ -1,9 +1,10 @@
 // Gruglin Summongineering: Delves, the turn-based map (PLAN_delves.md, notes/delves.md).
 // Classic script; all js/ files share one top-level scope (notes/code.md).
-// D1 (map core): seeded floors, fog, moving, the turn lock, five monster kinds, stairs; a bump opens
-// the full battle board. Not reachable by players yet: only __G.openDelve() and a test-mode button.
+// D1 (map core): seeded floors, fog, moving, the turn lock, five monster kinds, stairs.
+// D2 (encounters): Ambush / Even / Jumped, skirmish boards, HP and charge carry-over, jump-after-fight.
+// Not reachable by players yet: only __G.openDelve() and a test-mode button.
 'use strict';
-const DCOLS=11,DROWS=17,DSIGHT=4.5,DSTEP=.13;
+const DCOLS=11,DROWS=17,DSIGHT=4.5,DSTEP=.13,DSKIRM=6,DEVERY=2;
 const DDIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 // Each kind is told apart by its icon (a shape), never by colour.
 const DKINDS={
@@ -12,6 +13,8 @@ const DKINDS={
   sleeper:{ic:'Zz',n:'Sleeper',d:"doesn't move until you end a turn next to it"},
   guard:{ic:'⚓︎',n:'Guard',d:'never leaves the stairs, and hits anyone who stops beside it'},
   slowpoke:{ic:'⏳︎',n:'Slowpoke',d:'moves every other turn'}};
+// How a fight starts (PLAN_delves.md "Meeting a monster"). The word and its mark carry the meaning.
+const DENC={ambush:{ic:'▲',n:'Ambush',d:'its attack comes 2 moves later'},even:{ic:'●',n:'Even',d:'a normal start'},jumped:{ic:'▼',n:'Jumped',d:'its first attack comes 1 move sooner'}};
 let D=null;
 // seeded random (mulberry32); the state lives on the object so a floor can be saved and resumed
 function dRand(o){o.rs=(o.rs+0x6D2B79F5)|0;let t=o.rs;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
@@ -55,14 +58,14 @@ function delveGen(seed,floor){const r={rs:(Math.imul(seed|0,7919)+floor*104729)|
 
 /* =================== OPEN, FLOORS, FOG =================== */
 function openDelve(seed){if(B)return;closeSheet();seed=seed==null?Math.floor(Math.random()*1e9):seed;
-  D={seed,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0};delveFloor(1);$('#dwrap').hidden=false;dHUD();return D}
+  D={seed,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{}};delveFloor(1);$('#dwrap').hidden=false;dHUD();return D}
 function closeDelve(){D=null;$('#dwrap').hidden=true;dirtyUI=true}
 function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,
   seen:new Uint8Array(DCOLS*DROWS),lit:new Uint8Array(DCOLS*DROWS),rs:(Math.imul(f.seed|0,31)+f.floor*977+12345)|0});
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dFov();dPlan();D.vis=dVisIds()}
 function delveFloor(n){D.floor=n;dSetFloor(delveGen(D.seed,n))}
 // a hand-made floor for tests: rows of '#' wall, '.' floor, '>' stairs, '@' you; mons [{type,kind,x,y}]
-function delveLoad(rows,mons){if(!D)D={seed:1,floor:1,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0};
+function delveLoad(rows,mons){if(!D)D={seed:1,floor:1,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{}};
   const g=[],st={x:0,y:0},pl={x:1,y:1};for(let y=0;y<DROWS;y++){g.push([]);for(let x=0;x<DCOLS;x++){const c=(rows[y]||'')[x]||'#';g[y].push(c==='#'?1:0);if(c==='>'){st.x=x;st.y=y}if(c==='@'){pl.x=x;pl.y=y}}}
   dSetFloor({seed:1,floor:1,g,start:pl,stairs:st,mons:mons.map((m,i)=>Object.assign({id:i,kind:'mudslug',dir:-1,ph:0},m))});return D}
 // line of sight: a wall between you and a tile hides it
@@ -85,7 +88,8 @@ function dFreeFor(m,x,y){return dIn(x,y)&&!D.g[y][x]&&!(x===D.stairs.x&&y===D.st
 function dWanderPick(m){const opts=[null];for(const d of DDIRS)if(dFreeFor(m,m.x+d[0],m.y+d[1]))opts.push(d);return opts[Math.floor(dRand(D)*opts.length)]}
 function dPlan(){for(const m of D.mons){
     if(m.type==='chaser'||m.type==='slowpoke'){if(dLit(m.x,m.y))m.awake=true}
-    if(m.type==='sleeper'&&!m.awake&&dCheb(m.x,m.y,D.px,D.py)<=1){m.awake=true;dPop(m,'!')}
+    if(m.type==='sleeper'&&!m.awake&&dCheb(m.x,m.y,D.px,D.py)<=1){m.awake=true;m.groggy=1;dPop(m,'!')} // groggy until its first step: still an Ambush
+    if(m.jump){if(dOrth(m.x,m.y,D.px,D.py)){m.next=[D.px-m.x,D.py-m.y];continue}m.jump=0}
     if(m.type==='guard')m.next=dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:null;
     else if(dChasing(m))m.next=dChaseStep(m);
     else if(m.type==='wanderer'||m.type==='slowpoke'){if(m.next===undefined)m.next=dWanderPick(m)}
@@ -94,7 +98,9 @@ function dPlan(){for(const m of D.mons){
 function dMonsters(){let hit=null;for(const m of D.mons){
     if(m.stun){m.stun=0;continue}
     if(dRests(m)){m.ph++;continue}
-    const s=m.type==='guard'?m.next:dChasing(m)?dChaseStep(m):m.next;
+    m.groggy=0;
+    // jump-after-fight: a monster that was next to you when a fight ended goes for you, if you're still there
+    const s=m.jump?(dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:dChasing(m)?dChaseStep(m):null):m.type==='guard'?m.next:dChasing(m)?dChaseStep(m):m.next;m.jump=0;
     if(m.type==='wanderer'||m.type==='slowpoke')m.next=undefined;
     if(m.type==='slowpoke')m.ph++;
     if(!s)continue;const nx=m.x+s[0],ny=m.y+s[1];if(s[0])m.dir=s[0]>0?1:-1;
@@ -123,13 +129,35 @@ function delveWalkTo(x,y){if(!D||D.pend||B)return false;if(!dIn(x,y)||!D.seen[x+
   D.path=path;D.dest={x,y};D.walkT=0;return path.length>0}
 
 /* =================== FIGHTS =================== */
-// D1: every bump opens the full battle board. Skirmishes, Ambush/Even/Jumped and carry-over are D2.
-function dFight(m,who,delay){D.pend={id:m.id,who,t:delay||0};if(!delay)dOpenFight()}
-function dOpenFight(){const p=D.pend,m=D.mons.find(o=>o.id===p.id);if(!m){D.pend=null;return}openBattle(m.kind);if(B)B.delve={id:m.id,who:p.who}}
+// Ordinary monsters get a skirmish board (DSKIRM moves); the guard at the stairs is an elite and
+// gets the full board (the boss is D3). Your HP and spirit charge carry from fight to fight; a
+// monster that survives keeps its HP and its attack dial.
+const dSkirms=m=>m.type!=='guard';
+// what bumping m from where you stand starts as: asleep (or just woken), or its arrow points away
+// from you (you come at its back), is an Ambush; anything else is Even. It walking into you is Jumped.
+function dEnc(m,who){if(who==='it')return'jumped';if(m.type==='sleeper'&&(!m.awake||m.groggy))return'ambush';
+  const ax=m.x-D.px,ay=m.y-D.py;return m.next&&m.next[0]===ax&&m.next[1]===ay?'ambush':'even'}
+function dFight(m,who,delay){D.pend={id:m.id,who,enc:dEnc(m,who),t:delay||0};if(!delay)dOpenFight()}
+function dOpenFight(){const p=D.pend,m=D.mons.find(o=>o.id===p.id);if(!m){D.pend=null;return}openBattle(m.kind);if(!B)return;
+  const base=m.until||DEVERY;B.delve={id:m.id,who:p.who,enc:p.enc};B.until=p.enc==='ambush'?base+2:p.enc==='jumped'?Math.max(1,base-1):base;
+  B.php=Math.max(1,Math.min(B.pmax,D.hp));if(m.hp)B.ehp=m.hp;B.charge=Object.assign({},D.charge);B.skirm=dSkirms(m)?DSKIRM:0;
+  const E=DENC[p.enc];bFloat(`${E.ic} ${E.n.toUpperCase()}!`,3,BN/2-1,p.enc==='ambush'?'#ffe08a':p.enc==='jumped'?'#ffb0a0':'#f1ead2',1);bHUD(true)}
+// the skirmish's moves ran out with both sides standing (called from the battle's onTurn)
+function dSkirmEnd(){if(!B||B.done)return;B.done=true;B.skirmEnd=1;sfx('whoosh');const hp=Math.max(1,Math.ceil(B.ehp));
+  $('#bresult').innerHTML=`<div class="box"><h2>Skirmish over</h2><p>The ${esc(B.F.n)} backs off with <b>${hp} HP</b> left. It remembers the fight: its next attack comes in ${B.until} move${B.until===1?'':'s'}.</p>
+    <p class="small muted">Finish it on the map, or slip away. Your HP stays as it is.</p><div class="row"><button class="btn" data-act="bDone">Done</button></div></div>`;
+  if(B.fl&&B.fl.length)B.resWait=1;else $('#bresult').hidden=false;dirtyUI=true}
+// the line under the foe's HP bar in a delve battle
+function dBattleSub(){const E=DENC[B.delve.enc];return`${E.ic} ${E.n}`+(B.skirm?` · Skirmish: ${Math.max(0,B.skirm-B.moves)} of ${B.skirm} moves left`:' · Full fight')}
 // called by bClose() in board.js when a delve battle closes
-function delveAfterBoard(was){if(!D)return;D.pend=null;const m=D.mons.find(o=>o.id===was.delve.id);if(!m)return;
-  if(was.won){D.mons=D.mons.filter(o=>o!==m);dPuff(m)}else{m.stun=1;dPop(m,'…')} // a monster you flee from loses its next step
-  dFov();dPlan();D.vis=dVisIds();dHUD()}
+function delveAfterBoard(was){if(!D)return;D.pend=null;D.hp=Math.max(0,Math.min(maxHP(),Math.ceil(was.php)));D.charge=Object.assign({},was.charge);
+  if(D.hp<=0){closeDelve();toast('You fainted. Your spirits carry you home.');return} // D3 banks the loot first
+  const m=D.mons.find(o=>o.id===was.delve.id);
+  if(m){if(was.won){D.mons=D.mons.filter(o=>o!==m);dPuff(m)}
+    else{m.hp=Math.max(1,Math.ceil(was.ehp));m.until=Math.max(1,was.until);if(was.skirmEnd)dPop(m,`${m.hp} HP`);else{m.stun=1;dPop(m,'…')}}} // a monster you flee from loses its next step
+  dFov();dPlan();
+  for(const o of D.mons)if(!o.stun&&dLit(o.x,o.y)&&dOrth(o.x,o.y,D.px,D.py)){o.jump=1;o.next=[D.px-o.x,D.py-o.y]} // next to you now: it jumps you next
+  D.vis=dVisIds();dHUD()}
 
 /* =================== FEEDBACK =================== */
 function dPop(m,txt){if(m)D.fx.push({x:m.x+.5,y:m.y,txt,t:0,life:.9})}
@@ -137,10 +165,12 @@ function dPuff(m){D.fx.push({x:m.x+.5,y:m.y+.5,puff:1,t:0,life:.5})}
 function dShake(dx,dy){D.shake={dx,dy,t:.15}}
 function dToast(t){toast(t)}
 function dHUD(){if(!D)return;$('#dfloor').textContent=`Floor ${D.floor}`;$('#dturn').textContent=`Turn ${D.turn}`;
-  const mh=maxHP();$('#dhpf').style.width='100%';$('#dhpt').textContent=`${mh} / ${mh}`;$('#dhint').hidden=D.turn>8||D.floor>1;
+  const mh=maxHP(),hp=Math.min(mh,D.hp);$('#dhpf').style.width=hp/mh*100+'%';$('#dhpt').textContent=`${hp} / ${mh}`;$('#dhint').hidden=D.turn>8||D.floor>1;
   const i=D.info,el=$('#dinfo');if(i!=null){const m=D.mons.find(o=>o.id===i);if(m&&dLit(m.x,m.y)){const K=DKINDS[m.type];
       const st=m.type==='sleeper'?(m.awake?' It is awake now, and coming for you.':' It is fast asleep.'):m.type==='chaser'?(m.awake?' It has seen you!':''):m.type==='slowpoke'?(dRests(m)?' It rests next turn.':' It moves next turn.'):'';
-      el.innerHTML=`<b><span class="dic">${K.ic}</span> ${K.n}</b> · ${esc(FOES[m.kind].n)}<br><span class="muted">It ${K.d}.${st}</span>`;el.hidden=false;return}}
+      const fight=dSkirms(m)?`Skirmish: ${DSKIRM} moves.`:'Full fight: it guards the stairs.',hurt=m.hp?` ${m.hp} HP left.`:'';
+      const near=dOrth(m.x,m.y,D.px,D.py)?(E=>`<br><b>Bump it now: ${E.ic} ${E.n}</b> <span class="muted">(${E.d})</span>`)(DENC[dEnc(m,'you')]):'<br><span class="muted">Catch it asleep, or from behind, for an Ambush.</span>';
+      el.innerHTML=`<b><span class="dic">${K.ic}</span> ${K.n}</b> · ${esc(FOES[m.kind].n)}<br><span class="muted">It ${K.d}.${st} ${fight}${hurt}</span>${near}`;el.hidden=false;return}}
   el.hidden=true}
 
 /* =================== INPUT =================== */
@@ -181,6 +211,10 @@ function dFlame(g,x,y,s,tt){const f=1+.08*Math.sin(tt*13)+.05*Math.sin(tt*7.3);g
   const glow=g.createRadialGradient(0,-6,1,0,-6,16);glow.addColorStop(0,'rgba(255,210,120,.55)');glow.addColorStop(1,'rgba(255,210,120,0)');g.fillStyle=glow;g.beginPath();g.arc(0,-6,16,0,7);g.fill();
   g.fillStyle='#ff9a3a';g.beginPath();g.moveTo(0,-16);g.quadraticCurveTo(7,-6,5,-1);g.quadraticCurveTo(0,3,-5,-1);g.quadraticCurveTo(-7,-6,0,-16);g.fill();
   g.fillStyle='#fff1b0';g.beginPath();g.moveTo(0,-10);g.quadraticCurveTo(3.5,-4,2.5,-1);g.quadraticCurveTo(0,1,-2.5,-1);g.quadraticCurveTo(-3.5,-4,0,-10);g.fill();g.restore()}
+// the tag under a monster next to you: what a bump starts as. Ambush is a bright pill, Even a dark one.
+function dTag(g,x,y,E,m,k){const amb=E===DENC.ambush,txt=`${E.ic} ${E.n.toUpperCase()}`;g.save();g.font=`900 ${Math.round(Math.max(9,10*k))}px system-ui`;const w=g.measureText(txt).width+12,h=Math.max(14,15*k);
+  dRR(g,x-w/2,y-h/2,w,h,h/2);g.fillStyle=amb?'#ffe08a':'rgba(16,23,15,.92)';g.fill();g.strokeStyle=amb?DOUT:'#f1ead2';g.lineWidth=1.5;g.stroke();
+  g.fillStyle=amb?DOUT:'#f1ead2';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+.5);g.restore()}
 function dBadge(g,x,y,txt,k){const r=Math.max(9,10.5*k);g.save();g.fillStyle='rgba(16,23,15,.92)';g.strokeStyle='#f1ead2';g.lineWidth=1.6;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();
   g.fillStyle='#f1ead2';g.font=(txt==='Zz'?`900 ${Math.round(r*.95)}px`:`700 ${Math.round(r*1.15)}px`)+' "Segoe UI Symbol",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+.5);g.restore()}
 const DARW=[[-.2,-.07],[.04,-.07],[.04,-.17],[.3,0],[.04,.17],[.04,.07],[-.2,.07]];
@@ -230,7 +264,10 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
   // an arrow that will hit you next turn is drawn over the sprites, so it is never hidden
   for(const m of shown)if(atYou(m))dArrow(g,S,m,dRests(m)||m.stun);
   // kind icons over every monster you can see
-  for(const m of shown){const[x,y]=S(m.rx+.5,m.ry+.55);const ic=m.type==='sleeper'&&m.awake?'!':DKINDS[m.type].ic;dBadge(g,x,y-(DTOPH[m.kind]||26)*sc-14,ic,CW/42);if(D.info===m.id){g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y-CH*.1,CW*.5,CH*.38,0,0,7);g.stroke();g.restore()}}
+  for(const m of shown){const[x,y]=S(m.rx+.5,m.ry+.55);const ic=m.type==='sleeper'&&m.awake?'!':DKINDS[m.type].ic,by=y-(DTOPH[m.kind]||26)*sc-14;dBadge(g,x,by,ic,CW/42);
+    if(m.hp){const F=FOES[m.kind],full=Math.round(F.hp*(F.boss?2.2:3.5)),w=CW*.7,h=Math.max(4,CW*.11),bx=x-w/2,yy=by+Math.max(9,10.5*CW/42)+3; // a wounded monster's HP
+      g.fillStyle='rgba(16,23,15,.92)';g.fillRect(bx-1,yy-1,w+2,h+2);g.fillStyle='#f1ead2';g.fillRect(bx,yy,w*Math.max(0,Math.min(1,m.hp/full)),h)}
+    if(!D.pend&&dOrth(m.x,m.y,D.px,D.py))dTag(g,x,y+CH*.42,DENC[dEnc(m,'you')],m,CW/42);if(D.info===m.id){g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y-CH*.1,CW*.5,CH*.38,0,0,7);g.stroke();g.restore()}}
   // pops: '!' when a monster is spotted or wakes, a puff when one is beaten, a cross on a tap you can't reach
   for(const f of D.fx){const p=f.t/f.life;const[x,y]=S(f.x,f.y);g.save();g.globalAlpha=1-p;
     if(f.puff){g.strokeStyle='#f1ead2';g.lineWidth=3;g.beginPath();g.arc(x,y,CW*(.2+p*.6),0,7);g.stroke()}

@@ -46,6 +46,11 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   stops when a monster comes into view; a bump (yours or theirs) opens the battle board and a win
   clears the monster; a far monster's card shows; the stairs build the next floor; the delve
   screen is hidden and its Settings button shows only in test mode.
+- Delves D2: Ambush (asleep, groggy, from behind), Even and Jumped set the dial (+2 / 0 / −1);
+  ordinary monsters get a 6-move skirmish and the guard a full board; a skirmish that runs out
+  keeps the monster's HP and dial and it jumps you next (stepping away is safe); HP and charge
+  carry between fights, block resets, the HUD bar shows it; fainting ends the delve; an Ambush
+  takes fewer hits in a skirmish than Even.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,

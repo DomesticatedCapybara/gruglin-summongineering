@@ -1,7 +1,7 @@
 # Delves
 
 The turn-based dungeon floors from `PLAN_delves.md`. All in `js/delve.js`. **Hidden from
-players:** D1 is reachable only through `__G.openDelve(seed)` and the Settings button "Open a
+players:** delves are reachable only through `__G.openDelve(seed)` and the Settings button "Open a
 delve", which shows only in test mode (`?test`). The real unlock and its reveal are D3.
 
 ## Status
@@ -9,16 +9,21 @@ delve", which shows only in test mode (`?test`). The real unlock and its reveal 
 - **D0** mockups: `mockups/delves_d0.html`; Andy picked C · Tabletop.
 - **D1** map core: built 2026-12-14 (not pushed). Floors, fog, moving, the turn lock, the five
   monster kinds, stairs, and a bump opens the full battle board.
-- Not built yet: D2 encounters (Ambush/Even/Jumped, skirmishes, HP carry-over), D3 (floor count,
+- **D2** encounters: built 2026-12-15 (not pushed). Ambush / Even / Jumped, skirmish boards, HP and
+  charge carry-over, wounded monsters keep HP and dial, jump-after-fight.
+- Not built yet: D3 (floor count,
   boss, cash-out, lantern, saving, the unlock), D4 floor things, D5 feel and balance.
 
 ## State `D`
 
 `D` is `null` when no delve is open. `openDelve(seed)` builds it and shows `#dwrap`;
 `closeDelve()` clears it. Fields: `seed`, `floor`, `turn`, `g` (rows of `1` wall / `0` floor,
-`DCOLS`×`DROWS` = 11×17), `stairs`, `px`/`py`, `mons`, `seen` and `lit` (one byte per tile), `rs`
+`DCOLS`×`DROWS` = 11×17), `stairs`, `px`/`py`, `mons`, `hp` and `charge` (yours, carried between fights), `seen` and `lit` (one byte per tile), `rs`
 (the monster random state), `path` (steps still to walk), `pend` (a fight about to open), `info`
 (the monster whose card is showing), `L` (layout from `delveRender`), `fx` (pops).
+
+Monsters: `{id,type,kind,x,y,dir,ph}` plus `awake`, `groggy` (a sleeper woken this turn), `next`
+(its planned step), `stun`, `jump`, and once wounded `hp` and `until` (its attack dial).
 
 Nothing about a delve is saved yet (D3 saves the seed, positions and HP each turn).
 
@@ -74,11 +79,28 @@ skips its next step (`stun`), so you can back away.
 
 ## Fights
 
-A bump (yours, or a monster walking into you) sets `D.pend` and opens `openBattle(kind)` after a
-short bump animation (0.18 s / 0.3 s), with `B.delve = {id, who}`. `bClose()` in board.js calls
-`delveAfterBoard(was)`: a won battle removes the monster (a puff); otherwise it stays, stunned.
-The result box hides "Battle again" and "Auto-hunt" for delve battles. Island idle work keeps
-running underneath, as on any board.
+A bump (yours, or a monster walking into you) sets `D.pend` (with its encounter, `dEnc`) and opens
+`openBattle(kind)` after a short bump animation (0.18 s / 0.3 s). `dOpenFight` then sets
+`B.delve = {id, who, enc}`, your HP (`D.hp`) and charge (`D.charge`), the monster's HP and dial if
+it is wounded, and `B.skirm`. The result box hides "Battle again" and "Auto-hunt" for delve battles.
+Island idle work keeps running underneath, as on any board.
+
+- **Encounters** (`DENC`, `dEnc`): **Ambush ▲** when it is asleep, a sleeper still `groggy` (woken
+  this turn, not moved yet), or its arrow points straight away from you (you bump its back): its
+  dial starts +2. **Even ●** otherwise. **Jumped ▼** when it walks into you: dial −1 (at least 1).
+  The word floats on the board, `#bsub` says it (`dBattleSub`), and on the map a monster next to
+  you wears a tag (`dTag`: bright pill for Ambush, dark for Even) and its card says "Bump it now".
+- **Skirmish** (`DSKIRM` = 6 moves): every kind but the guard (`dSkirms`). When the moves run out
+  with both standing, the battle's `onTurn` calls `dSkirmEnd`: a "Skirmish over" box; the monster
+  keeps `hp` and `until`. A wounded monster shows a small HP bar under its badge.
+- **Full board:** the guard by the stairs (the elite). The boss is D3.
+- **After a board** (`delveAfterBoard`): `D.hp` and `D.charge` take the board's values (block
+  resets). A win removes the monster (a puff). Fleeing (✕) keeps its HP and dial and stuns it for
+  one step. Then every lit monster beside you (4 neighbours, not stunned) gets `jump`: its arrow
+  points at you, and next turn it walks into you (Jumped) if you're still beside it. Step away and
+  it carries on as usual.
+- **Fainting** (`D.hp` 0) ends the delve with a toast; D3 banks the loot first.
+- HP never regenerates on the map; healing is Moss matches and Mendle (springs and food are D4).
 
 ## Drawing (look C · Tabletop)
 
@@ -91,6 +113,5 @@ next turn (on top, so a sprite never hides them), kind badges, pops. Sprites bor
 
 ## Known gaps (for later phases)
 
-- HP in the HUD is just `maxHP()`; fights don't carry HP yet (D2).
 - Island tips (bag, battle follow-ups) can pop over the map after a fight (D3 should hold them).
 - Grubcrab on floor 2+ is too strong for a new player; balance is D5.
