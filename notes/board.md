@@ -27,9 +27,10 @@ one eases across. `boardStep(dt)` runs the phases: clear (`bStartClear`, special
 Matched tiles fly as icons to what they power (swords to the foe, shields to block, hearts to HP,
 gear icons, spirit motes, score). `fxLaunch(cells,to,ic,amt,kind)` adds the amount to `B.pend` and
 splits it across flights; `fxLand` takes each share off `B.pend` and applies it when it lands;
-`fxStep(dt)` moves them, `fxRender()` draws them on `#bfx`. `fxLaunch` returns false when `B.L` is
-missing (board not drawn yet) and the effect then applies at once. After all flights land,
-`B.pend` must be back to zero (tested).
+`fxStep(dt)` moves them, `fxRender()` draws them on `#bfx`. The state (`B.ehp`, `B.score`...)
+changes at once; `bHUD` shows it minus `B.pend`, so bars move as flights land. `fxLaunch` returns
+false when `B.L` is missing (board not drawn yet). After all flights land, `B.pend` must be back to
+zero (tested).
 
 ## Modes
 

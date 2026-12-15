@@ -29,8 +29,10 @@ function boot(){
   requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)});
   window.__G={makeIcon(sz,mask){const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');const g=x.createRadialGradient(sz/2,sz*.42,sz*.05,sz/2,sz/2,sz*.75);g.addColorStop(0,'#3b5a40');g.addColorStop(1,'#14201a');x.fillStyle=g;x.fillRect(0,0,sz,sz);
     x.save();x.translate(sz/2,sz*.78);x.scale(1,.42);x.strokeStyle='rgba(185,140,255,.85)';x.lineWidth=sz*.02;x.beginPath();x.arc(0,0,sz*.36,0,7);x.stroke();x.lineWidth=sz*.008;x.beginPath();for(let k=0;k<=5;k++){const a=k*Math.PI*4/5-Math.PI/2;x.lineTo(Math.cos(a)*sz*.3,Math.sin(a)*sz*.3)}x.stroke();x.restore();
-    const s=sz/(mask?78:72);x.translate(sz/2,sz*(mask?.76:.82));drawGruglin(x,0,0,s,{skin:'#7fbf4d',body:'#5b3f8c',player:1,dir:1,seed:1},0.6);return c.toDataURL('image/png')},get B(){return B},openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,S,P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
+    const s=sz/(mask?78:72);x.translate(sz/2,sz*(mask?.76:.82));drawGruglin(x,0,0,s,{skin:'#7fbf4d',body:'#5b3f8c',player:1,dir:1,seed:1},0.6);return c.toDataURL('image/png')},
+    // test hooks (tests/index.html, notes/testing.md)
+    get B(){return B},bHUD,bBestMove,FOCUS_MOVES,NODES,FOES,openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,get S(){return S},P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
 }
 boot();
 // offline play when hosted (GitHub Pages); the claude.ai preview blocks service workers, so this quietly does nothing there
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if(!TEST&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}

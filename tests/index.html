@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gruglin tests</title>
+<style>
+body{background:#14201a;color:#e8e4d0;font:14px/1.45 monospace;margin:12px;display:flex;gap:16px;align-items:flex-start}
+#out{white-space:pre-wrap;flex:1;margin:0}
+.ok{color:#9fe09f}.bad{color:#ffb0a0;font-weight:bold}
+iframe{width:390px;height:780px;border:1px solid #445;flex:none}
+</style>
+</head>
+<body>
+<pre id="out">Running...
+</pre>
+<iframe id="game" title="game under test"></iframe>
+<script>
+'use strict';
+// Gruglin Summongineering test page (notes/testing.md).
+// Loads the game in test mode (its own save key), plays scripted checks through window.__G and
+// prints TEST OK or each FAILED line. Boards are stepped by hand, so a hidden pane (paused
+// requestAnimationFrame) doesn't matter.
+const TEST_KEY = 'grublin-save-test', PLAYER_KEY = 'grublin-save-v1';
+const out = document.getElementById('out'), frame = document.getElementById('game');
+let fails = 0, G = null, W = null, maxFl = 0;
+const log = (t, cls) => { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = t + '\n'; out.appendChild(s); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(cond, ms = 10000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (cond()) return true; } catch (e) {} await sleep(50); } return false; }
+function expect(ok, msg) { if (!ok) throw new Error(msg); }
+async function check(name, fn) {
+  try { await fn(); log('ok      ' + name, 'ok'); }
+  catch (e) { fails++; log('FAILED  ' + name + ': ' + (e && e.message || e), 'bad'); }
+  try { if (G && G.B) G.bClose(); } catch (e) {}
+}
+
+// --- board driving ---
+const B = () => G.B;
+function step(n = 1) {
+  for (let i = 0; i < n && B(); i++) {
+    if (!B().L) B().L = { ox: 4, oy: 4, cs: 44, size: 316 }; // normally set by boardRender (not called while frames are paused)
+    G.boardStep(1 / 60); if (B()) maxFl = Math.max(maxFl, B().fl.length);
+  }
+}
+function settle(max = 900) { for (let i = 0; i < max && B() && !(B().phase === 'idle' || B().done); i++) step(); expect(B().phase === 'idle' || B().done, 'board never settled (phase ' + B().phase + ')'); }
+function flush(max = 1200) { for (let i = 0; i < max && B() && B().fl.length; i++) step(); }
+function pendEmpty() { const p = B().pend; return !p.e && !p.p && !p.b && !p.score && Object.values(p.ch).every(v => !v); }
+// best-move bot; returns the number of swaps it made
+function play(maxSwaps = 200) {
+  let swaps = 0;
+  for (let guard = 0; guard < 60 * 600 && B() && !B().done && swaps < maxSwaps; guard++) {
+    if (B().phase === 'idle') { const m = G.bBestMove() || G.bFindMove(); if (m && G.bTrySwap(m[0], m[1])) swaps++; }
+    step();
+  }
+  return swaps;
+}
+function strong() { for (const k of ['attack', 'strength', 'defense', 'vitality']) G.S.xp[k] = 1e7; }
+const focusNode = () => Object.keys(G.NODES).find(k => G.NODES[k].lvl <= 1);
+
+async function run() {
+  const playerSave = localStorage.getItem(PLAYER_KEY);
+  localStorage.removeItem(TEST_KEY);
+  frame.src = '../index.html?test';
+  expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot (no window.__G)');
+  W = frame.contentWindow; G = W.__G;
+  const errs = []; W.addEventListener('error', e => errs.push(e.message));
+  G.S.set.haptic = false; G.S.set.sound = false; // quiet, and no vibrate warnings
+  log('game booted: ' + W.document.title);
+
+  await check('test mode uses its own save key', () => {
+    G.save();
+    expect(localStorage.getItem(TEST_KEY), 'nothing written to ' + TEST_KEY);
+    expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'the player save changed');
+  });
+
+  await check('an invalid swap costs no move; a valid swap does', () => {
+    G.openFocus(focusNode()); settle();
+    const valid = new Set(G.bAllMoves().map(([a, b]) => a + '|' + b));
+    let bad = null;
+    for (let r = 0; r < 7 && !bad; r++) for (let c = 0; c < 6 && !bad; c++) {
+      const a = [r, c], b = [r, c + 1], t = B().grid[r][c], u = B().grid[r][c + 1];
+      if (t.sp || u.sp || t.ob || u.ob) continue;
+      if (!valid.has(a + '|' + b) && !valid.has(b + '|' + a)) bad = [a, b];
+    }
+    expect(bad, 'no invalid swap found on the board');
+    G.bTrySwap(bad[0], bad[1]); step(120); settle();
+    expect(B().moves === 0, 'invalid swap counted a move (' + B().moves + ')');
+    const m = G.bFindMove(); expect(m, 'no valid move');
+    expect(G.bTrySwap(m[0], m[1]), 'valid swap refused'); settle();
+    expect(B().moves === 1, 'valid swap gave moves=' + B().moves);
+  });
+
+  await check('a Focus board ends after ' + G.FOCUS_MOVES + ' moves', () => {
+    maxFl = 0; G.openFocus(focusNode()); settle();
+    play(G.FOCUS_MOVES + 5); settle();
+    expect(B().done, 'board not done after ' + B().moves + ' moves');
+    expect(B().moves === G.FOCUS_MOVES, 'ended at ' + B().moves + ' moves');
+    flush();
+    expect(pendEmpty(), 'B.pend not empty after flights: ' + JSON.stringify(B().pend));
+    G.bHUD(true);
+    const shown = parseInt(W.document.getElementById('betxt').textContent, 10);
+    expect(shown === B().score, 'score shown ' + shown + ' but B.score is ' + B().score);
+    expect(B().score > 0, 'score stayed 0');
+    expect(maxFl > 0, 'no flights launched');
+  });
+
+  for (const kind of ['mudslug', 'thornback']) {
+    await check('a battle against ' + kind + ' can be won', () => {
+      strong(); G.openBattle(kind); settle();
+      const swaps = play(400); settle(); flush();
+      expect(B().done, 'battle not over after ' + swaps + ' swaps (foe HP ' + B().ehp + ')');
+      expect(B().ehp <= 0 && G.S.beaten[kind], 'lost (foe HP ' + B().ehp + ', player HP ' + B().php + ')');
+      expect(pendEmpty(), 'B.pend not empty after flights: ' + JSON.stringify(B().pend));
+    });
+  }
+
+  await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
+  await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
+
+  localStorage.removeItem(TEST_KEY);
+  const res = fails ? 'FAILED: ' + fails + ' check(s)' : 'TEST OK';
+  log('\n' + res, fails ? 'bad' : 'ok');
+  document.title = res;
+}
+run().catch(e => { log('FAILED  test page crashed: ' + (e && e.stack || e), 'bad'); document.title = 'FAILED'; });
+</script>
+</body>
+</html>

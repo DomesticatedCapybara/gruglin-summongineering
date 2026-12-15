@@ -8,4 +8,6 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const SAVEKEY='grublin-save-v1';
+// Test mode (?test in the URL, used by tests/index.html): its own save key, so tests never touch a player's save.
+const TEST=/[?&]test\b/.test(location.search);
+const SAVEKEY=TEST?'grublin-save-test':'grublin-save-v1';
