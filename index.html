@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Gruglin Summongineering v1.1</title>
+<title>Gruglin Summongineering v1.2</title>
 <meta name="claude:search" content="Gruglin Summongineering is a phone-friendly idle RPG with match-3 boards, on floating 2.5D isometric islands. Your goblin-like Gruglin gathers, refines and fights on their own while you play match-3 battles and focus boards that charge spirit companions, unlock auto-hunting and raise mastery. It blends Melvor Idle style skilling with Puzzle Quest style match-3, plus a Deepwood region and a giant tree boss.">
 <style>
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
@@ -209,7 +209,7 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 <script>
 'use strict';
 (()=>{
-const VERSION='1.1';
+const VERSION='1.2';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -1395,8 +1395,19 @@ function bSettled(){for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r]
 function bFloat(txt,c,r,col,big){B.texts.push({txt,x:c,y:r,col,t:0,big})}
 function bBurst(r,c,col,n=7){if(S.set.lite)n=3;for(let k=0;k<n;k++)B.parts.push({x:c,y:r,vx:rnd(-3,3),vy:rnd(-4,1),t:0,life:rnd(.35,.7),col,r:rnd(.05,.11)})}
 /* --- player input --- */
-function bTrySwap(a,b){if(B.phase!=='idle'||B.done)return;if(bLocked(bAt(...a))||bLocked(bAt(...b))){const t=bAt(...a),u=bAt(...b);for(const x of[t,u])if(x&&x.ob)x.sc=1.25;bFloat(t&&t.ob==='rot'||u&&u.ob==='rot'?'Rotted!':'Rooted!',a[1],a[0],'#c9b07a');sfx('no');return}if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return;B.sel=null;B.hintT=0;B.hint=null;
-  B.last=[a,b];bSwapRaw(a,b);B.phase='swap';sfx('swap')}
+const ezIO=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,ezO=k=>1-(1-k)*(1-k),ezB=k=>1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2);
+// Swaps check their outcome first: a valid swap eases across (t.tw), an invalid one lunges 60% of the way and bounces home.
+function bTrySwap(a,b){if(B.phase!=='idle'||B.done)return false;if(bLocked(bAt(...a))||bLocked(bAt(...b))){const t=bAt(...a),u=bAt(...b);for(const x of[t,u])if(x&&x.ob)x.sc=1.25;bFloat(t&&t.ob==='rot'||u&&u.ob==='rot'?'Rotted!':'Rooted!',a[1],a[0],'#c9b07a');sfx('no');return false}if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return false;B.sel=null;B.drag=null;B.hintT=0;B.hint=null;
+  const ta=bAt(...a),tb=bAt(...b);bSwapRaw(a,b);const ok=ta.sp==='orb'||tb.sp==='orb'||!!(ta.sp&&tb.sp)||bFind().length>0;
+  if(ok){B.last=[a,b];for(const t of[ta,tb])t.tw={fx:t.x,fy:t.y,t:0,d:.12};B.phase='swap';sfx('swap')}
+  else{bSwapRaw(a,b);const lunge=(t,p,q)=>t.tw={bonk:1,fx:t.x,fy:t.y,px:p[1]+(q[1]-p[1])*.6,py:p[0]+(q[0]-p[0])*.6,t:0,d:.26};lunge(ta,a,b);lunge(tb,b,a);B.phase='swapback';sfx('bonk')}
+  return ok}
+// Best hint: prefer swaps that make a special (Prism or bomb > line > plain), small random tie-break.
+function bBestMove(){let best=null,bs=-1;for(const m of bAllMoves()){const[a,b]=m,ta=bAt(...a),tb=bAt(...b);let s;
+    if((ta.sp&&tb.sp)||ta.sp==='orb'||tb.sp==='orb')s=8;
+    else{bSwapRaw(a,b);const runs=bFind();bSwapRaw(a,b);s=0;const hc=new Map();for(const run of runs){s=Math.max(s,run.cells.length);for(const[r,c]of run.cells){const k=r*BN+c;hc.set(k,(hc.get(k)||0)+1)}}if([...hc.values()].some(v=>v>1))s=Math.max(s,5);s+=runs.length*.1}
+    s+=Math.random()*.05;if(s>bs){bs=s;best=m}}return best||bFindMove()}
+function bLandFx(){if((B.landCd||0)>0)return;B.landCd=.05;sfx('land')}
 function bCellAt(px,py){const L=B.L;const c=Math.floor((px-L.ox)/L.cs),r=Math.floor((py-L.oy)/L.cs);return r>=0&&c>=0&&r<BN&&c<BN?[r,c]:null}
 /* --- clearing --- */
 function bStartClear(runs,extra=[]){const clear=new Set(),key=(r,c)=>r*BN+c,keep=new Set();const made=[];
@@ -1430,19 +1441,30 @@ function bStartClear(runs,extra=[]){const clear=new Set(),key=(r,c)=>r*BN+c,keep
   if(spikes&&B.mode==='battle'){let d=spikes*(2+Math.floor(B.F.lvl/4));const a=Math.min(B.block,d);B.block-=a;d-=a;B.php-=d;if(d>0){B.tookDmg=1;B.hurt=.3;bFloat(`spiked! -${d}`,1,BN-1.4,'#ff9a5a',1);sfx('hurt')}}
   B.onClear(counts,B.cascade,fired.length);for(const[sl,r,c]of ens)bGearFire(sl,r,c);if(ens.length)bHUD();B.phase='clear'}
 function bCollapse(){for(let c=0;c<BN;c++){let w=BN-1;for(let r=BN-1;r>=0;r--){const t=B.grid[r][c];if(t&&!t.pop){B.grid[r][c]=null;B.grid[w][c]=t;w--}else B.grid[r][c]=null}
-  let k=0;for(let r=w;r>=0;r--){const t=bTile();t.x=c;t.y=-1-k*1.05;k++;B.grid[r][c]=t}}}
+  let k=0;for(let r=w;r>=0;r--){const t=bTile();t.x=c;t.y=-1-k*1.05;k++;B.grid[r][c]=t}
+  // columns start falling a beat apart, left to right, so the board ripples
+  for(let r=0;r<BN;r++){const t=B.grid[r][c];if(Math.abs(t.y-r)>.01)t.wait=c*.018}}}
 function bSwim(){const moved=new Set();for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t||EL[t.t]!=='water'||t.sp||t.ob||moved.has(t.id))continue;
     let d=t.dir||1;if(c+d<0||c+d>=BN)d=-d;const n=B.grid[r][c+d];if(!n||EL[n.t]==='water'||bLocked(n)||n.sp==='orb'){t.dir=-d;continue}t.dir=d;moved.add(t.id);moved.add(n.id);bSwapRaw([r,c],[r,c+d])}
   B.afterSwim=true;B.phase='swim'}
 function bEndTurn(){B.moves++;B.onTurn();if(!B.done&&!bHasMove())bShuffle()}
 function boardStep(dt){if(!B)return;B.time+=dt;if(B.slow>0){B.slow-=dt;dt*=.35}dt*=S.set.bspeed||1;const sp=dt*11;
+  B.landCd=Math.max(0,(B.landCd||0)-dt);
+  if(B.drag&&(B.drag.rel||B.phase!=='idle')){B.drag.off*=Math.exp(-dt*22);if(B.drag.off<.01||B.phase!=='idle')B.drag=null}
   for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;
-    const dx=c-t.x,dy=r-t.y;if(Math.abs(dx)>.001)t.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp*(B.phase==='swap'||B.phase==='swapback'?.8:1));
-    if(Math.abs(dy)>.001){t.vy=(t.vy||0)+dt*40;const m=B.phase==='swap'||B.phase==='swapback'?sp*.8:Math.max(sp*.6,t.vy*dt);t.y+=Math.sign(dy)*Math.min(Math.abs(dy),m)}else t.vy=0;
+    if(t.wait>0){t.wait-=dt;continue}
+    if(t.tw){const w=t.tw;w.t+=dt;const k=Math.min(1,w.t/w.d);
+      if(w.bonk){const o=.38;if(k<o){const e=ezO(k/o);t.x=w.fx+(w.px-w.fx)*e;t.y=w.fy+(w.py-w.fy)*e}else{const e=ezB((k-o)/(1-o));t.x=w.px+(c-w.px)*e;t.y=w.py+(r-w.py)*e}}
+      else{const e=ezIO(k);t.x=w.fx+(c-w.fx)*e;t.y=w.fy+(r-w.fy)*e}
+      if(k>=1){t.x=c;t.y=r;delete t.tw}}
+    else{const dx=c-t.x,dy=r-t.y;if(Math.abs(dx)>.001)t.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp*(B.phase==='swap'||B.phase==='swapback'?.8:1));
+      if(Math.abs(dy)>.001){t.vy=(t.vy||0)+dt*40;const m=Math.max(sp*.6,t.vy*dt);t.y+=Math.sign(dy)*Math.min(Math.abs(dy),m);
+        if(dy>0&&Math.abs(r-t.y)<=.001){t.y=r;if(t.vy>2){t.land=1;t.landA=Math.min(1,.45+t.vy/14);bLandFx()}}}else t.vy=0}
+    if(t.land>0)t.land=Math.max(0,t.land-dt/.24);
     if(t.pop)t.pop+=dt*4.5;if(t.sc!==1)t.sc+=(1-t.sc)*Math.min(1,dt*10)}
   for(const p of B.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*12}B.parts=B.parts.filter(p=>p.t<p.life);
   for(const x of B.texts)x.t+=dt;B.texts=B.texts.filter(x=>x.t<1.1);B.shake=Math.max(0,B.shake-dt);B.flash=Math.max(0,(B.flash||0)-dt);B.hurt=Math.max(0,(B.hurt||0)-dt);
-  if(B.phase==='idle'&&!B.done){B.hintT+=dt;if(B.hintT>6&&!B.hint)B.hint=bFindMove()}
+  if(B.phase==='idle'&&!B.done&&!B.drag){B.hintT+=dt;if(B.hintT>5&&!B.hint)B.hint=bBestMove()}
   if(B.phase==='swap'&&bSettled()){const[a,b]=B.last,ta=bAt(...a),tb=bAt(...b);
     if(ta.sp==='orb'||tb.sp==='orb'){const o=ta.sp==='orb'?ta:tb,other=o===ta?tb:ta;B.cascade=0;
       if(other.sp==='orb'){const all=[];for(let r=0;r<BN;r++)for(let c=0;c<BN;c++)all.push([r,c]);bStartClear([],all)}
@@ -1525,7 +1547,10 @@ function bShape(g,e,ce){const[c1,c2]=ELC[ce||e];g.lineWidth=2.4;g.strokeStyle='r
   else if(e==='junk'){for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=k%2?13:18;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill();g.stroke();g.fillStyle=c2;g.beginPath();g.arc(0,0,5,0,7);g.fill()}
   else{for(let k=0;k<10;k++){const a=k/10*Math.PI*2-Math.PI/2,rr=k%2?8.5:20;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill();g.stroke()}
   if(e!=='stone'){g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.ellipse(-5,-8,6,3,-.5,0,7);g.fill()}}
-function bDrawTile(g,t,x,y,cs,tm){g.save();g.translate(x,y);const s=cs/50*(t.sc||1)*(t.pop?1+t.pop*.5:1);g.scale(s,s);if(t.pop)g.globalAlpha=Math.max(0,1-t.pop);
+function bDrawTile(g,t,x,y,cs,tm,fx){g.save();g.translate(x,y);
+  if(fx){if(fx.lift>.01){g.fillStyle=`rgba(0,0,0,${.32*fx.lift})`;g.beginPath();g.ellipse(0,cs*.34,cs*.33,cs*.09,0,0,7);g.fill()}
+    g.translate(0,(1-fx.sy)*cs*.42-fx.lift*cs*.09);if(fx.rot)g.rotate(fx.rot);g.scale(fx.sx,fx.sy)}
+  const s=cs/50*(t.sc||1)*(t.pop?1+t.pop*.5:1);g.scale(s,s);if(t.pop)g.globalAlpha=Math.max(0,1-t.pop);
   if(t.ob==='rot'){g.fillStyle='#4a3a28';g.strokeStyle='rgba(20,14,8,.9)';g.lineWidth=2.4;g.beginPath();g.roundRect?g.roundRect(-19,-19,38,38,8):g.rect(-19,-19,38,38);g.fill();g.stroke();g.fillStyle='#6a5a35';for(const[a,b,r]of[[-8,-6,5],[6,4,6],[-4,9,3.5]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}g.fillStyle='#b8ff7a';g.beginPath();g.arc(-7,-7,1.6,0,7);g.arc(-1,-7,1.6,0,7);g.fill();g.restore();return}
   if(t.sp==='orb'){const gr=g.createRadialGradient(-5,-6,2,0,0,20);gr.addColorStop(0,'#fff');gr.addColorStop(.5,`hsl(${(tm*120)%360},90%,65%)`);gr.addColorStop(1,`hsl(${(tm*120+180)%360},80%,45%)`);g.fillStyle=gr;g.strokeStyle='rgba(20,14,8,.85)';g.lineWidth=2.4;g.beginPath();g.arc(0,0,19,0,7);g.fill();g.stroke();
     g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.beginPath();g.arc(0,0,11,tm*3,tm*3+2.5);g.stroke()}
@@ -1542,10 +1567,18 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
   const sh=B.shake>0?rnd(-5,5)*B.shake:0;g.translate(sh,sh*.6);
   g.fillStyle='rgba(10,18,14,.75)';g.beginPath();g.roundRect?g.roundRect(0,0,size,size,16):g.rect(0,0,size,size);g.fill();
   for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){g.fillStyle=(r+c)%2?'rgba(255,255,255,.035)':'rgba(255,255,255,.07)';g.fillRect(4+c*cs+1,4+r*cs+1,cs-2,cs-2)}
-  if(B.sel){g.strokeStyle='#ffe08a';g.lineWidth=3;g.strokeRect(4+B.sel[1]*cs+2,4+B.sel[0]*cs+2,cs-4,cs-4)}
+  if(B.sel){g.strokeStyle='rgba(255,224,138,.7)';g.lineWidth=2;g.strokeRect(4+B.sel[1]*cs+3,4+B.sel[0]*cs+3,cs-6,cs-6)}
   g.save();g.beginPath();g.rect(4,4,cs*BN,cs*BN);g.clip();
-  const pulse=B.hint?1+Math.sin(B.time*8)*.09:1;
-  for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;const hp=B.hint&&B.hint.some(p=>p[0]===r&&p[1]===c);if(hp)t.sc=pulse;bDrawTile(g,t,4+(t.x+.5)*cs,4+(t.y+.5)*cs,cs,B.time)}
+  const dg=B.drag,late=[];
+  for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;let x=t.x,y=t.y,up=0;const fx={sx:1,sy:1,rot:0,lift:0};
+    if(dg){if(r===dg.r&&c===dg.c){x+=dg.dc*dg.off;y+=dg.dr*dg.off;up=1}else if(r===dg.r+dg.dr&&c===dg.c+dg.dc){x-=dg.dc*dg.off;y-=dg.dr*dg.off}}
+    if(B.sel&&B.sel[0]===r&&B.sel[1]===c&&B.phase==='idle'){up=1;fx.rot=Math.sin(B.time*7)*.07}
+    if(B.hint){const i=B.hint.findIndex(p=>p[0]===r&&p[1]===c);if(i>=0){const o=B.hint[1-i],ph=B.time%1.6,n=ph<.6?Math.max(0,Math.sin(ph/.6*Math.PI*2))*.13:0;x+=(o[1]-c)*n;y+=(o[0]-r)*n}}
+    t.lv=(t.lv||0)+(up-(t.lv||0))*.35;if(t.lv<.005)t.lv=0;fx.lift=t.lv;
+    if(t.land>0){const p=1-t.land,a=Math.cos(p*Math.PI*2.5)*(1-p)*(t.landA||1);fx.sx=1+.13*a;fx.sy=1-.15*a}
+    fx.sx*=1+.12*fx.lift;fx.sy*=1+.12*fx.lift;
+    const args=[g,t,4+(x+.5)*cs,4+(y+.5)*cs,cs,B.time,fx];if(fx.lift>.01)late.push(args);else bDrawTile(...args)}
+  for(const a of late)bDrawTile(...a);
   g.restore();
   for(const p of B.parts){g.globalAlpha=Math.max(0,1-p.t/p.life);g.fillStyle=p.col;const s=p.r*cs;g.fillRect(4+(p.x+.5)*cs-s/2,4+(p.y+.5)*cs-s/2,s,s)}g.globalAlpha=1;
   g.textAlign='center';for(const x of B.texts){const a=Math.min(1,1.6-x.t*1.4);g.globalAlpha=Math.max(0,a);g.font=`900 ${x.big?Math.round(cs*.55):Math.round(cs*.38)}px system-ui`;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.75)';const yy=4+(x.y+.5)*cs-x.t*cs*.6;g.strokeText(x.txt,4+(x.x+.5)*cs,yy);g.fillStyle=x.col;g.fillText(x.txt,4+(x.x+.5)*cs,yy)}g.globalAlpha=1;
@@ -1559,11 +1592,20 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
     else{hg.setTransform(hw/150,0,0,hw/150,0,0);const z=1.3;hg.translate(75,100);hg.scale(z,z);if(B.sprite){drawObj(hg,{kind:B.sprite,id:1,shake:B.flash>0?.2:0},0,0,B.time)}else if(B.N.skill==='fishing'){ell(hg,0,0,40,18,'#2f6f88');for(let r=0;r<3;r++){const p=(B.time*.6+r/3)%1;hg.strokeStyle=`rgba(230,250,255,${.6*(1-p)})`;hg.lineWidth=1.6;hg.beginPath();hg.ellipse(0,0,6+p*28,3+p*13,0,0,7);hg.stroke()}hg.fillStyle=B.node==='mudspot'?'#7b6a4f':'#3f6f6a';const j=Math.sin(B.time*3)*3;hg.beginPath();hg.ellipse(0,-6+j,10,5,0,0,7);hg.fill();hg.beginPath();hg.moveTo(9,-6+j);hg.lineTo(16,-11+j);hg.lineTo(16,-1+j);hg.fill()}else drawObj(hg,{kind:B.node,id:1,shake:B.flash>0?.2:0},0,0,B.time)}}}
 /* --- session wrappers --- */
 function bPointer(){const c=bcv();if(!c||c.dataset.bound)return;c.dataset.bound=1;let down=null;
-  c.addEventListener('pointerdown',e=>{if(!B||B.done)return;unlockAudio();const r=c.getBoundingClientRect();const cell=bCellAt(e.clientX-r.left,e.clientY-r.top);if(!cell)return;down={cell,x:e.clientX,y:e.clientY,moved:false};c.setPointerCapture?.(e.pointerId)});
-  c.addEventListener('pointermove',e=>{if(!down||!B)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,th=B.L.cs*.35;if(down.moved||Math.hypot(dx,dy)<th)return;down.moved=true;
-    const d=Math.abs(dx)>Math.abs(dy)?[0,Math.sign(dx)]:[Math.sign(dy),0];bTrySwap(down.cell,[down.cell[0]+d[0],down.cell[1]+d[1]])});
-  const up=()=>{if(down&&!down.moved&&B&&B.phase==='idle'){const cell=down.cell;if(B.sel&&Math.abs(B.sel[0]-cell[0])+Math.abs(B.sel[1]-cell[1])===1)bTrySwap(B.sel,cell);else B.sel=(B.sel&&B.sel[0]===cell[0]&&B.sel[1]===cell[1])?null:cell}down=null};
-  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>down=null)}
+  // The held tile follows the finger (with rubber-band resistance past 0.3 of a cell, capped at 0.45) and its
+  // neighbour slides the other way. Past half a cell the swap commits from where the tiles are; let go earlier and they spring back.
+  c.addEventListener('pointerdown',e=>{if(!B||B.done)return;unlockAudio();const r=c.getBoundingClientRect();const cell=bCellAt(e.clientX-r.left,e.clientY-r.top);if(!cell)return;down={cell,x:e.clientX,y:e.clientY,moved:false,max:0};c.setPointerCapture?.(e.pointerId)});
+  c.addEventListener('pointermove',e=>{if(!down||!B||down.moved)return;const cs=B.L.cs,rx=(e.clientX-down.x)/cs,ry=(e.clientY-down.y)/cs,raw=Math.max(Math.abs(rx),Math.abs(ry));down.max=Math.max(down.max,raw);
+    if(B.phase!=='idle'||B.done)return;
+    if(raw<.1){if(B.drag)B.drag.off*=.5;return}
+    const d=Math.abs(rx)>Math.abs(ry)?[0,Math.sign(rx)]:[Math.sign(ry),0],[r,c0]=down.cell,r2=r+d[0],c2=c0+d[1],ta=bAt(r,c0),tb=bAt(r2,c2);
+    const blocked=!tb||bLocked(ta)||bLocked(tb);
+    if(raw>=.5){down.moved=true;if(B.drag)B.drag.rel=1;if(!tb)return;
+      if(!blocked){const off=B.drag&&B.drag.r===r&&B.drag.c===c0&&B.drag.dr===d[0]&&B.drag.dc===d[1]?B.drag.off:0;ta.x=c0+d[1]*off;ta.y=r+d[0]*off;tb.x=c2-d[1]*off;tb.y=r2-d[0]*off;B.drag=null}
+      bTrySwap(down.cell,[r2,c2]);return}
+    const cap=blocked?.14:.45;B.sel=null;B.drag={r,c:c0,dr:d[0],dc:d[1],off:Math.min(cap,raw<=.3?raw:.3+(raw-.3)*.6),rel:0}});
+  const up=()=>{if(B&&B.drag)B.drag.rel=1;if(down&&!down.moved&&down.max<.2&&B&&B.phase==='idle'){const cell=down.cell;if(B.sel&&Math.abs(B.sel[0]-cell[0])+Math.abs(B.sel[1]-cell[1])===1)bTrySwap(B.sel,cell);else{B.sel=(B.sel&&B.sel[0]===cell[0]&&B.sel[1]===cell[1])?null:cell;if(B.sel)sfx('tap')}}down=null};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>{if(B&&B.drag)B.drag.rel=1;down=null})}
 function bOpen(sess){closeSheet();sess.stat={fired:0,maxCas:0,el:{}};const gear={},gearEl={};if(sess.mode==='battle'){for(const[sl,el]of Object.entries(COMBAT_GEAR)){const e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=el}}}else{const sl=TOOL_OF[sess.N.skill],e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=SKEL[sess.N.skill]}}B=Object.assign({gear,gearEl,phase:'idle',cascade:0,moves:0,parts:[],texts:[],shake:0,time:0,hintT:0,cleared:0,charge:{},ready:{},done:false,score:0},sess);
   const surge=(S.surge||0)/100*.6;for(const g of S.party)B.charge[g]=surge;if(surge>0.05)bFloat(`Surge! Spirits start ${Math.round(surge*100)}% charged`,3,3,'#d9c2ff');S.surge=0;
   if(B.mode==='battle'&&S.boost.brew>0){S.boost.brew--;for(const g of S.party)B.charge[g]=Math.min(1,(B.charge[g]||0)+.5);B.block+=20;bFloat('Battle Brew!',3,2.5,'#ffd27a',1)}
@@ -1684,11 +1726,11 @@ function bHUD(force){if(!B)return;const isB=B.mode==='battle';
 /* =================== AUDIO =================== */
 let AC=null;function unlockAudio(){if(AC||!S.set.sound)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
 function tone(f,d,type='sine',v=.12,f2,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],kill:30};
+const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],kill:30,bonk:12};
 function buzz(k,a){if(OFF||!S.set.haptic||!navigator.vibrate)return;let v=HAP[k];if(!v)return;if(k==='match'&&a>=2)v=12+a*4;try{navigator.vibrate(v)}catch(e){}}
 function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'combo':[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.07,null,i*.05));break;
-  case'swap':tone(520,.06,'sine',.04,600);break;case'match':tone(392*Math.pow(1.122,Math.min(a||0,8)),.14,'triangle',.07,null);tone(784*Math.pow(1.122,Math.min(a||0,8)),.1,'sine',.03,null,.04);break;
+  case'swap':tone(520,.06,'sine',.04,600);break;case'bonk':tone(250,.09,'sine',.07,150);tone(170,.08,'triangle',.035,null,.06);break;case'land':tone(150+Math.random()*50,.05,'triangle',.028,105);break;case'match':tone(392*Math.pow(1.122,Math.min(a||0,8)),.14,'triangle',.07,null);tone(784*Math.pow(1.122,Math.min(a||0,8)),.1,'sine',.03,null,.04);break;
   case'special':tone(880,.3,'sine',.06,1760);break;case'boom':tone(110,.4,'sawtooth',.08,40);break;
   case'woodcut':tone(160,.12,'square',.06,90);break;case'mining':tone(900,.15,'triangle',.08,700);tone(1300,.08,'sine',.04);break;
   case'fishing':tone(300,.18,'sine',.08,650);break;case'forage':tone(500,.1,'sine',.06,750);break;
