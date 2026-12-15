@@ -62,6 +62,13 @@ Gaps, roughly by impact:
 - **Done when:** swaps feel springy on a phone, nothing stutters, and the `__G` test hooks
   (`bTrySwap`, `boardStep`, `bAllMoves`) still pass.
 
+> **Status:** Phase 1 shipped in v1.2. Phase 2 shipped in v1.3 with combat icons:
+> - Swords fly to the foe, shields to your block, hearts to your HP, and spirit motes to their
+>   portraits.
+> - Gear that fires sends its own item icon (for example 🗡️ crit, 🛡️ block, 🦺 heal).
+> - A key under the battle board shows which tiles give which icon, and which tiles your gear
+>   enchants.
+
 ## Phase 2: Payoff (satisfying)
 
 - **Tiles fly to their target** (the biggest single win). On a battle board:
