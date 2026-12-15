@@ -1,6 +1,6 @@
 # Plan: the village hub (from overworld to menus)
 
-**Status:** agreed in part (2026-12-14): the open questions are answered (see "Andy's answers"); the hub style is still being mocked up (H0). Nothing is built.
+**Status:** agreed (2026-12-14). H0 is done: Andy picked mockup C (see "Andy's answers"). Nothing is built; H1 waits for the new player's island feedback.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the
@@ -116,10 +116,12 @@ D3 places the delve door on the home island, so do H1 before D3 and put the door
 - **Walking:** no free walking on the hub; tap the village to open things.
 - **Map page:** an illustrated map of the places you've found.
 - **Timing:** wait for the new player's island feedback before starting H1.
-- **Style:** neither A (dense diorama) nor B (sparse scene) yet. Both were too crowded. Andy wants
+- **Style: mockup C, picked by Andy.** First, neither A (dense diorama) nor B (sparse scene). Both were too crowded. Andy wants
   the village to be a **pinch-and-zoom area** with room between things, and it shouldn't look like
   it floats **in a void**: the land carries on past the edges of the screen. Mockup C in
-  `mockups/hub_h0.html` tries this.
+  `mockups/hub_h0.html` does this: a pannable, pinch-zoomable village in forest that fades off
+  at the edges, icon pins when zoomed out and names when zoomed in, and a skill tray (compact chips)
+  that folds down to the now-training card.
 - **Gruglins are not a refined, tidy folk.** The village should look organic: huts built where the
   land lets them, at odd sizes and angles, worn paths that wind and branch, never a grid. Mockup C
   follows this.
