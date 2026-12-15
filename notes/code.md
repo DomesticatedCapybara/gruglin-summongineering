@@ -35,3 +35,6 @@ other file's names, as before.
 Add its `<script>` tag in `index.html` at the right place in the order, add it to `FILES` in
 `sw.js`, change `CACHE`, add it to the table above and to `tests/index.html` if the test page lists
 files.
+
+**Other pages on the site** (tests, `mockups/`) are never cached: `sw.js` saves only the game page
+itself as `index.html`. Pages outside the game don't go in `FILES` and work online only.

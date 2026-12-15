@@ -2,8 +2,10 @@
 // The page and its code (html, css, js) are fetched network-first, so a push reaches players at once
 // and the page never mixes new html with old scripts; with no signal they fall back to the cache.
 // Icons and the manifest are cache-first.
+// Only the game page itself is saved as index.html. Any other page on the site (tests, mockups)
+// goes straight to the network, so it can never replace the game in the offline cache.
 // Change CACHE on every release, and add every new file to FILES.
-const CACHE = 'gruglin-v4';
+const CACHE = 'gruglin-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
   'css/style.css', 'js/core.js', 'js/data.js', 'js/world.js', 'js/render.js', 'js/ui.js', 'js/board.js', 'js/audio.js', 'js/save.js',
   'js/changelog.js', 'js/main.js'];
@@ -23,6 +25,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.includes('/tests/')) return; // the test page always runs from the network
   if (req.mode === 'navigate' || req.destination === 'document') {
+    const root = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== root && url.pathname !== root + 'index.html') return; // not the game page
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); }
       return res;

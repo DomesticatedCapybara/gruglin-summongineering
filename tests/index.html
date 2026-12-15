@@ -268,6 +268,22 @@ async function run() {
     expect(files.length > 10 && !missing.length, 'not in sw.js FILES: ' + missing.join(', '));
   });
 
+  // Runs sw.js's own fetch handler against fake caches: visiting another page on the site (a mockup)
+  // must not replace the game in the offline cache. (Bug found 2026-12-14: it showed the mockup offline.)
+  await check('sw.js offline cache keeps the game page', async () => {
+    const src = await (await fetch('../sw.js', { cache: 'no-store' })).text();
+    const store = new Map(), on = {}, key = k => typeof k === 'string' ? k : k.url, base = new URL('../', location.href).href;
+    const cs = { open: async () => ({ put: async (k, v) => { store.set(key(k), v); }, addAll: async () => {} }), match: async k => store.get(key(k)), keys: async () => [], delete: async () => true };
+    let online = true;
+    const net = async req => { if (!online) throw new Error('offline'); return { ok: true, body: req.url, clone() { return { body: req.url }; } }; };
+    new Function('self', 'caches', 'fetch', 'location', src)({ addEventListener: (t, f) => { on[t] = f; }, registration: { scope: base } }, cs, net, { origin: location.origin });
+    const nav = async url => { let p = null; on.fetch({ request: { url, method: 'GET', mode: 'navigate', destination: 'document' }, respondWith(x) { p = x; } }); if (!p) return 'network'; const r = await p; await sleep(10); return r && r.body; };
+    await nav(base); await nav(base + 'mockups/delves_d0.html'); await nav(base + 'tests/');
+    online = false;
+    const shown = await nav(base);
+    expect(shown === base, 'offline, the game page shows ' + shown);
+  });
+
   // An old v1 save (shape from v1.0 to v1.3): no strength xp, no beaten map, missing settings, in the
   // Deepwood without the rootway. It must load with its progress kept.
   const OLD = { v: 1, xp: { woodcut: 900, mining: 400, attack: 350, defense: 120 }, bag: { shiny: 7 }, got: { goo: 3, thorn: 1, shiny: 7 },

@@ -43,6 +43,8 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - Two adjacent specials give the one-time combo tip.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
+- `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,
+  the tests) never replaces the game in the offline cache.
 - An old (v1, pre-migrate) save object migrates, and loads in the game with its progress kept.
 - No script errors, and the player's save key is never written.
 
