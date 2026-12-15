@@ -60,6 +60,12 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   🎲 Focus opens the Focus and workshop boards; Hunt's Battle opens a battle and Auto (once beaten) hunts and wins;
   the Map clears the Rootway, then the Deepwood shows on the Map and in Hunt and its nodes train in the hidden
   region; no tip or goal says to walk or tap the tree.
+- Living village (H2): every skill page has a vignette that draws something and moves while training, on the
+  node being trained, never a Deepwood node before it's found, and keeps the node you last picked; every Hunt row
+  has a foe vignette that draws; nothing draws with no page open or under a board, and a scrolled-away foe
+  vignette doesn't draw; a full-width page counts as covering the village; 1 to 8 summoned spirits all show (Brakka
+  mid-patrol too) and a job's haul pops up; the chip over your Gruglin opens Woodcutting, the folded tray card
+  shows the task, its ring and Stop, and Resting opens the tray.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

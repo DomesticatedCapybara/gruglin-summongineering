@@ -29,9 +29,9 @@ function setRegion(reg){if(REGION===reg)return;if(task&&task.foe)task.foe.eng=fa
 
 /* =================== ACTIONS (wired to the skill pages, Hunt and Map) =================== */
 function trainNode(k){const N_=NODES[k];if(lv(N_.skill)<N_.lvl){toast(`${N_.n} needs ${SKILLS[N_.skill].n} ${N_.lvl}`);sfx('no');return}
-  if(task&&task.type==='gather'&&task.obj.kind===k)return;setRegion(nodePlace(k));const o=kindObj(k);if(!o){toast("That isn't here right now");return}startNode(o);sfx('tap')}
+  if(task&&task.type==='gather'&&task.obj.kind===k)return;(S.pick||(S.pick={}))[N_.skill]=k;setRegion(nodePlace(k));const o=kindObj(k);if(!o){toast("That isn't here right now");return}startNode(o);sfx('tap')}
 function trainRecipe(st,id){const r=(RECIPES[st]||[]).find(r=>r.id===id);if(!r)return;if(lv(r.skill)<r.lvl){toast(`Needs ${SKILLS[r.skill].n} ${r.lvl}`);sfx('no');return}
-  if(!hasInputs(r)){toast('Not enough materials');sfx('no');return}setRegion('hub');startRecipe(kindObj(st),r);sfx('tap')}
+  if(!hasInputs(r)){toast('Not enough materials');sfx('no');return}(S.pick||(S.pick={}))[r.skill]=r.id;setRegion('hub');startRecipe(kindObj(st),r);sfx('tap')}
 function callSpirit(g){const G=GRUBS[g];if(lv('summon')<G.lvl||!Object.entries(G.cost).every(([k,n])=>has(k,n))){startSummon(g);return}setRegion('hub');startSummon(g)}
 function huntFoe(k){if(!S.beaten[k]){toast(`Win a battle against a ${FOES[k].n} first`);sfx('no');return}setRegion(foePlace(k));const f=nearestFoe(k);if(f){startFight(f);sfx('tap')}}
 function restoreBurrow(rid){const R=RESTORE[rid];if(!R||R_(rid))return;if(lv(R.req[0])<R.req[1]){toast(`Needs ${SKILLS[R.req[0]].n} ${R.req[1]}`);return}
@@ -127,10 +127,10 @@ function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)
 // what the Gruglin is doing, as an icon over its head (H2 makes this the full now-training chip)
 function taskIcon(){if(!task)return null;if(task.type==='gather')return SKILLS[NODES[task.obj.kind].skill].i;if(task.type==='refine')return SKILLS[task.rec.skill].i;if(task.type==='fight')return'⚔️';if(task.type==='summon')return'🔮';if(task.type==='restore')return'🔨';return null}
 function taskProg(){if(!task)return 0;if(task.type==='gather')return task.prog/NODES[task.obj.kind].t;if(task.type==='refine')return task.prog/task.rec.t;if(task.type==='fight')return task.foe.alive?task.prog:0;if(task.type==='summon')return task.prog/2.5;if(task.type==='restore')return task.prog/5;return 0}
-let HIT=[],trayTopY=0;
+let HIT=[],trayTopY=0,hubDraws=0;
 function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
-function hubRender(){const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
+function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
   if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
   V.Z=clamp(V.Z,.55,1.9);
   g.fillStyle='#14241a';g.fillRect(0,0,cv.width,cv.height);
@@ -145,13 +145,13 @@ function hubRender(){const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
   for(const[st,i,j,o]of VHUTS){const sk=SKILL_OF_STATION[st];at(i,j,(x,y)=>{wob(x,y,o,()=>vHut(g,0,-2,false,i*3));drawObj(g,{kind:st,type:'station',shake:0},x+o.ox,y+o.oy,time);hit(x,y,40,{sk},26)},[SKILLS[sk].i,STATIONS[st].n])}
   for(const[rid,i,j,o]of VLOTS){const fixed=R_(rid);at(i,j,(x,y)=>{if(fixed)wob(x,y,o,()=>vHut(g,0,0,true,i*5));else vRubble(g,x,y);hit(x,y,fixed?40:32,{burrow:rid},fixed?26:6)},fixed?['🏠',RESTORE[rid].n]:null)}
   at(3.7,4.0,(x,y)=>{vWell(g,x,y);hit(x,y,26,{sk:'fishing'},6)});at(-.6,5.1,(x,y)=>{vGarden(g,x,y);hit(x,y,28,{sk:'forage'})});
-  const jobs=S.grubs.filter(q=>!inParty(q)&&VJOB[q]);const busy=k=>jobs.some(q=>(q==='chopsy'&&k==='twigtree')||(q==='clonk'&&k==='copperrock'));
+  const jobs=S.grubs.filter(q=>!inParty(q)&&VJOB[q]);const busy=k=>jobs.some(q=>(q==='chopsy'&&k==='twigtree')||(q==='clonk'&&k==='copperrock')||(q==='pip'&&k==='junkpile'));
   for(const[i,j,k]of VTREES)at(i,j,(x,y)=>{drawObj(g,{kind:k,type:'node',shake:busy(k)&&(time*1.1%1)<.15?.2:0},x,y,time);if(VTAP[k])hit(x,y,24,{sk:VTAP[k]},k==='twigtree'||k==='mossoak'?26:8)});
   at(2.9,1.2,(x,y)=>{drawObj(g,{kind:'cart',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'shop'},10)},['🛒','Rummage Cart']);
   at(-2.2,-1.8,(x,y)=>{drawObj(g,{kind:'bounty',type:'sign',shake:0},x,y,time);hit(x,y,24,{sheet:'play'},18)},['📜','Bounty Board']);
   at(-2.4,-7.6,(x,y)=>{drawObj(g,{kind:'rootway',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'map'},14)},['🗺️','The Rootway']);
   at(-.1,-.1,()=>vStones(g,ccx,ccy));
-  for(const q of jobs){const[i,j,dir]=VJOB[q];at(i,j,(x,y)=>{vSpirit(g,q,x,y,1,dir,1);if(q==='chopsy')vChips(g,x-20,y-6,'#c79a5a',0);if(q==='clonk')vChips(g,x-4,y-4,'#e0823f',.3);hit(x,y,22,{sheet:'gruglins'},24)})}
+  for(const q of jobs){const[i,j,dir]=VJOB[q];at(i,j,(x,y)=>{const[px,py]=vJob(g,q,x,y,dir);hit(px,py,22,{sheet:'gruglins'},24)})}
   const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
   S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{vSpirit(g,q,x,y,.9,k%2?-1:1,work);hit(x,y,22,{sheet:'gruglins'},24)})});
   at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0},time);hit(x,y,26,{me:1},30)});
@@ -159,10 +159,8 @@ function hubRender(){const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
   // names when zoomed in, icon pins when zoomed out
   for(const e of L)if(e.lab){if(V.Z>=1.15)vPlaque(g,e.x,e.y+24,e.lab[0]+' '+e.lab[1]);else vPin(g,e.x,e.y-74,e.lab[0],V.Z)}
   if(V.Z>=1.15)vPlaque(g,ccx,ccy+44,'🔮 Summoning Circle');
-  // over your Gruglin: what it's doing, with a ring for progress (a ring, not a colour, carries it)
-  const[mx,my]=VP(VME[0],VME[1]);const ic=taskIcon();
-  if(ic){const y0=my-78;g.save();g.fillStyle='rgba(16,23,15,.92)';g.beginPath();g.arc(mx,y0,13,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=3;g.beginPath();g.arc(mx,y0,13,0,7);g.stroke();
-    g.strokeStyle='#f1ead2';g.beginPath();g.arc(mx,y0,13,-Math.PI/2,-Math.PI/2+clamp(taskProg(),0,1)*Math.PI*2);g.stroke();g.font='13px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(ic,mx,y0+1);g.restore()}
+  // over your Gruglin: the now-training chip, a progress ring round the task icon plus its name (the ring, not a colour, carries it); tap opens its page
+  const[mx,my]=VP(VME[0],VME[1]);const nc=nowChip(g,mx,my-80);if(nc){const ts=taskSkill();const[a,b]=scr(nc.x,nc.y);HIT.push({x:a,y:b,r:nc.r*V.Z,act:task.type==='fight'?{sheet:'hunt'}:ts?{sk:ts}:{me:1}})}
   // Lucky Finds glint around your Gruglin
   for(const l of LUCK){const[x,y]=VP(VME[0]+(l.x-P.x)*1.2,VME[1]+(l.y-P.y)*1.2);const b=Math.abs(Math.sin(time*3+l.seed))*6,fade=Math.min(1,l.t/6);g.globalAlpha=fade;
     const rg=g.createRadialGradient(x,y-18-b,1,x,y-18-b,22);rg.addColorStop(0,'rgba(255,230,140,.7)');rg.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y-18-b,22,0,7);g.fill();
@@ -195,7 +193,7 @@ function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow
 
 /* ---- the skill tray: compact chips by group, folds down to a handle ---- */
 let trayOpen=true,trayKey='';
-function renderTray(){const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
+function renderTray(){renderNow();const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
   const key=trayOpen+'|'+cur+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;trayKey=key;
   $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=trayOpen?'▾ Skills':'▴ Skills';
   $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}"><i>${SKILLS[k].i}</i><b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('')}
@@ -207,36 +205,12 @@ function nodeThumb(k){if(thumbs[k])return thumbs[k];const c=document.createEleme
   if(k.endsWith('spot')||k==='troutspot'){ell(g,0,0,26,13,'#2f6f88');g.strokeStyle='rgba(230,250,255,.6)';g.lineWidth=1.4;g.beginPath();g.ellipse(0,0,12,6,0,0,7);g.stroke();g.beginPath();g.ellipse(0,0,20,10,0,0,7);g.stroke();
     if(k==='eelspot'){g.strokeStyle='rgba(30,60,50,.8)';g.lineWidth=3;g.beginPath();g.moveTo(-8,1);g.quadraticCurveTo(0,-5,8,1);g.stroke()}else ell(g,4,-3,2,2,'rgba(230,250,255,.9)')}
   else drawObj(g,{kind:k,type:'node',id:1,shake:0},0,0,0);return thumbs[k]=c.toDataURL()}
-const vigs={};
-// The vignette at the top of a skill page: your Gruglin at work in the old overworld setting.
-// H1 draws it once as a still picture; H2 animates it.
-function vignette(sk){const tk=task&&task.type==='gather'&&NODES[task.obj.kind].skill===sk?task.obj.kind:task&&task.type==='refine'&&task.rec.skill===sk?task.rec.id:'';const key=sk+'|'+tk+'|'+S.grubs.join(',')+'|'+robeCol();if(vigs[key])return vigs[key];
-  const w=374,h=150,dpr=2;const c=document.createElement('canvas');c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.lineJoin='round';
-  const deep=tk&&nodePlace(tk)==='deep';const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,deep?'#1c2c33':'#2b4d4a');s.addColorStop(1,deep?'#0b1214':'#11201b');g.fillStyle=s;g.fillRect(0,0,w,h);
-  g.save();g.translate(w/2-6,84);g.scale(1.05,1.05);
-  const base=GATHER.has(sk)?{woodcut:'forest',mining:'stone',fishing:'grass',forage:'meadow'}[sk]:'dirt';const alt=deep?'deepforest':sk==='fishing'?'meadow':'grass';
-  const cells=[];for(let j=0;j<3;j++)for(let i=0;i<4;i++)cells.push([i,j]);
-  for(const[i,j]of cells){const k=(sk==='fishing'&&j>=1&&i<=1)?'water':vh(i+3,j+7)<.3?alt:(deep&&base!=='stone'?'deepmoss':base);const A=iso(i-2,j-1.5),Bp=iso(i-1,j-1.5),C=iso(i-1,j-.5),D=iso(i-2,j-.5);
-    if(j===2)vPoly(g,[D,C,[C[0],C[1]+26],[D[0],D[1]+26]],'#5f4a32');if(i===3)vPoly(g,[C,Bp,[Bp[0],Bp[1]+26],[C[0],C[1]+26]],'#4a3a28');vPoly(g,[A,Bp,C,D],shadeHex(TOP[k]||'#5f9a46',(vh(i,j)-.5)*.12))}
-  const L=[];const at=(i,j,fn)=>{const[x,y]=iso(i-2,j-1.5);L.push([i+j,()=>fn(x,y)])};
-  const working=!!tk;
-  if(GATHER.has(sk)){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&k!=='junkpile'&&(nodePlace(k)==='hub'||deepFound()));const main=tk||kinds.filter(k=>lv(sk)>=NODES[k].lvl).pop()||kinds[0];
-    if(sk==='fishing'){at(1,1.6,(x,y)=>{for(let r=0;r<3;r++){g.strokeStyle=`rgba(230,250,255,${.45-r*.12})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,6+r*7,3+r*3.5,0,0,7);g.stroke()}})}
-    else{at(.6,.5,(x,y)=>drawObj(g,{kind:kinds[1]&&kinds[1]!==main?kinds[1]:kinds[0],type:'node',id:2,shake:0},x,y,0));at(2.1,1.2,(x,y)=>drawObj(g,{kind:main,type:'node',id:1,shake:0},x,y,0))}
-    at(sk==='fishing'?2.6:2.9,sk==='fishing'?1.5:1.9,(x,y)=>{drawGruglin(g,x,y,1.05,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work:working,seed:0},working?.35:0);if(sk==='fishing'){const[fx,fy]=iso(-1,.1);g.strokeStyle='rgba(241,234,210,.7)';g.lineWidth=1;g.beginPath();g.moveTo(x-14,y-30);g.quadraticCurveTo(x-30,y-46,fx,fy);g.stroke()}})}
-  else{const st=STATION_OF[sk];if(st==='circle'){const[x,y]=iso(0,0);vCircle(g,x,y+4,true)}else at(1.5,.9,(x,y)=>drawObj(g,{kind:st,type:'station',shake:0},x,y,0));
-    at(2.7,1.7,(x,y)=>drawGruglin(g,x,y,1.05,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work:working,seed:0},working?.35:0))}
-  const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp))at(.9,2.3,(x,y)=>{ell(g,x,y,8,3,'rgba(0,0,0,.16)');spiritAura(g,x,y-24,24);g.save();g.globalAlpha=.85;drawGruglin(g,x,y-7,.75,{...GRUBS[sp].look,spirit:1,dir:1,moving:false,work:1,seed:1.3},.2);g.restore()});
-  L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());g.restore();
-  const txt=tk?'▶ Training: '+(NODES[tk]?NODES[tk].n:ITEMS[Object.keys(task.rec.out)[0]].n):'Not training this right now';g.font='800 11px system-ui';const tw=g.measureText(txt).width+18;g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='rgba(241,234,210,.5)';g.lineWidth=1;g.beginPath();g.roundRect(8,h-32,tw,24,9);g.fill();g.stroke();
-  g.fillStyle=tk?'#f1ead2':'#a9b79e';g.textBaseline='middle';g.fillText(txt,17,h-19.5);
-  return vigs[key]=c.toDataURL()}
 function spiritFor(sk){for(const[g,G]of Object.entries(GRUBS)){if(G.sk===sk||(G.sk==='refine'&&REFINE.has(sk)&&sk!=='summon'))return g}return null}
 const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l}</span>`;
 function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
   return`<div class="lvc"><div class="top"><b>Level ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
 const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
-function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<img class="vig" src="${vignette(sk)}" alt="">`+levelCard(sk);
+function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: your Gruglin at work"></canvas>`+levelCard(sk);
   if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;
       const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${pl==='hub'&&P_.spot[sk]?' · '+P_.spot[sk]:''}</div>`;
       for(const k of kinds){const N_=NODES[k],lock=lv(sk)<N_.lvl,on=task&&task.type==='gather'&&task.obj.kind===k,gl=GOAL.node===k&&!on;
@@ -260,7 +234,7 @@ function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatL
     <div class="small muted" style="margin-top:6px">Fighting style (trains a skill on auto-hunts):</div><div class="seg sm" style="margin-top:4px">${Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${S.style===k?'● ':''}${v[0]} ${v[1]}</button>`).join('')}</div><div class="small muted" style="margin-top:3px">${(STYLES[S.style]||STYLES.stab)[3]}</div></div>`;
   for(const pl of placeList()){const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${P_.foeSpot?' · '+P_.foeSpot:''}</div>`;
     for(const k of P_.foes){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;
-      h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><img src="${foePortrait(k)}" alt=""><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?'<span class="tag boss">👑 BOSS</span>':''}${tough?'<span class="tag tough">⚠ TOUGH</span>':''}${goalMark(gl)}
+      h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><canvas class="fvig" data-vig="foe:${k}" width="192" height="128" role="img" aria-label="${F.n} in its haunt"></canvas><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?'<span class="tag boss">👑 BOSS</span>':''}${tough?'<span class="tag tough">⚠ TOUGH</span>':''}${goalMark(gl)}
         <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div></div>
         <div class="bcol"><button class="btn" data-act="battle" data-a="${k}">⚔️ Battle</button>${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:bt?`<button class="btn alt" data-act="hunt" data-a="${k}">🔁 Auto</button>`:`<span class="lk sm" aria-label="Win a battle to unlock auto-hunting">🔒 Auto</span>`}</div></div>`}}
   h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock 🔁 Auto: your Summongineer then hunts it on their own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;

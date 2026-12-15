@@ -54,9 +54,34 @@ Gruglins sheet. Drag pans, pinch or wheel zooms (`V`, clamped); icon pins when z
 `V.Z` 1.15. Your Gruglin stands by the Circle with a task icon and a progress ring over its head; floaters rise
 there, and Lucky Finds glint around it. Spirits in the party stand beside you, the rest at their `VJOB` spots.
 
-**H1 keeps it simple; H2 animates.** The skill-page vignette (`vignette(sk)`) is a still picture, cached as a
-data URL; spirits use the plain work pose with chips only for Chopsy and Clonk; the village stays run down (a
-dusk tint, broken huts) apart from restored burrows. H3 rebuilds it.
+**The living village (H2, `js/vignette.js`).**
+- **Vignettes.** A skill page opens on `<canvas class="vig" data-vig="sk:…">`, a Hunt row on `canvas.fvig`
+  (`foe:…`). `vigTick()` runs once a frame after the HUD and redraws only the canvases of the open page that are
+  scrolled into view, at 30 fps (12 with Lite), and nothing while no page is open, a board or delve is up, or the
+  app is hidden. A new canvas draws at once, so a re-rendered page never flashes blank. The still layer (sky,
+  backdrop, ground block) is cached per scene in `vigBG`; the node, station, Gruglin, spirit and effects are drawn
+  each time from `time` (no particle state).
+- **What a skill vignette shows:** `vigPick(sk)`: the node or recipe training, else the last one you trained there
+  (`S.pick[skill]`, set by `trainNode`/`trainRecipe`), else the best one unlocked; never a hidden (Deepwood) node.
+  Gathering: grove, quarry, pond (float, bite dip, the catch arcs to your feet) or meadow, with the node shaking
+  on each swing and chips in its colour. Refining: the station on a workshop yard with a pile of the recipe's
+  inputs and its own effect (smelter glow and smoke, sawdust, cookpot steam, tinker sparks; the output pops up
+  near the end of each make). Summoning: the Circle with motes. Your Gruglin works only while that skill trains
+  (else it waits: "Waiting: …"); the skill's spirit floats beside you once summoned. The caption has a progress
+  ring and words.
+- **Foe vignettes:** each foe paces and hops in its haunt (`HABITAT`: Gloom Hollow mud, brambles, rocks; Deepwood
+  pines, dead tree, Elderroot, mist).
+- **Spirits at work:** `vJob()` per spirit at its `VJOB` spot: Chopsy and Clonk chip (their tree and rock shake),
+  Gloop fishes the well (line, float, a fish now and then), Mendle waters the garden, Pip throws junk off the
+  junk pile, Brakka patrols with a lantern, Sparkwick hammers sparks at an anvil by the smelter, Fernwhisk fills a
+  basket from the bushes. A job's haul (`jobPop`, from `update` in js/world.js) rises over that spirit.
+- **Now training:** `nowChip()` draws a pill over your Gruglin (task icon in a progress ring, plus the name);
+  tapping it opens that skill page (Hunt for a fight). The folded tray shows `#ntc` (`renderNow()`): the same ring
+  as a CSS conic gradient, "Training: …" with the skill level, and ■ Stop; resting, it says so and opens the tray.
+- **Calm** (`S.set.fx`): no node shake or foe hops, fewer chips and motes. **Lite:** 12 fps, no fireflies.
+- **The village isn't drawn under a page:** `pageCovers()` (js/main.js) skips `hubRender` while a page sheet is as
+  wide as the screen (phones); on wide screens the village still shows beside it.
+- The village stays run down (a dusk tint, broken huts) apart from restored burrows. H3 rebuilds it.
 
 **The simulation underneath.** The island world in `js/world.js` still runs the game (tasks, foes, regions) but
 is never drawn. `goTo()` teleports, so nothing walks. `setRegion(reg)` swaps the hidden region without a banner;

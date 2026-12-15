@@ -2,13 +2,15 @@
 
 **Status:** agreed (2026-12-14). H0 is done: Andy picked mockup C (see "Andy's answers"). **H1 is built (v1.6, 2026-12-14):**
 the village hub, skill pages, Hunt and Map lists, the bottom bar and the save migrate (notes/ui.md "Village hub").
-Andy then chose not to wait for the island feedback and to take the hub live. Next: H2.
+Andy then chose not to wait for the island feedback and to take the hub live. **H2 is built (v1.7, 2026-12-14):** animated
+vignettes on every skill page and Hunt row, every summoned spirit at work in the village, the now-training chip and
+the folded-tray card (notes/ui.md "Village hub"). Next: H3.
 
-**Left for H2 from H1:** the skill-page vignettes are still pictures (no animation, no per-node scenery beyond the
-main node); Hunt rows use foe portraits, not habitat vignettes; summoned spirits stand at fixed spots in a plain
-work pose (only Chopsy and Clonk throw chips, and their tree and rock shake), with no job props for Gloop, Mendle,
-Pip, Brakka, Sparkwick or Fernwhisk; the now-training chip is a small icon and ring over your Gruglin, and the
-folded tray shows only its handle (mockup C folds it to a now-training card).
+**Left for H3 from H2:** the village is still run down everywhere (no rebuilding yet), and spirits work at fixed
+spots whether or not their building exists; H3 can move each spirit into its rebuilt building. Upgrades (a better
+tool, a built station) don't show in the scene or the vignettes yet. The vignette ground is one generic block per
+skill: the Deepwood only changes its colours, not its layout. Spirits in your party still stand beside you in a
+plain pose rather than joining your task.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the

@@ -333,6 +333,62 @@ async function run() {
     strong(); for (let i = 0; i < 300 && G.S.kills === 0; i++) G.update(0.1);
     expect(G.S.kills > 0, 'the auto-hunt never won'); G.closeSheet();
   });
+  // --- the living village (PLAN_hub.md H2) ---
+  const ink = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0, lit = 0; for (let i = 0; i < d.length; i += 97) { h = (h * 31 + d[i]) | 0; if (d[i] + d[i + 1] + d[i + 2] > 60) lit++; } return { h, lit }; };
+  await check('H2: every skill page opens on a vignette that draws and moves', () => {
+    if (G.task) G.closeSheet();
+    for (const k of ['woodcut', 'mining', 'fishing', 'forage', 'smelt', 'carpentry', 'cooking', 'tinker', 'summon']) {
+      G.openSkill(k); const c = doc().querySelector('#shBody canvas.vig[data-vig="sk:' + k + '"]');
+      expect(c, 'no vignette on ' + k); expect(G.vigTick(true) >= 1, k + ' vignette did not draw'); expect(ink(c).lit > 20, k + ' vignette is blank');
+    }
+    G.openSkill('woodcut'); G.trainNode('twigtree'); G.task.arrived = true; G.vigTick(true);
+    const c = doc().querySelector('canvas.vig'), a = ink(c).h; W.eval('time += 0.37'); G.vigTick(true);
+    expect(ink(c).h !== a, 'the woodcutting vignette does not animate while training'); expect(G.vigPick('woodcut') === 'twigtree', 'vignette is not on the tree being trained');
+    for (const k of ['woodcut', 'mining', 'fishing', 'forage']) expect(!['elderroot', 'moonrock', 'troutspot', 'wisppatch'].includes(G.vigPick(k)), k + ' vignette shows a Deepwood node before it is found');
+    G.S.set.fx = 'calm'; G.vigTick(true); G.S.set.fx = 'full';
+    W.eval('stopTask()'); G.S.xp.woodcut = Math.max(G.S.xp.woodcut, 2000); G.trainNode('mossoak'); W.eval('stopTask()');
+    expect(G.vigPick('woodcut') === 'mossoak', 'the vignette does not keep the node you picked: ' + G.vigPick('woodcut'));
+    G.closeSheet();
+  });
+  await check('H2: every foe on Hunt has a habitat vignette', () => {
+    G.openSheet('hunt'); const cs = [...doc().querySelectorAll('#shBody canvas.fvig')];
+    const rows = doc().querySelectorAll('#shBody .hr').length; expect(rows && cs.length === rows, cs.length + ' foe vignettes for ' + rows + ' foes');
+    for (const c of cs) { c.scrollIntoView(); G.vigTick(true); expect(c._d && ink(c).lit > 10, c.dataset.vig + ' did not draw'); }
+    G.closeSheet();
+  });
+  await check('H2: nothing draws while it is hidden', () => {
+    G.openSkill('mining'); expect(G.pageCovers(), 'a full-width page does not count as covering the village');
+    G.vigTick(true); const n = G.vigDraws; G.closeSheet(); expect(G.vigTick(true) === 0 && G.vigDraws === n, 'vignettes drew with no page open');
+    expect(!G.pageCovers(), 'the village counts as covered with no page open');
+    G.openSkill('mining'); G.openFocus('copperrock'); expect(G.vigTick(true) === 0, 'vignettes drew under a board'); G.bClose();
+    G.openSheet('hunt'); const body = doc().getElementById('shBody'); body.scrollTop = 0; G.vigTick(true);
+    const last = [...doc().querySelectorAll('#shBody canvas.fvig')].pop(); const r = last.getBoundingClientRect(), b = body.getBoundingClientRect();
+    if (r.top > b.bottom) { last._d = 0; G.vigTick(true); expect(!last._d, 'a foe vignette scrolled out of view still drew'); }
+    G.closeSheet();
+  });
+  await check('H2: every summoned spirit is at work in the village', () => {
+    const s0 = { grubs: G.S.grubs.slice(), party: G.S.party.slice() };
+    for (let n = 1; n <= 8; n++) {
+      G.S.grubs = Object.keys(G.VJOB).slice(0, n); G.S.party = []; G.hubRender();
+      const shown = G.HIT.filter(h => h.act.sheet === 'gruglins').length; expect(shown === n, n + ' spirits summoned but ' + shown + ' shown');
+    }
+    W.eval('time += 3'); G.hubRender(); // Brakka patrols: still shown mid-walk
+    expect(G.HIT.filter(h => h.act.sheet === 'gruglins').length === 8, 'a spirit vanished while working');
+    const before = G.JOBPOP.length; for (let i = 0; i < 700; i++) G.update(0.1);
+    expect(G.JOBPOP.length > before, 'no job haul popped up over a spirit');
+    G.S.grubs = s0.grubs; G.S.party = s0.party; G.hubRender();
+  });
+  await check('H2: the now-training chip and the folded tray card', () => {
+    G.closeSheet(); G.trainNode('twigtree'); G.task.arrived = true; G.task.prog = 1.5; G.hubRender();
+    const chip = G.HIT.find(h => h.act.sk === 'woodcut' && h.r > 20); expect(chip, 'no now-training chip over your Gruglin');
+    G.hubTap(chip.x, chip.y); expect(G.sheetMode === 'skill' && /Woodcutting/.test(doc().getElementById('shTitle').textContent), 'the chip does not open Woodcutting'); G.closeSheet();
+    G.trayOpen = false; G.renderTray(); const nt = doc().getElementById('ntc');
+    expect(!nt.hidden && /Twiggle Tree/.test(nt.textContent), 'the folded tray does not show what is training: ' + nt.textContent);
+    expect(parseFloat(nt.querySelector('.rg').style.getPropertyValue('--p')) > 0, 'the card ring shows no progress');
+    nt.querySelector('[data-act=stopT]').click(); expect(!G.task, 'Stop on the card did not stop'); G.renderTray();
+    expect(/Resting/.test(nt.textContent), 'the card does not say Resting'); nt.querySelector('[data-act=trayOpen]').click();
+    expect(G.trayOpen && nt.hidden, 'tapping Resting does not open the tray');
+  });
   await check('hub: the Rootway clears from the Map, and the Deepwood appears', () => {
     G.S.xp.woodcut = Math.max(G.S.xp.woodcut, 5000); G.give('mosslog', 10); G.give('thornsigil', 2);
     G.openSheet('map'); click('[data-act=clearRoot]');
@@ -363,7 +419,7 @@ async function run() {
     expect(s.beaten.mudslug && s.beaten.thornback && !s.beaten.grubcrab, 'beaten not rebuilt: ' + JSON.stringify(s.beaten));
     expect(s.region === 'hub', 'left in the Deepwood without the rootway');
     expect(s.set.sound === false && s.set.bspeed !== undefined && s.set.tips !== undefined, 'settings not merged: ' + JSON.stringify(s.set));
-    expect(s.bag.shiny === 7 && s.buff && s.bond && s.mastery, 'fields missing');
+    expect(s.bag.shiny === 7 && s.buff && s.bond && s.mastery && s.pick, 'fields missing');
     expect(Object.keys(G.S.xp).every(k => typeof s.xp[k] === 'number'), 'a skill has no xp');
   });
 

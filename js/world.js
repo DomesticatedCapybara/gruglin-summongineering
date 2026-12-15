@@ -3,7 +3,7 @@
 'use strict';
 /* =================== STATE =================== */
 const fresh=()=>({v:SAVE_V,xp:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),bag:{},got:{},grubs:[],party:[],hp:20,pos:null,task:null,cd:{},buff:{shield:0,shieldT:0,over:0,wild:0},tick:{},t:Date.now(),
-  set:{sound:true,lite:false,frame:'off',tips:true,haptic:true,bspeed:1,fx:defaultFx()},tips:{},intro:false,region:'hub',bond:{},restored:{},style:'stab',rootway:false,gnarl:0,bounties:[],boost:{},up:{},cos:{},owned:{},luckyT:0,beaten:{},foeStars:{},mastery:{},insp:{},surge:0,kills:0,seen:{}});
+  set:{sound:true,lite:false,frame:'off',tips:true,haptic:true,bspeed:1,fx:defaultFx()},tips:{},intro:false,region:'hub',bond:{},restored:{},style:'stab',rootway:false,gnarl:0,bounties:[],boost:{},up:{},cos:{},owned:{},luckyT:0,beaten:{},foeStars:{},mastery:{},insp:{},surge:0,kills:0,seen:{},pick:{}});
 let S=fresh();
 const lv=k=>lvlOf(S.xp[k]||0);
 const has=(id,n=1)=>(S.bag[id]||0)>=n;
@@ -235,7 +235,7 @@ function update(dt){
   if(inParty('gloop')){S.tick.gloop=(S.tick.gloop||0)+dt*pm('gloop');if(S.tick.gloop>=45){S.tick.gloop-=45;give('mudfish',1)}}
   // spirit jobs: summoned spirits outside the party work around Hollowburrow
   {const jm=R_('neighbors')?1.25:1;for(const g of S.grubs){if(inParty(g)||!JOBS[g])continue;const J=JOBS[g],key='j_'+g;S.tick[key]=(S.tick[key]||0)+dt*pm(g)*jm;
-    if(S.tick[key]>=J.t){S.tick[key]-=J.t;const r=J.run();if(r){give(r[0],r[1],J.at[0],J.at[1],REGION!=='hub');addBond(g,2)}}}}
+    if(S.tick[key]>=J.t){S.tick[key]-=J.t;const r=J.run();if(r){give(r[0],r[1],J.at[0],J.at[1],REGION!=='hub');jobPop(g,r[0],r[1]);addBond(g,2)}}}}
   if(inParty('mendle')){S.tick.mendle=(S.tick.mendle||0)+dt*pm('mendle');if(S.tick.mendle>=3){S.tick.mendle-=3;S.hp=Math.min(mh,S.hp+1)}}
   if(!inFight()){S.tick.regen=(S.tick.regen||0)+dt;if(S.tick.regen>=4){S.tick.regen-=4;if(S.hp<mh){S.hp++;dirtyUI=true}}}
   if(S.hp>mh)S.hp=mh;

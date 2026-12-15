@@ -3,6 +3,13 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.7',d:'2026-12-14',t:'A living village',n:[
+    'Every skill page opens on a little scene of your Gruglin at work: chopping in the grove, chipping at the quarry, fishing the pond, foraging the meadow, or busy at a workshop.',
+    'The scene shows the tree, rock, spot or recipe you picked, and waits beside it while you train something else.',
+    'Hunt shows each foe moving about in its haunt.',
+    'Spirits you\'ve called now work around Hollowburrow with their own tools, and what they find pops up over them.',
+    'A chip over your Gruglin shows what you\'re doing with a progress ring. Tap it to open that page. Fold the skill tray and it becomes a now-training card with Stop.',
+  ]},
   {v:'1.6',d:'2026-12-14',t:'Home is Hollowburrow',n:[
     'No more walking. Hollowburrow is your home base now: a run-down village you can drag around and pinch to zoom.',
     'Pick a skill from the tray at the bottom to open its page. Train works on something idly; 🎲 Focus plays its board.',

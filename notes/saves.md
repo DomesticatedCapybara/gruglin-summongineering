@@ -26,6 +26,9 @@ begun gets `hubNews` (a one-time "Hollowburrow has changed" note, shown after Wh
 Let's go), and a save sitting in the Deepwood with the Rootway open counts the Deepwood as found. The task and
 region load as they were; `goTo` puts the player straight at the work spot.
 
+**`pick` (v1.7, no version step):** the node or recipe you last trained in each skill, which its page's vignette
+shows while you train something else (notes/ui.md "Village hub"). A plain `fresh()` default (`{}`).
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

@@ -176,6 +176,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
   if(b.dataset.sheet){const m=b.dataset.sheet;sfx('tap');if(sheetMode===m)closeSheet();else openSheet(m);return}
   const a=b.dataset.a;switch(b.dataset.act){
     case'openSk':openSkill(a);break;
+    case'trayOpen':trayOpen=true;trayKey='';sfx('tap');renderTray();break;
     case'trainN':trainNode(a);renderSheet();break;
     case'trainR':{const[st,id]=a.split(':');trainRecipe(st,id);renderSheet();break}
     case'stopT':stopTask();sfx('tap');renderSheet();break;

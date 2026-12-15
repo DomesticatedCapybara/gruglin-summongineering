@@ -199,6 +199,13 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 #tray{position:relative;padding:16px 8px 4px}
 #tray .hdl{position:absolute;left:50%;top:-12px;transform:translateX(-50%);border:1px solid rgba(241,234,210,.3);background:#1f2d24;border-radius:10px;padding:3px 14px;color:var(--ink);font-size:11px;font-weight:800}
 #tray.shut{padding:10px 8px 0;background:none;border-color:transparent;box-shadow:none}#tray.shut #trayB{display:none}
+/* the folded tray: the now-training card (mockup C) */
+#ntc{display:flex;gap:6px;align-items:stretch}#ntc[hidden]{display:none}
+#ntc .nowtr{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(16,23,15,.9);border:1px solid rgba(241,234,210,.25);color:var(--ink);font-size:12px;font-weight:800;text-align:left}
+#ntc .rg{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;background:conic-gradient(var(--ink) var(--p,0%),rgba(255,255,255,.14) 0)}
+#ntc .rg>span{width:22px;height:22px;border-radius:50%;background:#1f2d24;display:grid;place-items:center}
+#ntc .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntc small{display:block;font-size:10px;color:var(--mute);font-weight:700}
+#ntc .btn{padding:6px 12px;font-size:13px}
 .grp{margin-bottom:5px}.grp h5{margin:0 0 3px 2px;font-size:10px;letter-spacing:.8px;color:var(--mute);font-weight:800;text-transform:uppercase}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .skc{position:relative;display:flex;align-items:center;gap:5px;height:36px;border-radius:11px;border:1px solid rgba(241,234,210,.16);background:rgba(42,59,47,.95);padding:0 6px 4px;text-align:left}
@@ -211,7 +218,7 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 #sheet{bottom:calc(74px + var(--sb));border-bottom:1px solid var(--line);border-radius:20px;padding-bottom:0;max-height:min(70%,640px)}
 #sheet.page{top:calc(58px + var(--st));max-height:none}
 /* pages: skill, Hunt, Map */
-.vig{display:block;width:100%;border-radius:14px;border:1px solid rgba(241,234,210,.16)}
+.vig{display:block;width:100%;height:auto;aspect-ratio:374/150;border-radius:14px;border:1px solid rgba(241,234,210,.16);background:#11201b}
 .lvc{margin:7px 0;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
 .lvc .top{display:flex;align-items:baseline;gap:8px}.lvc .top b{font-size:20px;color:var(--gold);font-weight:900}.lvc .top span{font-size:12px;color:var(--mute);font-weight:700}
 .lvc .bar{height:13px;margin:5px 0}.lvc .bar>span{font-size:10px;line-height:12px}.lvc .nx{font-size:12px;font-weight:700}
@@ -230,6 +237,7 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 .rw .req{margin-top:3px}
 .spc{display:flex;align-items:center;gap:9px;margin-top:8px;padding:8px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
 .spc img{width:46px;height:46px;border-radius:12px;background:radial-gradient(circle at 50% 70%,#3b5a40,#16221a)}.spc b{font-size:13px}.spc small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.hr>canvas.fvig{width:84px;height:56px;border-radius:10px;border:1px solid rgba(241,234,210,.14);background:#121a14;flex:none}
 .hr>img{width:64px;height:64px;border-radius:10px;background:radial-gradient(circle at 50% 70%,#3b5a40,#16221a);flex:none}
 .hr .bd b{font-size:14px}.hr .lvt{font-size:11px;font-weight:800;color:var(--mute);margin-left:4px}
 .hr .dr{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--mute);font-weight:700;margin-top:2px;flex-wrap:wrap}
