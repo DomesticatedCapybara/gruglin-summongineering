@@ -3,6 +3,14 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.6',d:'2026-12-14',t:'Home is Hollowburrow',n:[
+    'No more walking. Hollowburrow is your home base now: a run-down village you can drag around and pinch to zoom.',
+    'Pick a skill from the tray at the bottom to open its page. Train works on something idly; 🎲 Focus plays its board.',
+    'Each skill page shows your level, what unlocks next, and everything you can work on, grouped by place.',
+    'New bottom bar: Bag, Gruglins, ⚔️ Hunt (every foe you know, with Battle and Auto), 🗺️ Map (the places you know) and 🎲 Play.',
+    'Tap a hut, the Summoning Circle, the cart or the Bounty Board in the village to open it. Heaps of rubble are empty burrows you can restore.',
+    'Your save comes with you: skills, items, spirits and whatever you were doing.',
+  ]},
   {v:'1.5',d:'2026-12-14',t:'Battles worth thinking about',n:[
     'A dial on the foe counts the moves until it attacks, with a chip for anything extra it does when it strikes. At 1 the foe winds up and glows.',
     'Every foe has a weak spot and a tough spot, shown by the foe as tile icons: ▲ tiles hit it twice as hard, ▼ tiles do half.',

@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Gruglin Summongineering v1.5</title>
-<meta name="claude:search" content="Gruglin Summongineering is a phone-friendly idle RPG with match-3 boards, on floating 2.5D isometric islands. Your goblin-like Gruglin gathers, refines and fights on their own while you play match-3 battles and focus boards that charge spirit companions, unlock auto-hunting and raise mastery. It blends Melvor Idle style skilling with Puzzle Quest style match-3, plus a Deepwood region and a giant tree boss.">
+<title>Gruglin Summongineering v1.6</title>
+<meta name="claude:search" content="Gruglin Summongineering is a phone-friendly idle RPG with match-3 boards, in a run-down 2.5D isometric village. Your goblin-like Gruglin gathers, refines and fights on their own while you play match-3 battles and focus boards that charge spirit companions, unlock auto-hunting and raise mastery. It blends Melvor Idle style skilling with Puzzle Quest style match-3, plus a Deepwood region and a giant tree boss.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -20,22 +20,23 @@
   <canvas id="cv"></canvas>
   <div id="top">
     <div id="pcard" class="glass"><div class="nm"><span id="pname">Summongineer</span><span id="cmb" class="muted"></span></div><div class="bar hp"><i id="hpFill"></i><span id="hpTxt"></span></div><div class="bar surge" title="Spirit Surge"><i id="surgeFill"></i></div><div id="buffs"></div></div>
-    <div id="action" class="glass idle"><div class="row"><span id="aName">Idle. Tap something to work on it.</span><button id="aFocus" hidden>✨ Focus</button><button id="aStop">Stop</button></div><div class="bar prog"><i id="aFill"></i></div></div>
+    <div id="action" class="glass idle"><div class="row"><span id="aName">Resting. Pick a skill to train.</span><button id="aFocus" hidden>✨ Focus</button><button id="aStop">Stop</button></div><div class="bar prog"><i id="aFill"></i></div></div>
     <button id="gearBtn" class="iconbtn" aria-label="Settings">⚙️</button>
   </div>
   <div id="goal" class="glass"><b>Goal</b><span id="goalTxt"></span><button id="goalGo" hidden>Go ›</button></div>
   <div id="tip" class="glass" hidden role="dialog" aria-live="polite"><div class="tt"><span>💡</span><b id="tipT"></b></div><p id="tipD"></p><div class="tr"><button class="btn alt" id="tipOff">Turn off tips</button><button class="btn" id="tipOk">Got it</button></div></div>
   <div id="bossbar" class="glass" hidden><div class="bn"><b>Old Gnarl</b><span class="muted">Every 4th blow is a Root Slam</span></div><div class="bar hp"><i id="bossFill"></i><span id="bossTxt"></span></div></div>
   <div id="bottom">
-    <div id="actives"></div>
-    <div id="menu">
-      <button data-sheet="bag" aria-label="Bag">🎒<span>Bag</span></button>
-      <button data-sheet="skills" aria-label="Skills">📜<span>Skills</span></button>
-      <button data-sheet="play" id="playBtn" aria-label="Play a board">🎲<span>Play</span></button>
-      <button data-sheet="gruglins" id="grubBtn" aria-label="Gruglins">🧌<span>Gruglins</span></button>
-    </div>
+    <div id="botrow"><div id="actives"></div><div id="styles" class="glass seg sm" hidden></div></div>
+    <div id="tray" class="glass"><button id="trayH" class="hdl" aria-label="Show or hide the skills">▾ Skills</button><div id="trayB"></div></div>
   </div>
-  <div id="styles" class="glass seg sm" hidden></div>
+  <div id="menu">
+    <button data-sheet="bag" aria-label="Bag">🎒<span>Bag</span></button>
+    <button data-sheet="gruglins" id="grubBtn" aria-label="Gruglins">🧌<span>Gruglins</span></button>
+    <button data-sheet="hunt" id="huntBtn" aria-label="Hunt">⚔️<span>Hunt</span></button>
+    <button data-sheet="map" id="mapBtn" aria-label="Map">🗺️<span>Map</span></button>
+    <button data-sheet="play" id="playBtn" class="play" aria-label="Play a board">🎲<span>Play</span></button>
+  </div>
   <div id="sheet" hidden><div class="sh-head"><h2 id="shTitle"></h2><button id="shClose" aria-label="Close">✕</button></div><div id="shBody"></div></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="banner"><b></b><span></span></div>
@@ -60,6 +61,7 @@
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/hub.js"></script>
 <script src="js/board.js"></script>
 <script src="js/delve.js"></script>
 <script src="js/audio.js"></script>

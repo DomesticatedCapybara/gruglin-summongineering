@@ -49,6 +49,12 @@ function buildDeep(){
     if(t.k==='arena'||t.k==='ridge')continue;
     if((edge&&t.n<.3)||(t.k==='deepforest'&&t.n<.13))addObj('deco','pine',t.i,t.j);else if(t.k==='deepmoss'&&t.n>.955)addObj('deco','bigshroom',t.i,t.j)}
 }
+// the five empty burrows: [i,j,label,description,restore id]; the village hub (js/hub.js) draws one lot for each
+const BURROWS=[[16,5,'The Mossfoot burrow','The door hangs off one hinge. Muddy boot prints, far too big for Gruglin feet, lead in and back out.','mossfoot'],
+    [11,12,'The Tinkerwhistle burrow','Half-built gadgets still sit on the windowsill. Whoever lived here left in a hurry, mid-project.','tinkerwhistle'],
+    [5,13,'The Pondsnout burrow','A pot of mudfish stew, long gone cold and grey, still sits by the hearth.','pondsnout'],
+    [17,15,'Your old neighbors','Their kettle is still hooked over a dead fire. You used to borrow their sugar.','neighbors'],
+    [6,15,'The Grubbin family burrow','Small boot prints in the dried mud, lots of them, all heading the same way: the Bogroad.','grubbin']];
 function buildHub(){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const isl=onIsland(i,j);tiles.push({i,j,k:isl?'grass':'void',h:0,blk:!isl,obj:null,n:srand()})}
   for(const t of tiles){if(t.k==='void')continue;const{i,j}=t;
@@ -84,11 +90,6 @@ function buildHub(){
   for(const[i,j]of[[16,11],[12,11],[11,16],[16,16],[17,13],[11,14]])if(freeT(i,j)){add('sign','bounty',i,j,{label:'Bounty Board',d:'The spirits pin their requests here, scrawled on bark in faint glowing ink.'});break}
   add('sign','bogroad',4,23,{label:'Bogroad',d:'The road the soldiers marched your warren down. It sinks into fog, and the tracks of many small feet sink with it. (A future update will open new regions here.)'});
   const free=(i,j)=>{const t=T(i,j);return t&&t.k!=='void'&&!t.blk&&!t.obj&&t.k!=='dirt'&&t.k!=='rune'};
-  const BURROWS=[[16,5,'The Mossfoot burrow','The door hangs off one hinge. Muddy boot prints, far too big for Gruglin feet, lead in and back out.','mossfoot'],
-    [11,12,'The Tinkerwhistle burrow','Half-built gadgets still sit on the windowsill. Whoever lived here left in a hurry, mid-project.','tinkerwhistle'],
-    [5,13,'The Pondsnout burrow','A pot of mudfish stew, long gone cold and grey, still sits by the hearth.','pondsnout'],
-    [17,15,'Your old neighbors','Their kettle is still hooked over a dead fire. You used to borrow their sugar.','neighbors'],
-    [6,15,'The Grubbin family burrow','Small boot prints in the dried mud, lots of them, all heading the same way: the Bogroad.','grubbin']];
   for(const[i,j,label,d,rid]of BURROWS)if(free(i,j))add('sign','burrow',i,j,{label,d,rid});
   [[15,20],[8,13],[16,3],[13,18],[3,16]].forEach(([i,j])=>{if(free(i,j))add('node','junkpile',i,j)});
   [[12,19],[18,12],[9,11]].forEach(([i,j])=>{if(free(i,j))add('deco','fetish',i,j)});
@@ -129,14 +130,15 @@ const P={x:14.5,y:14.5,z:0,path:[],dir:1,moving:false,swing:0,trail:[],eatCd:0,l
 let task=null; // {type,obj,rec,foe,g,prog,arrived}
 let comps=[]; // runtime companions {g,x,y,z,dir,seed,moving}
 function curTile(){return[Math.floor(P.x),Math.floor(P.y)]}
-function goTo(goals){const[ci,cj]=curTile();const p=astar(ci,cj,goals);if(p===null)return false;P.path=p.map(([i,j])=>[i+.5,j+.5]);return true}
+// No walking (PLAN_hub.md H1): the player is put straight at the nearest reachable goal tile.
+function goTo(goals){if(!goals||!goals.length)return false;const[ci,cj]=curTile();const p=astar(ci,cj,goals);const l=p&&p.length?p[p.length-1]:p?[ci,cj]:goals[0];P.x=l[0]+.5;P.y=l[1]+.5;P.path=[];P.trail=[];return true}
 function stopTask(msg){if(task&&task.foe)task.foe.eng=false;task=null;if(msg)toast(msg);dirtyUI=true}
 function setTask(t){if(task&&task.foe&&task.foe!==t.foe)task.foe.eng=false;task=t;t.prog=0;t.arrived=false;dirtyUI=true}
 function startNode(o){const N_=NODES[o.kind];if(lv(N_.skill)<N_.lvl){toast(`${N_.n} needs ${SKILLS[N_.skill].n} ${N_.lvl}`);sfx('no');return}
   if(!goTo(nbrs(o.i,o.j))){toast("Can't reach that");return}setTask({type:'gather',obj:o})}
 function startRecipe(o,r){if(lv(r.skill)<r.lvl){toast(`Needs ${SKILLS[r.skill].n} ${r.lvl}`);return}
   if(!hasInputs(r)){toast('Not enough materials');sfx('no');return}
-  const goals=o.kind==='circle'?[[14,14]]:nbrs(o.i,o.j);if(!goTo(goals)){toast("Can't reach that");return}setTask({type:'refine',obj:o,rec:r});closeSheet()}
+  const goals=o.kind==='circle'?[[14,14]]:nbrs(o.i,o.j);if(!goTo(goals)){toast("Can't reach that");return}setTask({type:'refine',obj:o,rec:r})}
 let LUCK=[],nextLucky=rnd(60,120);
 function spawnLucky(){for(let k=0;k<20;k++){const x=P.x+rnd(-2.2,2.2),y=P.y+rnd(-2.2,2.2);if(walk(Math.floor(x),Math.floor(y))&&Math.hypot(x-P.x,y-P.y)>.9){LUCK.push({x,y,t:45,seed:Math.random()*9});tip('lucky');sfx('tip');return}}}
 function collectLucky(l){bountyEvent('lucky');LUCK=LUCK.filter(q=>q!==l);const n=ri(1,3)*(S.up.magpie?2:1);give('shiny',n,l.x,l.y);S.surge=Math.min(100,(S.surge||0)+15);if(task&&task.type==='gather')give(NODES[task.obj.kind].item,3,l.x,l.y);floater('Lucky find!',l.x,l.y,'#ffe08a',(T(Math.floor(l.x),Math.floor(l.y))?.h||0)+2.4);burst(l.x,l.y,0,'#ffe08a',20);sfx('level')}
@@ -177,8 +179,8 @@ function addXP(sk,amt){const b=lv(sk);S.xp[sk]=(S.xp[sk]||0)+amt;if(gainLog)gain
   if(a>b){if(gainLog)gainLog.lv[sk]=a;if(!OFF){tip('level');const un=unlocksAt(sk,a);banner(`${SKILLS[sk].n} ${a}!`,un.length?'Unlocked: '+un.join(', '):'');sfx('level');burst(P.x,P.y,P.z,'#f2c14e',26)}
     if(sk==='vitality')S.hp=Math.min(maxHP(),S.hp+3)}
   dirtyUI=true}
-function unlocksAt(sk,l){const r=[];for(const n of Object.values(NODES))if(n.skill===sk&&n.lvl===l)r.push(n.n);
-  for(const list of Object.values(RECIPES))for(const x of list)if(x.skill===sk&&x.lvl===l&&x.lvl>1)r.push(ITEMS[Object.keys(x.out)[0]].n);
+function unlocksAt(sk,l){const r=[];for(const[nk,n]of Object.entries(NODES))if(n.skill===sk&&n.lvl===l&&!nodeHidden(nk))r.push(n.n);
+  for(const list of Object.values(RECIPES))for(const x of list)if(x.skill===sk&&x.lvl===l&&x.lvl>1&&!recHidden(x))r.push(ITEMS[Object.keys(x.out)[0]].n);
   if(sk==='summon'){for(const[g,G]of Object.entries(GRUBS))if(G.lvl===l)r.push(`call ${G.n}'s spirit`);if(l===12)r.push('a 3rd party slot')}
   if(sk==='combat')return r;return r}
 
@@ -196,7 +198,7 @@ function hurtPlayer(dmg){if(S.buff.shield>0&&dmg>0){const a=Math.min(S.buff.shie
   S.hp-=dmg;if(!OFF){floater(dmg>0?'-'+dmg:'miss',P.x,P.y,dmg>0?'#ff6a4d':'#9aa',P.z+1.8);if(dmg>0){sfx('hurt');hurtFlash=.25}}
   if(gainLog&&dmg>0)gainLog.taken+=dmg;
   if(S.hp<=0)faint();dirtyUI=true}
-function faint(){tip('faint');S.hp=maxHP();if(task&&task.foe)task.foe.eng=false;task=null;if(REGION!=='hub')travel('hub',true);P.x=14.5;P.y=14.5;P.path=[];P.trail=[];comps.forEach(c=>{c.x=14.5;c.y=15;});
+function faint(){tip('faint');S.hp=maxHP();if(task&&task.foe)task.foe.eng=false;task=null;if(REGION!=='hub')setRegion('hub');P.x=14.5;P.y=14.5;P.path=[];P.trail=[];comps.forEach(c=>{c.x=14.5;c.y=15;});
   if(gainLog)gainLog.faints++;if(!OFF){toast('You fainted! The Circle pulled you back to safety.');burst(14.5,14.5,0,'#b98cff',30)}dirtyUI=true}
 function tryEat(){if(S.hp>=maxHP()*.45||P.eatCd>0)return;const foods=Object.keys(ITEMS).filter(k=>ITEMS[k].heal&&has(k)).sort((a,b)=>ITEMS[b].heal-ITEMS[a].heal);
   if(!foods.length){if(inFight()&&S.hp<maxHP()*.4)tip('food');return}const k=foods[0];take(k);S.hp=Math.min(maxHP(),S.hp+healOf(k));P.eatCd=1.5;if(gainLog)gainLog.ate[k]=(gainLog.ate[k]||0)+1;if(!OFF){floater(`+${healOf(k)} ${ITEMS[k].i}`,P.x,P.y,'#7fd45a',P.z+2.2);sfx('eat')}}
@@ -285,7 +287,7 @@ function finishRestore(o){const B=RESTORE[o.rid];for(const[k,n]of Object.entries
   if(!OFF){banner(`Restored: ${B.n}`,B.d);burst(o.x,o.y,.6,'#f2c14e',40);sfx('summon');shake=.3}dirtyUI=true;save()}
 function clearRootway(){if(S.rootway)return;if(lv('woodcut')<10){toast('Needs Woodcutting 10');return}if(!has('mosslog',10)||!has('thornsigil',2)){toast('Not enough materials');sfx('no');return}
   take('mosslog',10);take('thornsigil',2);S.rootway=true;addXP('woodcut',200);const o=OBJ.find(o=>o.kind==='rootway');if(o)burst(o.x,o.y,0,'#b98cff',40);
-  banner('The Rootway opens','The roots pull back from the burned sigils. The Deepwood waits.');sfx('summon');shake=.4;closeSheet();dirtyUI=true;save()}
+  banner('The Rootway opens','The roots pull back from the burned sigils. The Deepwood is on your Map now.');sfx('summon');shake=.4;tip('deep');dirtyUI=true;save()}
 function travel(reg,quiet){if(task&&task.foe)task.foe.eng=false;task=null;P.path=[];parts=[];floats=[];REGION=reg;S.region=reg;buildWorld();buildGround();
   const e=reg==='hub'?(S.rootway&&!quiet?[13.5,3.5]:[14.5,14.5]):[14.5,23.5];P.x=e[0];P.y=e[1];P.z=T(Math.floor(P.x),Math.floor(P.y))?.h||0;P.trail=[];
   comps.forEach((c,k)=>{c.x=P.x+(k%2?.6:-.6);c.y=P.y+.6;c.z=P.z});const[px,py]=iso(P.x,P.y,0);cam.x=px;cam.y=py-12;closeSheet();

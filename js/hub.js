@@ -1,0 +1,282 @@
+// Gruglin Summongineering: the village hub (PLAN_hub.md H1): Hollowburrow as a pannable, zoomable village,
+// the skill tray, skill pages, Hunt and Map. The island simulation in js/world.js still runs underneath
+// (tasks, foes, regions), but the player never walks: goTo() puts them straight at the work spot.
+// Classic script; all js/ files share one top-level scope (notes/code.md).
+'use strict';
+/* =================== PLACES =================== */
+const DEEP_ONLY=new Set(['elderroot','moonrock','troutspot','wisppatch']);
+const PLACES={
+  hub:{n:'Hollowburrow',i:'🏡',sub:'Home, such as it is.',foes:['mudslug','thornback','grubcrab'],spot:{woodcut:'the grove',mining:'the quarry',fishing:'the pond',forage:'the meadow'},foeSpot:'Gloom Hollow'},
+  deep:{n:'The Deepwood',i:'🌲',sub:'Old trees, older things.',foes:['bramblewolf','rotstump','oldgnarl']}};
+// A place shows up on the pages only once it is found (surprise reveals): the Deepwood after the Rootway is cleared.
+const deepFound=()=>!!(S.rootway||S.seen.deep);
+const placeList=()=>deepFound()?['hub','deep']:['hub'];
+const nodePlace=k=>DEEP_ONLY.has(k)?'deep':'hub';
+// Items that only come from the Deepwood (its nodes and foes), and everything made from them: recipes that use
+// them, and unlock notes that name them, stay hidden until the Deepwood is found.
+const DEEP_ITEMS=(()=>{const d=new Set([...DEEP_ONLY].map(k=>NODES[k].item).concat(PLACES.deep.foes.map(k=>FOES[k].drop[0])));let ch=true;
+  while(ch){ch=false;for(const list of Object.values(RECIPES))for(const r of list)if(Object.keys(r.in).some(i=>d.has(i)))for(const o of Object.keys(r.out))if(!d.has(o)){d.add(o);ch=true}}return d})();
+const recHidden=r=>!deepFound()&&Object.keys(r.out).some(o=>DEEP_ITEMS.has(o));
+const nodeHidden=k=>!deepFound()&&nodePlace(k)==='deep';
+const foePlace=k=>PLACES.deep.foes.includes(k)?'deep':'hub';
+const STATION_OF={smelt:'smelter',carpentry:'sawbench',cooking:'cookpot',tinker:'tinker',summon:'circle'};
+const SKILL_OF_STATION={smelter:'smelt',sawbench:'carpentry',cookpot:'cooking',tinker:'tinker',circle:'summon'};
+const COMBAT=new Set(['attack','strength','defense','vitality']);
+const TRAY=[['Gathering',['woodcut','mining','fishing','forage']],['Refining',['smelt','carpentry','cooking','tinker']],['Combat',['attack','strength','defense','vitality']],['Summoning',['summon']]];
+// Switch the hidden simulation to another region (no walking, no banner). Drops the current task.
+function setRegion(reg){if(REGION===reg)return;if(task&&task.foe)task.foe.eng=false;task=null;P.path=[];REGION=reg;S.region=reg;buildWorld();
+  P.x=14.5;P.y=reg==='deep'?23.5:14.5;P.z=0;comps.forEach(c=>{c.x=P.x;c.y=P.y+.6;c.z=0});if(reg==='deep'){S.seen.deep=1;tip('deep')}dirtyUI=true}
+
+/* =================== ACTIONS (wired to the skill pages, Hunt and Map) =================== */
+function trainNode(k){const N_=NODES[k];if(lv(N_.skill)<N_.lvl){toast(`${N_.n} needs ${SKILLS[N_.skill].n} ${N_.lvl}`);sfx('no');return}
+  if(task&&task.type==='gather'&&task.obj.kind===k)return;setRegion(nodePlace(k));const o=kindObj(k);if(!o){toast("That isn't here right now");return}startNode(o);sfx('tap')}
+function trainRecipe(st,id){const r=(RECIPES[st]||[]).find(r=>r.id===id);if(!r)return;if(lv(r.skill)<r.lvl){toast(`Needs ${SKILLS[r.skill].n} ${r.lvl}`);sfx('no');return}
+  if(!hasInputs(r)){toast('Not enough materials');sfx('no');return}setRegion('hub');startRecipe(kindObj(st),r);sfx('tap')}
+function callSpirit(g){const G=GRUBS[g];if(lv('summon')<G.lvl||!Object.entries(G.cost).every(([k,n])=>has(k,n))){startSummon(g);return}setRegion('hub');startSummon(g)}
+function huntFoe(k){if(!S.beaten[k]){toast(`Win a battle against a ${FOES[k].n} first`);sfx('no');return}setRegion(foePlace(k));const f=nearestFoe(k);if(f){startFight(f);sfx('tap')}}
+function restoreBurrow(rid){const R=RESTORE[rid];if(!R||R_(rid))return;if(lv(R.req[0])<R.req[1]){toast(`Needs ${SKILLS[R.req[0]].n} ${R.req[1]}`);return}
+  if(!Object.entries(R.cost).every(([k,n])=>has(k,n))){toast('Not enough materials');sfx('no');return}setRegion('hub');const o=OBJ.find(o=>o.rid===rid);if(o)startRestore(o)}
+function openSkill(k){if(COMBAT.has(k)){openSheet('hunt');return}openSheet('skill',k)}
+// The Play button: a board for whatever you're doing, else the Play sheet (bounties and every board)
+function playNow(){if(task&&task.type==='gather'){openFocus(task.obj.kind);return true}if(task&&task.type==='refine'&&task.obj.kind!=='circle'&&!ITEMS[Object.keys(task.rec.out)[0]].gear){openCraft(task.obj.kind,task.rec.id);return true}if(task&&task.type==='fight'){openBattle(task.foe.kind);return true}return false}
+
+/* =================== THE VILLAGE (mockup C, mockups/hub_h0.html) =================== */
+// Gruglins aren't a tidy folk: huts sit where the land lets them, at odd sizes and angles, and paths are worn
+// ribbons, not a grid. The land carries on past every edge (forest), so the village never floats in a void.
+// Village coordinates are tiles from the Summoning Circle, drawn through the same iso projection as the island.
+const VC=14,VP=(i,j)=>iso(VC+i,VC+j);
+const vh=(i,j)=>{const s=Math.sin(i*12.9898+j*78.233)*43758.5453;return s-Math.floor(s)};
+const V={x:0,y:0,Z:1,cy:300,init:false};
+const VHUTS=[['smelter',-4.6,-.8,{s:1.0,r:-.05,sk:.05,ox:28,oy:10}],['sawbench',-.6,-4.9,{s:.88,r:.06,sk:-.06,ox:-24,oy:12}],['cookpot',-3.4,3.5,{s:.82,r:.04,sk:-.04,ox:24,oy:10}],['tinker',4.2,-2.7,{s:1.06,r:-.03,sk:.08,ox:-28,oy:12}]];
+// the five empty burrows (js/world.js BURROWS), each on its own lot; restored ones are mended huts
+const VLOTS=[['mossfoot',-5.3,-5.1,{s:.95,r:.05,sk:-.05}],['tinkerwhistle',5.6,-5.4,{s:.86,r:-.06,sk:.05}],['pondsnout',-6.0,4.9,{s:.9,r:.04,sk:.06}],['neighbors',5.7,1.9,{s:.92,r:-.04,sk:-.05}],['grubbin',1.5,6.3,{s:.84,r:.06,sk:.04}]];
+const VTREES=[[-6.4,2.1,'twigtree'],[-7.3,1.2,'mossoak'],[-2.7,-3.4,'twigtree'],[2.7,-3.8,'shrub'],[6.2,-1.0,'pine'],[-6.9,-2.5,'mossoak'],[-1.9,2.1,'shrub'],[6.0,5.3,'twigtree'],[-4.2,6.9,'pine'],[2.2,-6.1,'copperrock'],[3.3,-6.7,'shrub'],[-1.2,-7.2,'pine'],[7.1,3.6,'shrub'],[-7.6,4.6,'pine'],[4.4,7.6,'pine'],[-3.6,-7.4,'twigtree'],[-2.0,-5.9,'junkpile']];
+// where tapping a tree, rock, well or garden leads
+const VTAP={twigtree:'woodcut',mossoak:'woodcut',copperrock:'mining',junkpile:'forage',well:'fishing',garden:'forage'};
+const VPATHS=[[[0,0],[-4.2,-.6],.9],[[-4.2,-.6],[-4.9,-4.6],-1.1],[[0,0],[-.4,-4.4],-.7],[[-.4,-4.4],[2.2,-5.6],.8],[[-.4,-4.4],[3.9,-2.5],-1.2],[[-.4,-4.4],[-2.4,-7.4],.6],[[2.2,-5.6],[5.2,-5.0],-.5],
+  [[0,0],[-3.0,3.2],-.6],[[-3.0,3.2],[-5.9,2.5],.9],[[-3.0,3.2],[-5.6,4.6],-.5],[[-3.0,3.2],[-.5,4.8],-.8],[[0,0],[3.4,3.7],.7],[[3.4,3.7],[5.3,1.8],-.9],[[-.5,4.8],[1.4,5.9],.6]];
+// where each summoned spirit works when it isn't in your party (H2 gives each a proper job animation)
+const VJOB={chopsy:[-5.8,2.7,-1],clonk:[2.8,-5.5,-1],gloop:[4.4,4.7,-1],mendle:[.2,5.7,-1],pip:[-1.5,-5.5,1],brakka:[6.9,.4,-1],sparkwick:[-3.6,.5,-1],fernwhisk:[-1.3,2.7,1]};
+const VPARTY=[[-.7,1.4],[1.5,.1],[1.1,1.7],[-.6,-.4]];
+const VME=[.45,.6];// your Gruglin, by the Circle
+let vTreeL=null;
+function vTrees(){if(vTreeL)return vTreeL;const L=[];const K=['twigtree','pine','mossoak','twigtree','shrub','pine'];
+  for(let j=-14;j<=14;j++)for(let i=-14;i<=14;i++){const r=Math.hypot(i,j)+(vh(i,j)-.5)*2.2;if(r<8.6)continue;if(vh(i+40,j+9)>.62)continue;L.push([i+(vh(i,j+3)-.5)*.8,j+(vh(i+5,j)-.5)*.8,K[Math.floor(vh(j,i+2)*K.length)]])}
+  return vTreeL=L}
+function vPoly(g,P,c){g.beginPath();P.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=c;g.fill()}
+function vGround(g){g.save();g.transform(TW/2,TH/2,-TW/2,TH/2,0,0);g.translate(VC,VC);
+  g.fillStyle='#41693a';g.fillRect(-30,-30,60,60);
+  for(let k=0;k<160;k++){const a=vh(k,1)*60-30,b=vh(1,k)*60-30,r=.8+vh(k,k)*2.4;const d=Math.hypot(a,b);
+    g.fillStyle=d>9?`rgba(20,45,25,${.25+vh(k,3)*.3})`:vh(k,7)<.5?'rgba(110,168,74,.28)':'rgba(40,70,30,.25)';g.beginPath();g.ellipse(a,b,r,r*.7,vh(k,5)*3,0,7);g.fill()}
+  const fr=g.createRadialGradient(0,0,7,0,0,13);fr.addColorStop(0,'rgba(18,40,24,0)');fr.addColorStop(1,'rgba(18,40,24,.7)');g.fillStyle=fr;g.fillRect(-30,-30,60,60);
+  g.lineCap='round';g.lineJoin='round';
+  for(const[w,c]of[[.95,'#7f6446'],[.55,'#8d7050']]){g.strokeStyle=c;g.lineWidth=w;for(const[[a,b],[x,y],bd]of VPATHS){const dx=x-a,dy=y-b;const mx=(a+x)/2-dy*.3*bd,my=(b+y)/2+dx*.3*bd;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(mx,my,x,y);g.stroke()}}
+  const pad=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,r*.8,vh(x,y)*3,0,7);g.fill()};
+  pad(0,0,2.5,'#866a4b');pad(0,0,1.8,'#8d7050');
+  for(const[,x,y]of VHUTS.concat(VLOTS))pad(x+(vh(x,y)-.5)*.7,y+(vh(y,x)-.5)*.7,1.1+vh(x+1,y)*.8,'#7a5f43');
+  for(let k=0;k<40;k++){const a=(vh(k,11)-.5)*16,b=(vh(11,k)-.5)*16;g.fillStyle='rgba(40,28,16,.25)';g.beginPath();g.ellipse(a,b,.12,.08,0,0,7);g.fill()}
+  g.restore()}
+function vHut(g,x,y,fixed,sd){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyle=OUT;g.lineJoin='round';
+  ell(g,2,3,36,12,'rgba(0,0,0,.28)');
+  g.fillStyle=fixed?'#9a7650':'#7a6650';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-22);g.quadraticCurveTo(0,-31,27,-22);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
+  g.fillStyle=fixed?'#7d776a':'#68645a';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-5);g.quadraticCurveTo(0,3,27,-5);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
+  g.fillStyle=fixed?'#3a2612':'#140e09';g.beginPath();g.moveTo(-7,4);g.lineTo(-7,-9);g.quadraticCurveTo(0,-19,7,-9);g.lineTo(7,4);g.closePath();g.fill();g.stroke();
+  if(fixed){const f=.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(0,-4,1,0,-4,14);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.moveTo(-6,3);g.lineTo(-6,-9);g.quadraticCurveTo(0,-17,6,-9);g.lineTo(6,3);g.closePath();g.fill()}
+  else{g.strokeStyle='#5a4028';g.lineWidth=3;g.beginPath();g.moveTo(-9,-11);g.lineTo(9,-3);g.moveTo(-9,-2);g.lineTo(9,-9);g.stroke();g.lineWidth=1.6;
+    g.strokeStyle='rgba(30,20,10,.6)';g.beginPath();g.moveTo(-20,-20);g.lineTo(-16,-13);g.lineTo(-19,-7);g.moveTo(18,-21);g.lineTo(15,-15);g.stroke();g.strokeStyle=OUT}
+  const roof=()=>{g.beginPath();g.moveTo(-35,-19);g.quadraticCurveTo(-17,-44,0,-58);g.quadraticCurveTo(17,-44,35,-19);g.quadraticCurveTo(0,-9,-35,-19);g.closePath()};
+  roof();g.fillStyle=fixed?'#c29a52':'#75633f';g.fill();g.stroke();
+  g.save();roof();g.clip();g.strokeStyle='rgba(60,40,15,.35)';g.lineWidth=1.2;for(let k=-5;k<=5;k++){g.beginPath();g.moveTo(0,-58);g.lineTo(k*8,-10);g.stroke()}
+  if(!fixed){g.fillStyle='#22180f';g.beginPath();g.moveTo(4,-46);g.lineTo(12,-40);g.lineTo(9,-35);g.lineTo(20,-31);g.lineTo(26,-21);g.lineTo(14,-17);g.lineTo(6,-24);g.lineTo(2,-33);g.closePath();g.fill();
+    g.strokeStyle='#5a4028';g.lineWidth=2;g.beginPath();g.moveTo(1,-50);g.lineTo(24,-16);g.moveTo(5,-33);g.lineTo(22,-27);g.stroke()}
+  g.restore();
+  if(fixed){g.fillStyle='#6d6759';g.fillRect(-20,-48,7,12);g.strokeRect(-20,-48,7,12);for(let k=0;k<2;k++){const p=(time*.35+k*.5)%1;g.fillStyle=`rgba(210,210,200,${.3*(1-p)})`;g.beginPath();g.arc(-16+p*6,-52-p*22,3+p*5,0,7);g.fill()}}
+  else{g.fillStyle='#75633f';g.beginPath();g.moveTo(26,2);g.lineTo(38,-2);g.lineTo(41,4);g.lineTo(30,7);g.closePath();g.fill();g.stroke();g.strokeStyle='#5a4028';g.lineWidth=3;g.beginPath();g.moveTo(-30,4);g.lineTo(-44,-6);g.stroke()}
+  g.restore()}
+function vRubble(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,2,30,10,'rgba(0,0,0,.25)');
+  g.strokeStyle='#3a2a1c';g.lineWidth=4;g.beginPath();g.moveTo(-20,-2);g.lineTo(10,-20);g.moveTo(-6,-22);g.lineTo(20,-1);g.stroke();g.lineWidth=1.4;g.strokeStyle=OUT;
+  for(const[a,b,rx,ry,f]of[[-14,-2,8,5,-.1],[-2,-7,10,6,0],[11,-2,7,5,-.2],[2,2,9,5,-.05],[-8,-11,6,4,.05],[7,-12,5,4,-.15],[-19,3,5,3,-.25]]){g.fillStyle=shadeHex('#8b8576',f);g.beginPath();g.ellipse(a,b,rx,ry,0,0,7);g.fill();g.stroke()}
+  g.strokeStyle='#3f6a2e';g.lineWidth=1.3;for(const[a,b]of[[-24,4],[17,4],[-4,6]]){g.beginPath();g.moveTo(a,b);g.lineTo(a-2,b-6);g.moveTo(a,b);g.lineTo(a+2,b-7);g.moveTo(a,b);g.lineTo(a,b-8);g.stroke()}
+  g.restore()}
+function vCircle(g,x,y,lit){g.save();g.translate(x,y);g.scale(1,.5);const act=task&&task.arrived&&(task.type==='summon'||(task.type==='refine'&&task.obj.kind==='circle'));
+  if(lit){const pulse=.6+.4*Math.sin(time*2)+(act?.6:0);g.strokeStyle=`rgba(185,140,255,${.35+.25*pulse})`;g.lineWidth=3;g.beginPath();g.arc(0,0,62,0,7);g.stroke();g.lineWidth=1.5;g.beginPath();g.arc(0,0,52,0,7);g.stroke();
+    g.save();g.rotate(time*.2*(act?4:1));g.beginPath();for(let k=0;k<=5;k++){const a=k*Math.PI*4/5-Math.PI/2;g.lineTo(Math.cos(a)*52,Math.sin(a)*52)}g.stroke();g.restore();
+    g.fillStyle=`rgba(217,194,255,${.5+.3*pulse})`;for(let k=0;k<10;k++){const a=k/10*Math.PI*2;g.save();g.translate(Math.cos(a)*57,Math.sin(a)*57);g.rotate(a);g.fillRect(-2,-4,4,8);g.restore()}
+    const rg=g.createRadialGradient(0,0,0,0,0,60);rg.addColorStop(0,`rgba(185,140,255,${.25*pulse})`);rg.addColorStop(1,'rgba(185,140,255,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,60,0,7);g.fill()}
+  g.restore()}
+function vStones(g,cx,cy){for(let k=0;k<9;k++){const a=k/9*Math.PI*2+(vh(k,2)-.5)*.55;const rr=62+vh(k,6)*16;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.5;if(k%4===2){ell(g,x+6,y+4,6,3,'#77736a');continue}
+  g.save();g.translate(x,y);g.rotate((vh(k,4)-.5)*.55);g.fillStyle='#77736a';g.strokeStyle=OUT;g.lineWidth=1.4;g.beginPath();g.roundRect(-4,-14-vh(k,9)*6,8,16+vh(k,9)*6,3);g.fill();g.stroke();
+  g.fillStyle=`rgba(217,194,255,${.35+.25*Math.sin(time*2+k)})`;g.fillRect(-1.5,-10,3,4);g.restore()}}
+function vWell(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyle=OUT;ell(g,0,4,24,9,'rgba(0,0,0,.25)');
+  g.fillStyle='#68645a';g.beginPath();g.moveTo(-17,-8);g.lineTo(-17,2);g.ellipse(0,2,17,7,0,Math.PI,0,true);g.lineTo(17,-8);g.closePath();g.fill();g.stroke();
+  g.strokeStyle='rgba(0,0,0,.2)';g.beginPath();g.moveTo(-10,-2);g.lineTo(-10,6);g.moveTo(5,-2);g.lineTo(5,8);g.stroke();g.strokeStyle=OUT;
+  ell(g,0,-8,17,7,'#77736a');g.beginPath();g.ellipse(0,-8,17,7,0,0,7);g.stroke();ell(g,0,-8,12,4.5,'#1d3338');
+  const s=Math.sin(time*1.6);g.strokeStyle=`rgba(200,240,255,${.25+.15*s})`;g.lineWidth=1.2;g.beginPath();g.moveTo(-6+s*2,-9);g.lineTo(s*2,-9);g.stroke();g.lineWidth=1.6;g.strokeStyle=OUT;
+  g.fillStyle='#5a4028';g.save();g.translate(-16,-6);g.rotate(-.35);g.fillRect(-2,-22,4,22);g.strokeRect(-2,-22,4,22);g.restore();g.restore()}
+function vGarden(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;
+  g.fillStyle='#5a3e26';g.beginPath();g.ellipse(0,0,28,11,0,0,7);g.fill();g.strokeStyle='rgba(30,18,8,.5)';for(let k=-1;k<=1;k++){g.beginPath();g.moveTo(-20,k*5);g.lineTo(20,k*5);g.stroke()}g.strokeStyle=OUT;
+  for(const[a,b]of[[-10,-2],[10,2]]){g.save();g.translate(a,b);g.scale(.7,.7);drawObj(g,{kind:'rootpatch',type:'node',id:a,shake:0},0,0,time);g.restore()}
+  g.fillStyle='#5a4028';g.save();g.translate(24,-2);g.rotate(.5);g.fillRect(-1.5,-12,3,12);g.strokeRect(-1.5,-12,3,12);g.restore();g.restore()}
+function vPlaque(g,x,y,txt){g.save();g.font='800 9px system-ui';const w=g.measureText(txt).width+10;g.fillStyle='rgba(16,23,15,.85)';g.strokeStyle='rgba(241,234,210,.45)';g.lineWidth=1;g.beginPath();g.roundRect(x-w/2,y-7,w,14,5);g.fill();g.stroke();
+  g.fillStyle='#f1ead2';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+.5);g.restore()}
+function vPin(g,x,y,icon,Zs){g.save();g.translate(x,y);g.scale(1/Zs,1/Zs);g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='#f1ead2';g.lineWidth=1.5;g.beginPath();g.arc(0,0,11,0,7);g.fill();g.stroke();
+  g.beginPath();g.moveTo(-4,10);g.lineTo(0,15);g.lineTo(4,10);g.fillStyle='#f1ead2';g.fill();g.font='12px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,0,1);g.restore()}
+function vSpirit(g,id,x,y,sc,dir,work){const G=GRUBS[id];const fl=6+Math.sin(time*2.4+id.length)*3;ell(g,x,y,8*sc,3.2*sc,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*sc,26*sc);
+  g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl*sc,sc*.78,{...G.look,spirit:1,dir,moving:false,work,seed:id.length*1.3},time);g.restore()}
+function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)%1;const a=k*1.7+seed;g.globalAlpha=1-p;g.fillStyle=col;g.fillRect(x+Math.cos(a)*16*p-2,y-10-Math.sin(a*.7+1)*14*p+p*p*16,3.4,3.4)}g.globalAlpha=1}
+// what the Gruglin is doing, as an icon over its head (H2 makes this the full now-training chip)
+function taskIcon(){if(!task)return null;if(task.type==='gather')return SKILLS[NODES[task.obj.kind].skill].i;if(task.type==='refine')return SKILLS[task.rec.skill].i;if(task.type==='fight')return'⚔️';if(task.type==='summon')return'🔮';if(task.type==='restore')return'🔨';return null}
+function taskProg(){if(!task)return 0;if(task.type==='gather')return task.prog/NODES[task.obj.kind].t;if(task.type==='refine')return task.prog/task.rec.t;if(task.type==='fight')return task.foe.alive?task.prog:0;if(task.type==='summon')return task.prog/2.5;if(task.type==='restore')return task.prog/5;return 0}
+let HIT=[],trayTopY=0;
+function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
+function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
+function hubRender(){const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
+  if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
+  V.Z=clamp(V.Z,.55,1.9);
+  g.fillStyle='#14241a';g.fillRect(0,0,cv.width,cv.height);
+  const sx=shake>0?rnd(-4,4)*shake:0,sy=shake>0?rnd(-4,4)*shake:0;
+  const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';
+  const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act})};
+  vGround(g);const[ccx,ccy]=VP(0,0);vCircle(g,ccx,ccy,true);hit(ccx,ccy,60,{sk:'summon'});
+  const L=[];const at=(i,j,fn,lab)=>{const[x,y]=VP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
+  const vis=(x,y)=>{const[a,b]=scr(x,y);return a>-60&&a<W+60&&b>-20&&b<H+120};
+  for(const[i,j,k]of vTrees()){const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:0},x,y,time)})}
+  const wob=(x,y,o,fn)=>{g.save();g.translate(x,y);g.rotate(o.r||0);g.transform(1,0,o.sk||0,1,0,0);g.scale(o.s||1,o.s||1);fn();g.restore()};
+  for(const[st,i,j,o]of VHUTS){const sk=SKILL_OF_STATION[st];at(i,j,(x,y)=>{wob(x,y,o,()=>vHut(g,0,-2,false,i*3));drawObj(g,{kind:st,type:'station',shake:0},x+o.ox,y+o.oy,time);hit(x,y,40,{sk},26)},[SKILLS[sk].i,STATIONS[st].n])}
+  for(const[rid,i,j,o]of VLOTS){const fixed=R_(rid);at(i,j,(x,y)=>{if(fixed)wob(x,y,o,()=>vHut(g,0,0,true,i*5));else vRubble(g,x,y);hit(x,y,fixed?40:32,{burrow:rid},fixed?26:6)},fixed?['🏠',RESTORE[rid].n]:null)}
+  at(3.7,4.0,(x,y)=>{vWell(g,x,y);hit(x,y,26,{sk:'fishing'},6)});at(-.6,5.1,(x,y)=>{vGarden(g,x,y);hit(x,y,28,{sk:'forage'})});
+  const jobs=S.grubs.filter(q=>!inParty(q)&&VJOB[q]);const busy=k=>jobs.some(q=>(q==='chopsy'&&k==='twigtree')||(q==='clonk'&&k==='copperrock'));
+  for(const[i,j,k]of VTREES)at(i,j,(x,y)=>{drawObj(g,{kind:k,type:'node',shake:busy(k)&&(time*1.1%1)<.15?.2:0},x,y,time);if(VTAP[k])hit(x,y,24,{sk:VTAP[k]},k==='twigtree'||k==='mossoak'?26:8)});
+  at(2.9,1.2,(x,y)=>{drawObj(g,{kind:'cart',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'shop'},10)},['🛒','Rummage Cart']);
+  at(-2.2,-1.8,(x,y)=>{drawObj(g,{kind:'bounty',type:'sign',shake:0},x,y,time);hit(x,y,24,{sheet:'play'},18)},['📜','Bounty Board']);
+  at(-2.4,-7.6,(x,y)=>{drawObj(g,{kind:'rootway',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'map'},14)},['🗺️','The Rootway']);
+  at(-.1,-.1,()=>vStones(g,ccx,ccy));
+  for(const q of jobs){const[i,j,dir]=VJOB[q];at(i,j,(x,y)=>{vSpirit(g,q,x,y,1,dir,1);if(q==='chopsy')vChips(g,x-20,y-6,'#c79a5a',0);if(q==='clonk')vChips(g,x-4,y-4,'#e0823f',.3);hit(x,y,22,{sheet:'gruglins'},24)})}
+  const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
+  S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{vSpirit(g,q,x,y,.9,k%2?-1:1,work);hit(x,y,22,{sheet:'gruglins'},24)})});
+  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0},time);hit(x,y,26,{me:1},30)});
+  L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
+  // names when zoomed in, icon pins when zoomed out
+  for(const e of L)if(e.lab){if(V.Z>=1.15)vPlaque(g,e.x,e.y+24,e.lab[0]+' '+e.lab[1]);else vPin(g,e.x,e.y-74,e.lab[0],V.Z)}
+  if(V.Z>=1.15)vPlaque(g,ccx,ccy+44,'🔮 Summoning Circle');
+  // over your Gruglin: what it's doing, with a ring for progress (a ring, not a colour, carries it)
+  const[mx,my]=VP(VME[0],VME[1]);const ic=taskIcon();
+  if(ic){const y0=my-78;g.save();g.fillStyle='rgba(16,23,15,.92)';g.beginPath();g.arc(mx,y0,13,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=3;g.beginPath();g.arc(mx,y0,13,0,7);g.stroke();
+    g.strokeStyle='#f1ead2';g.beginPath();g.arc(mx,y0,13,-Math.PI/2,-Math.PI/2+clamp(taskProg(),0,1)*Math.PI*2);g.stroke();g.font='13px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(ic,mx,y0+1);g.restore()}
+  // Lucky Finds glint around your Gruglin
+  for(const l of LUCK){const[x,y]=VP(VME[0]+(l.x-P.x)*1.2,VME[1]+(l.y-P.y)*1.2);const b=Math.abs(Math.sin(time*3+l.seed))*6,fade=Math.min(1,l.t/6);g.globalAlpha=fade;
+    const rg=g.createRadialGradient(x,y-18-b,1,x,y-18-b,22);rg.addColorStop(0,'rgba(255,230,140,.7)');rg.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y-18-b,22,0,7);g.fill();
+    ell(g,x,y,8,3.5,'rgba(0,0,0,.25)');g.fillStyle='#c9a04a';g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(x-8,y-12-b);g.quadraticCurveTo(x-10,y-26-b,x,y-27-b);g.quadraticCurveTo(x+10,y-26-b,x+8,y-12-b);g.closePath();g.fill();g.stroke();ell(g,x,y-27-b,4,2,'#8a6a2a');
+    for(let k=0;k<3;k++){const a=time*2+k*2.1+l.seed;ell(g,x+Math.cos(a)*14,y-20-b+Math.sin(a)*8,1.6,1.6,'#fff7c0')}g.globalAlpha=1;hit(x,y,30,{lucky:l},18)}
+  // floaters (gains and hits) rise over your Gruglin
+  g.textAlign='center';g.textBaseline='alphabetic';floats.forEach((f,k)=>{const a=clamp(1.4-f.t,0,1);g.globalAlpha=a;g.font='bold 12px system-ui';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const yy=my-96-f.t*26-(floats.length-1-k)*4;const xx=mx+((k%3)-1)*14;g.strokeText(f.text,xx,yy);g.fillStyle=f.col;g.fillText(f.text,xx,yy)});g.globalAlpha=1;
+  g.setTransform(DPR,0,0,DPR,0,0);
+  // soft dark edge so the forest fades off rather than stopping, and a dusk tint while the village is run down (H3 rebuilds it)
+  if(!S.set.lite){const vg=g.createRadialGradient(W/2,V.cy,Math.min(W,H)*.35,W/2,V.cy,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,18,12,0)');vg.addColorStop(1,'rgba(10,18,12,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
+  g.fillStyle='rgba(18,26,34,.18)';g.fillRect(0,0,W,H);
+  if(hurtFlash>0){g.fillStyle=`rgba(255,40,20,${hurtFlash*.6})`;g.fillRect(0,0,W,H)}}
+
+/* ---- village input: drag to look around, pinch or scroll to zoom, tap to open ---- */
+const vPtr=new Map();let vDown=null,vPinch=0;
+cv.addEventListener('pointerdown',e=>{unlockAudio();cv.setPointerCapture?.(e.pointerId);vPtr.set(e.pointerId,[e.clientX,e.clientY]);if(vPtr.size===1)vDown={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};else{vDown=null;vPinch=0}});
+cv.addEventListener('pointermove',e=>{if(!vPtr.has(e.pointerId))return;const o=vPtr.get(e.pointerId);vPtr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(vPtr.size===1){if(vDown&&Math.hypot(e.clientX-vDown.x,e.clientY-vDown.y)>10)vDown.moved=true;if(!vDown||vDown.moved){V.x-=(e.clientX-o[0])/V.Z;V.y-=(e.clientY-o[1])/V.Z;vClamp()}}
+  else{const[a,b]=[...vPtr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(vPinch)V.Z*=d/vPinch;vPinch=d;vClamp()}});
+const vUp=e=>{const d=vDown;vPtr.delete(e.pointerId);if(vPtr.size<2)vPinch=0;if(d&&!d.moved&&e.type==='pointerup'&&performance.now()-d.t<700){const r=cv.getBoundingClientRect();hubTap(e.clientX-r.left,e.clientY-r.top)}if(!vPtr.size)vDown=null};
+cv.addEventListener('pointerup',vUp);cv.addEventListener('pointercancel',vUp);
+cv.addEventListener('wheel',e=>{e.preventDefault();V.Z*=e.deltaY>0?1/1.1:1.1;vClamp()},{passive:false});
+function hubZoom(d){if(!d){V.init=false;return}V.Z*=d>0?1.2:1/1.2;vClamp()}
+function hubTap(sx,sy){if(!$('#sheet').hidden){closeSheet();return}let best=null,bd=1e9;
+  for(const h of HIT){const d=Math.hypot(sx-h.x,sy-h.y);if(d<h.r&&d<bd+(h.act.lucky?40:0)){bd=d;best=h}}
+  if(!best)return;hubAct(best.act)}
+function hubAct(a){sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
+  if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
+function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow',rid,label:b[2],d:b[3]}}
+
+/* ---- the skill tray: compact chips by group, folds down to a handle ---- */
+let trayOpen=true,trayKey='';
+function renderTray(){const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
+  const key=trayOpen+'|'+cur+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;trayKey=key;
+  $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=trayOpen?'▾ Skills':'▴ Skills';
+  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}"><i>${SKILLS[k].i}</i><b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('')}
+function xpFrac(k){const l=lv(k),x=S.xp[k]||0,a=XPT[l],b=XPT[l+1]||a+1;return l>=MAXL?1:clamp((x-a)/(b-a),0,1)}
+
+/* =================== PAGES: skills, Hunt, Map =================== */
+const thumbs={};
+function nodeThumb(k){if(thumbs[k])return thumbs[k];const c=document.createElement('canvas');c.width=c.height=88;const g=c.getContext('2d');const big=/glowcap|elderroot|mossoak/.test(k);const z=big?.62:k.endsWith('spot')||k==='troutspot'?1.4:1.05;g.translate(44,k.endsWith('spot')||k==='troutspot'?54:78);g.scale(z,z);
+  if(k.endsWith('spot')||k==='troutspot'){ell(g,0,0,26,13,'#2f6f88');g.strokeStyle='rgba(230,250,255,.6)';g.lineWidth=1.4;g.beginPath();g.ellipse(0,0,12,6,0,0,7);g.stroke();g.beginPath();g.ellipse(0,0,20,10,0,0,7);g.stroke();
+    if(k==='eelspot'){g.strokeStyle='rgba(30,60,50,.8)';g.lineWidth=3;g.beginPath();g.moveTo(-8,1);g.quadraticCurveTo(0,-5,8,1);g.stroke()}else ell(g,4,-3,2,2,'rgba(230,250,255,.9)')}
+  else drawObj(g,{kind:k,type:'node',id:1,shake:0},0,0,0);return thumbs[k]=c.toDataURL()}
+const vigs={};
+// The vignette at the top of a skill page: your Gruglin at work in the old overworld setting.
+// H1 draws it once as a still picture; H2 animates it.
+function vignette(sk){const tk=task&&task.type==='gather'&&NODES[task.obj.kind].skill===sk?task.obj.kind:task&&task.type==='refine'&&task.rec.skill===sk?task.rec.id:'';const key=sk+'|'+tk+'|'+S.grubs.join(',')+'|'+robeCol();if(vigs[key])return vigs[key];
+  const w=374,h=150,dpr=2;const c=document.createElement('canvas');c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.lineJoin='round';
+  const deep=tk&&nodePlace(tk)==='deep';const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,deep?'#1c2c33':'#2b4d4a');s.addColorStop(1,deep?'#0b1214':'#11201b');g.fillStyle=s;g.fillRect(0,0,w,h);
+  g.save();g.translate(w/2-6,84);g.scale(1.05,1.05);
+  const base=GATHER.has(sk)?{woodcut:'forest',mining:'stone',fishing:'grass',forage:'meadow'}[sk]:'dirt';const alt=deep?'deepforest':sk==='fishing'?'meadow':'grass';
+  const cells=[];for(let j=0;j<3;j++)for(let i=0;i<4;i++)cells.push([i,j]);
+  for(const[i,j]of cells){const k=(sk==='fishing'&&j>=1&&i<=1)?'water':vh(i+3,j+7)<.3?alt:(deep&&base!=='stone'?'deepmoss':base);const A=iso(i-2,j-1.5),Bp=iso(i-1,j-1.5),C=iso(i-1,j-.5),D=iso(i-2,j-.5);
+    if(j===2)vPoly(g,[D,C,[C[0],C[1]+26],[D[0],D[1]+26]],'#5f4a32');if(i===3)vPoly(g,[C,Bp,[Bp[0],Bp[1]+26],[C[0],C[1]+26]],'#4a3a28');vPoly(g,[A,Bp,C,D],shadeHex(TOP[k]||'#5f9a46',(vh(i,j)-.5)*.12))}
+  const L=[];const at=(i,j,fn)=>{const[x,y]=iso(i-2,j-1.5);L.push([i+j,()=>fn(x,y)])};
+  const working=!!tk;
+  if(GATHER.has(sk)){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&k!=='junkpile'&&(nodePlace(k)==='hub'||deepFound()));const main=tk||kinds.filter(k=>lv(sk)>=NODES[k].lvl).pop()||kinds[0];
+    if(sk==='fishing'){at(1,1.6,(x,y)=>{for(let r=0;r<3;r++){g.strokeStyle=`rgba(230,250,255,${.45-r*.12})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,6+r*7,3+r*3.5,0,0,7);g.stroke()}})}
+    else{at(.6,.5,(x,y)=>drawObj(g,{kind:kinds[1]&&kinds[1]!==main?kinds[1]:kinds[0],type:'node',id:2,shake:0},x,y,0));at(2.1,1.2,(x,y)=>drawObj(g,{kind:main,type:'node',id:1,shake:0},x,y,0))}
+    at(sk==='fishing'?2.6:2.9,sk==='fishing'?1.5:1.9,(x,y)=>{drawGruglin(g,x,y,1.05,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work:working,seed:0},working?.35:0);if(sk==='fishing'){const[fx,fy]=iso(-1,.1);g.strokeStyle='rgba(241,234,210,.7)';g.lineWidth=1;g.beginPath();g.moveTo(x-14,y-30);g.quadraticCurveTo(x-30,y-46,fx,fy);g.stroke()}})}
+  else{const st=STATION_OF[sk];if(st==='circle'){const[x,y]=iso(0,0);vCircle(g,x,y+4,true)}else at(1.5,.9,(x,y)=>drawObj(g,{kind:st,type:'station',shake:0},x,y,0));
+    at(2.7,1.7,(x,y)=>drawGruglin(g,x,y,1.05,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work:working,seed:0},working?.35:0))}
+  const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp))at(.9,2.3,(x,y)=>{ell(g,x,y,8,3,'rgba(0,0,0,.16)');spiritAura(g,x,y-24,24);g.save();g.globalAlpha=.85;drawGruglin(g,x,y-7,.75,{...GRUBS[sp].look,spirit:1,dir:1,moving:false,work:1,seed:1.3},.2);g.restore()});
+  L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());g.restore();
+  const txt=tk?'▶ Training: '+(NODES[tk]?NODES[tk].n:ITEMS[Object.keys(task.rec.out)[0]].n):'Not training this right now';g.font='800 11px system-ui';const tw=g.measureText(txt).width+18;g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='rgba(241,234,210,.5)';g.lineWidth=1;g.beginPath();g.roundRect(8,h-32,tw,24,9);g.fill();g.stroke();
+  g.fillStyle=tk?'#f1ead2':'#a9b79e';g.textBaseline='middle';g.fillText(txt,17,h-19.5);
+  return vigs[key]=c.toDataURL()}
+function spiritFor(sk){for(const[g,G]of Object.entries(GRUBS)){if(G.sk===sk||(G.sk==='refine'&&REFINE.has(sk)&&sk!=='summon'))return g}return null}
+const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l}</span>`;
+function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
+  return`<div class="lvc"><div class="top"><b>Level ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
+const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
+function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<img class="vig" src="${vignette(sk)}" alt="">`+levelCard(sk);
+  if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;
+      const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${pl==='hub'&&P_.spot[sk]?' · '+P_.spot[sk]:''}</div>`;
+      for(const k of kinds){const N_=NODES[k],lock=lv(sk)<N_.lvl,on=task&&task.type==='gather'&&task.obj.kind===k,gl=GOAL.node===k&&!on;
+        h+=`<div class="rw${on?' on':''}${lock?' lock':''}${gl?' goal':''}"><img src="${nodeThumb(k)}" alt=""><div class="bd"><b>${N_.n}${goalMark(gl)}</b><small>${lock?'Needs level '+N_.lvl:'Lv '+N_.lvl} · ${N_.t}s · ${N_.xp} XP · ${ITEMS[N_.item].i} ${ITEMS[N_.item].n}</small>${lock?'':`<small class="st3">${starStr(S.mastery[k]||0)} <span class="muted">mastery</span></small>`}</div>
+        ${lock?lockBtn(N_.lvl):`${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:`<button class="btn" data-act="trainN" data-a="${k}">Train</button>`}<button class="btn alt" data-act="focus" data-a="${k}">🎲 Focus</button>`}</div>`}}}
+  else{const st=STATION_OF[sk];const ST=STATIONS[st];
+    if(sk==='summon'){h+=`<div class="plh">🔮 ${ST.n}</div>`;let shown=false;
+      for(const g of GRUB_ORDER){const G=GRUBS[g];if(S.grubs.includes(g))continue;const lok=lv('summon')>=G.lvl;const can=lok&&Object.entries(G.cost).every(([k,n])=>has(k,n));shown=true;const gl=GOAL.spirit===g;
+        h+=`<div class="card${gl?' goal':''}"><div class="gcard"><img src="${lok?portrait(g):portraitSil()}" alt=""><div style="flex:1;min-width:0"><div class="t">${lok?G.n:'???'} <small>${lok?G.title:''}</small>${goalMark(gl)}</div>
+        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span><b>${G.act.n}</b>: ${G.act.d}</p><div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:`<p class="muted">Reach Summongineering ${G.lvl} to learn this summoning.</p>`}</div></div></div>`;break}
+      if(!shown)h+=`<p class="muted small">Every spirit that lingers in Hollowburrow has answered.</p>`;h+=`<div class="plh">🧿 Bind charms</div>`}
+    else h+=`<div class="plh">🏡 Hollowburrow · ${ST.n}</div>`;
+    for(const r of RECIPES[st]){if(recHidden(r))continue;const out=Object.keys(r.out)[0],lock=lv(sk)<r.lvl,ok=hasInputs(r),on=task&&task.type==='refine'&&task.rec===r,gl=GOAL.rec===r.id&&!on;
+      h+=`<div class="rw${on?' on':''}${lock?' lock':''}${gl?' goal':''}">${itemChip(out)}<div class="bd"><b>${ITEMS[out].n}${r.out[out]>1?' ×'+r.out[out]:''}${goalMark(gl)}</b><small>${lock?'Needs level '+r.lvl:'Lv '+r.lvl} · ${r.t}s · ${r.xp} XP${ITEMS[out].heal?` · heals ${ITEMS[out].heal}`:''}${ITEMS[out].gear?' · '+gearText(ITEMS[out].gear):''}</small>${lock?'':`<div class="req">${reqHTML(r.in)}</div>`}</div>
+      ${lock?lockBtn(r.lvl):`<div class="bcol">${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:`<button class="btn" data-act="trainR" data-a="${st}:${r.id}" ${ok?'':'disabled'}>Train</button>`}${st!=='circle'&&!ITEMS[out].gear?`<button class="btn alt" data-act="craftB" data-a="${st}:${r.id}">🎲 Focus</button>`:''}</div>`}</div>`}}
+  const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp)){const G=GRUBS[sp];h+=`<div class="spc"><img src="${portrait(sp)}" alt=""><div style="flex:1;min-width:0"><b>${G.n}</b> <small>${G.passive}</small>${bondBar(sp)}${inParty(sp)?'<small>In your party.</small>':`<small>🛠️ ${JOBS[sp].d} while not in your party.</small>`}</div></div>`}
+  return[`${S_.i} ${S_.n}`,h]}
+function stars3(k){return`<span class="st3">${starStr(S.foeStars[k]||0)}</span>`}
+function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatLvl()}</b> · Max hit <b>${maxHit()}</b> · Defense <b>${pDef()}</b> · Max HP <b>${maxHP()}</b> · Foes defeated <b>${S.kills}</b>
+    <div class="cbl">${['attack','strength','defense','vitality'].map(k=>`<span>${SKILLS[k].i} ${SKILLS[k].n} <b>${lv(k)}</b></span>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Fighting style (trains a skill on auto-hunts):</div><div class="seg sm" style="margin-top:4px">${Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${S.style===k?'● ':''}${v[0]} ${v[1]}</button>`).join('')}</div><div class="small muted" style="margin-top:3px">${(STYLES[S.style]||STYLES.stab)[3]}</div></div>`;
+  for(const pl of placeList()){const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${P_.foeSpot?' · '+P_.foeSpot:''}</div>`;
+    for(const k of P_.foes){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;
+      h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><img src="${foePortrait(k)}" alt=""><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?'<span class="tag boss">👑 BOSS</span>':''}${tough?'<span class="tag tough">⚠ TOUGH</span>':''}${goalMark(gl)}
+        <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div></div>
+        <div class="bcol"><button class="btn" data-act="battle" data-a="${k}">⚔️ Battle</button>${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:bt?`<button class="btn alt" data-act="hunt" data-a="${k}">🔁 Auto</button>`:`<span class="lk sm" aria-label="Win a battle to unlock auto-hunting">🔒 Auto</span>`}</div></div>`}}
+  h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock 🔁 Auto: your Summongineer then hunts it on their own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
+  return['⚔️ Hunt',h]}
+function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl);return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
+  let h=`<p class="small muted" style="margin:0 2px 8px">The places you know. Tap anything to open its page.</p>`;
+  h+=`<div class="card"><div class="mt">🏡 Hollowburrow <small>Home, such as it is.</small></div><div class="small muted">The old warren: the grove, the quarry, the pond, the meadow and Gloom Hollow, with the workshop huts and the Summoning Circle.</div>${chipsOf('hub')}</div>`;
+  h+=`<div class="card"><div class="mt">🌿 The Rootway <small>${S.rootway?'Open':'Sealed'}</small></div>`;
+  if(S.rootway)h+=`<div class="small">The roots have pulled back from the burned sigils. The path north is open.</div></div>`;
+  else{const lok=lv('woodcut')>=10,can=lok&&has('mosslog',10)&&has('thornsigil',2);h+=`<div class="small muted">A tangle of living roots seals the path north. The Gruglin scrolls say it leads to the Deepwood.</div>
+    <div class="req"><span class="${lok?'ok':'no'}">🪓 Woodcutting ${lv('woodcut')}/10</span>${reqHTML({mosslog:10,thornsigil:2})}</div><div style="margin-top:8px"><button class="btn" data-act="clearRoot" ${can?'':'disabled'}>Clear the roots</button></div></div>`}
+  if(deepFound())h+=`<div class="card"><div class="mt">🌲 The Deepwood <small>Old trees, older things.</small></div><div class="small muted">Past the Rootway. The creatures here hit hard, so bring food.</div>${chipsOf('deep')}<div style="margin-top:8px"><button class="btn alt" data-act="lore" data-a="waystation">🛖 Fernwhisk's waystation</button></div></div>`;
+  return['🗺️ Map',h]}
+const HUB_SHEETS={skill:a=>skillPageHTML(a),hunt:()=>huntPageHTML(),map:()=>mapPageHTML()};
+// One-time note for island saves (set by migrate v<3); waits behind the While-you-were-away box.
+function showHubNews(){showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>Welcome home</small>Hollowburrow has changed</h1>
+    <p>No more walking. The village is your home base now, and everything you had came with you.</p>
+    <p class="small">Pick a skill from the tray at the bottom to open its page: <b>Train</b> works on something idly, <b>🎲 Focus</b> plays a board. <b>⚔️ Hunt</b> lists foes and <b>🗺️ Map</b> lists places. Drag the village to look around and pinch to zoom.</p>
+    <button class="btn" data-act="hubNews">Let's go</button>`);}

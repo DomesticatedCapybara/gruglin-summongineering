@@ -284,6 +284,74 @@ async function run() {
     expect(shown === base, 'offline, the game page shows ' + shown);
   });
 
+  // --- the village hub (PLAN_hub.md H1) ---
+  const doc = () => W.document;
+  const click = sel => { const el = doc().querySelector(sel); expect(el, 'no ' + sel); el.click(); };
+  const sheetText = () => doc().getElementById('shBody').textContent;
+  await check('hub: the village is the main screen, with the skill tray and five-button bar', () => {
+    G.closeSheet(); G.hubRender();
+    expect(!doc().getElementById('tray').hidden && doc().querySelectorAll('#trayB .skc').length === 13, 'skill tray missing');
+    expect([...doc().querySelectorAll('#menu button')].map(b => b.textContent).join(',') === '🎒Bag,🧌Gruglins,⚔️Hunt,🗺️Map,🎲Play', 'bottom bar: ' + doc().getElementById('menu').textContent);
+    expect(G.HIT.some(h => h.act.sk === 'summon') && G.HIT.some(h => h.act.sk === 'smelt') && G.HIT.some(h => h.act.burrow), 'village has nothing to tap');
+    const h = G.HIT.find(h => h.act.sk === 'smelt'); G.hubTap(h.x, h.y);
+    expect(G.sheetMode === 'skill' && /Smelting/.test(doc().getElementById('shTitle').textContent), 'tapping the smelter hut did not open Smelting');
+    G.closeSheet();
+  });
+  await check('hub: nothing hidden is revealed on a new save', () => {
+    G.S.rootway = false; G.S.seen.deep = 0; if (G.REGION !== 'hub') G.setRegion('hub');
+    const pages = [];
+    for (const k of ['woodcut', 'mining', 'fishing', 'forage', 'smelt', 'carpentry', 'cooking', 'tinker', 'summon']) { G.openSkill(k); pages.push(sheetText()); }
+    for (const m of ['hunt', 'map', 'play', 'bag', 'gruglins']) { G.openSheet(m); pages.push(sheetText()); }
+    G.closeSheet(); pages.push(doc().getElementById('trayB').textContent, doc().getElementById('goalTxt').textContent);
+    const all = pages.join(' | ');
+    for (const w of ['Deepwood ·', 'Bramblewolf', 'Rotstump', 'Elderroot', 'Moonstone Boulder', 'Gloomtrout', 'Wispbloom Patch', 'delve', 'Delve'])
+      expect(!all.includes(w), 'shows "' + w + '" before it is found');
+  });
+  await check('hub: training from a skill page, with no walking', () => {
+    G.openSkill('woodcut'); click('[data-act=trainN][data-a=twigtree]');
+    expect(G.task && G.task.type === 'gather' && G.task.obj.kind === 'twigtree', 'not training the Twiggle Tree');
+    expect(!G.P.path.length, 'the player is walking');
+    const n = G.S.bag.twiglog || 0; for (let i = 0; i < 100; i++) G.update(0.1);
+    expect((G.S.bag.twiglog || 0) > n, 'no logs after 10 s');
+    expect(doc().querySelector('#shBody .rw.on [data-act=stopT]'), 'the row does not show Stop');
+    click('#shBody [data-act=stopT]'); expect(!G.task, 'Stop did not stop');
+    G.give('copper', 4); G.openSkill('smelt'); click('[data-act=trainR][data-a="smelter:copperbar"]');
+    expect(G.task && G.task.type === 'refine' && G.task.rec.id === 'copperbar', 'smelting did not start');
+    G.closeSheet();
+  });
+  await check('hub: Focus on a skill page opens its board', () => {
+    G.openSkill('woodcut'); click('[data-act=focus][data-a=twigtree]');
+    expect(G.B && G.B.mode === 'focus' && G.B.node === 'twigtree', 'no Focus board');
+    G.bClose(); G.openSkill('carpentry'); click('[data-act=craftB][data-a="sawbench:twigplank"]');
+    expect(G.B && G.B.node === 'r_twigplank', 'no workshop board'); G.bClose(); G.closeSheet();
+  });
+  await check('hub: a fight from Hunt (battle board, then auto-hunt once beaten)', () => {
+    G.openSheet('hunt'); click('[data-act=battle][data-a=mudslug]');
+    expect(G.B && G.B.mode === 'battle' && G.B.kind === 'mudslug', 'no battle board'); G.bClose();
+    G.S.beaten.mudslug = 1; G.openSheet('hunt'); click('[data-act=hunt][data-a=mudslug]');
+    expect(G.task && G.task.type === 'fight' && G.task.foe.kind === 'mudslug' && G.REGION === 'hub', 'auto-hunt did not start');
+    strong(); for (let i = 0; i < 300 && G.S.kills === 0; i++) G.update(0.1);
+    expect(G.S.kills > 0, 'the auto-hunt never won'); G.closeSheet();
+  });
+  await check('hub: the Rootway clears from the Map, and the Deepwood appears', () => {
+    G.S.xp.woodcut = Math.max(G.S.xp.woodcut, 5000); G.give('mosslog', 10); G.give('thornsigil', 2);
+    G.openSheet('map'); click('[data-act=clearRoot]');
+    expect(G.S.rootway, 'not cleared'); expect(/The Deepwood/.test(sheetText()), 'the Map does not show the Deepwood');
+    G.openSheet('hunt'); expect(/Bramblewolf/.test(sheetText()), 'Hunt does not list Deepwood foes');
+    G.S.xp.woodcut = 1e6; G.trainNode('elderroot');
+    expect(G.REGION === 'deep' && G.task && G.task.obj.kind === 'elderroot' && !G.P.path.length, 'cannot train in the Deepwood');
+    G.trainNode('twigtree'); expect(G.REGION === 'hub' && G.task.obj.kind === 'twigtree', 'cannot come home');
+    G.closeSheet();
+  });
+  await check('hub: no tip or goal says to walk or tap the tree', () => {
+    const tips = W.eval('JSON.stringify(TIPS)') + W.document.getElementById('mBox').innerHTML;
+    expect(!/walk|tap the (tree|ground)|tap a tree/i.test(tips), 'a tip still talks about walking');
+    const s0 = JSON.stringify(G.S); const texts = [];
+    for (const got of [{}, { twiglog: 10 }, { twiglog: 10, grubroot: 4 }, { twiglog: 10, grubroot: 4, goo: 2 }]) { G.S.got = got; G.S.grubs = []; texts.push(G.currentGoal().t); }
+    Object.assign(G.S, JSON.parse(s0));
+    expect(!texts.some(t => /walk|tap the (tree|ground)|tap one/i.test(t)), 'a goal talks about walking: ' + texts.join(' / '));
+  });
+
   // An old v1 save (shape from v1.0 to v1.3): no strength xp, no beaten map, missing settings, in the
   // Deepwood without the rootway. It must load with its progress kept.
   const OLD = { v: 1, xp: { woodcut: 900, mining: 400, attack: 350, defense: 120 }, bag: { shiny: 7 }, got: { goo: 3, thorn: 1, shiny: 7 },
@@ -308,6 +376,28 @@ async function run() {
     W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
     expect(G.S.v === G.SAVE_V && G.S.xp.woodcut === 900 && G.S.xp.strength === 350 && G.S.bag.shiny === 7, 'progress lost: ' + JSON.stringify(G.S.xp));
     expect(G.REGION === 'hub', 'region ' + G.REGION);
+    expect(/Hollowburrow has changed/.test(W.document.getElementById('mBox').textContent) && !W.document.getElementById('modal').hidden, 'no note about the new hub');
+    expect(!W.document.getElementById('tray').hidden && !G.P.path.length, 'not on the hub');
+  });
+
+  // A v1.5 island save: in the Deepwood with the Rootway cleared, chopping an Elderroot. It must load into
+  // the hub with its task and the Deepwood found.
+  await check('an island (v1.5) save loads into the hub with its task and progress', async () => {
+    G.setRegion('deep'); const el = G.OBJ.find(o => o.kind === 'elderroot').id; G.setRegion('hub');
+    frame.src = 'about:blank';
+    expect(await waitFor(() => !frame.contentWindow.__G), 'the game did not unload');
+    const ISL = { v: 2, xp: { woodcut: 1e5, summon: 3000, attack: 900 }, bag: { elderlog: 3, shiny: 40 }, got: { twiglog: 50, elderlog: 3 }, grubs: ['chopsy'], party: ['chopsy'], hp: 30,
+      pos: { x: 6.5, y: 7.5 }, task: { type: 'gather', id: el }, region: 'deep', rootway: true, seen: { deep: 1 }, restored: { mossfoot: 1 }, intro: true, tips: { move: 1 }, set: { sound: false }, t: Date.now() - 600000 };
+    localStorage.setItem(TEST_KEY, JSON.stringify(ISL));
+    frame.src = '../index.html?test';
+    expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot with the island save');
+    W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
+    expect(G.S.v === G.SAVE_V && G.S.xp.woodcut >= 1e5 && G.S.grubs[0] === 'chopsy' && G.S.restored.mossfoot && G.S.rootway, 'progress lost');
+    expect(G.REGION === 'deep' && G.task && G.task.type === 'gather' && G.task.obj.kind === 'elderroot', 'task lost: ' + (G.task && G.task.obj && G.task.obj.kind));
+    expect(!G.P.path.length && G.deepFound(), 'walking, or the Deepwood is not found');
+    expect(G.S.bag.elderlog > 3, 'no away gains');
+    W.eval("closeModal()");
+    G.hubRender(); expect(G.HIT.some(h => h.act.burrow === 'mossfoot'), 'the restored burrow is not in the village');
   });
 
   // --- delves (D1, notes/delves.md) ---
