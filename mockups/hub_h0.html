@@ -109,16 +109,25 @@ canvas.scene{position:absolute;left:0;top:0;width:390px}
 .notes{margin-top:22px;max-width:1300px;padding:12px 16px;font-size:13px}
 .notes h4{margin:0 0 6px;color:var(--gold);font-size:13px}
 .notes ul{margin:0;padding-left:18px}.notes li{margin:3px 0}
+.zb{position:absolute;right:10px;top:96px;display:flex;flex-direction:column;gap:6px}
+.zb button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(241,234,210,.25);background:rgba(20,32,26,.85);color:var(--ink);font-size:18px;font-weight:900}
+.pinch{position:absolute;left:0;right:0;top:470px;text-align:center;font-size:11px;font-weight:700;color:var(--ink);text-shadow:0 1px 3px #000;transition:opacity .4s;pointer-events:none}
+.tray{padding-top:16px}.tray .hdl{position:absolute;left:50%;top:-13px;transform:translateX(-50%);border:1px solid rgba(241,234,210,.3);background:#1f2d24;border-radius:10px;padding:3px 14px;color:var(--ink);font-size:11px;font-weight:800}
+.tray .hdl::before{content:'▾ '}.tray.shut .hdl::before{content:'▴ '}
+.tray .tshut{display:none}.tray.shut .tbody{display:none}.tray.shut .tshut{display:block}.tray.shut .tshut .nowtr{margin:0}
+.phone:has(.tray.shut) .pinch{top:690px}
 body.one .notes{display:none}
 </style>
 </head>
 <body>
 <header>
   <h1>Village hub (H0 mockups)</h1>
-  <p>Hollowburrow as a menu hub, beside today's island screen. Two styles of hub, each shown run down (early game, one spirit) and half rebuilt (mid game, four spirits). The skill page and Hunt page work with either style. Rubble lots all look the same, so they never hint at what gets built there.</p>
+  <p>Hollowburrow as a menu hub, beside today's island screen. Three styles of hub (C is the newest, after Andy asked for room, zoom and a more organic village), each shown run down (early game, one spirit) and half rebuilt (mid game, four spirits). The skill page and Hunt page work with either style. Rubble lots all look the same, so they never hint at what gets built there.</p>
 </header>
 <div class="row" id="row">
   <div class="col" data-k="I"><div class="phone"><iframe id="game" title="The current island screen" src="../index.html?test"></iframe></div><div class="cap"><b>Now: the island</b><span>live game, test save</span></div></div>
+  <div class="col" data-k="C"><div class="phone" id="pC1"></div><div class="cap"><b>C · Organic village you can zoom: run down</b><span>Zoomed out. Huts sit where the land lets them; worn paths, forest past every edge. Drag, pinch or scroll to zoom. Skill tray open.</span></div></div>
+  <div class="col" data-k="C"><div class="phone" id="pC2"></div><div class="cap"><b>C · Organic village you can zoom: half rebuilt</b><span>Zoomed in, names show on the buildings. Skill tray folded down to the now-training card; tap Skills to open it.</span></div></div>
   <div class="col" data-k="D"><div class="phone" id="pD1"></div><div class="cap"><b>A · Dense diorama: run down</b><span>The village fills the top half. Compact skill chips: icon, level, thin XP bar.</span></div></div>
   <div class="col" data-k="D"><div class="phone" id="pD2"></div><div class="cap"><b>A · Dense diorama: half rebuilt</b><span>Roofs mended, a rubble lot rebuilt, four spirits at work, the now-training chip over your Gruglin.</span></div></div>
   <div class="col" data-k="S"><div class="phone" id="pS1"></div><div class="cap"><b>B · Sparse scene: run down</b><span>A smaller window on the village; bigger named skill buttons.</span></div></div>
@@ -320,11 +329,96 @@ function huntPage(id,st){const p=document.getElementById(id);if(!p)return;
   p.querySelectorAll('canvas[data-foe]').forEach(c=>{const k=c.dataset.foe,deep=c.dataset.pl==='d';DRAW.push([c,g=>{g.setTransform(DPR,0,0,DPR,0,0);sky(g,112,78,deep);g.save();g.translate(56,24);g.scale(.62,.62);
     patch(g,3,2,deep?'deepmoss':'grass',deep?'deepforest':'dirt',1.5);const[bx,by]=iso(.6,.5);GW.drawObj(g,{kind:deep?'pine':'shrub',type:'node',shake:0},bx,by,t);
     const[x,y]=iso(1.9,1.4);const sc=k==='oldgnarl'?.9:1.45;g.translate(x,y+8);g.scale(sc,sc);GW.drawFoe(g,{kind:k,dir:-1,seed:k.length,bump:0,flash:0,eng:0,cnt:0},0,0,t);g.restore()},1])})}
+// ---------- C: an organic village you can pinch, zoom and drag ----------
+// Gruglins aren't a tidy folk: huts sit where the land lets them, at odd sizes and angles, and the
+// paths are worn ribbons, not a grid. The land carries on past every edge (forest), so no void.
+const CEN=14;// world centre tile
+const GP=(i,j)=>iso(CEN+i,CEN+j);// ground point relative to the circle
+const OV=[// organic village layout: [dx,dy,kind,extra]
+  ['hut',-4.6,-.8,{st:'smelter',s:1.0,r:-.05,sk:.05,ox:28,oy:10,lab:['🔥','Smelter']}],
+  ['hut',-.6,-4.9,{st:'sawbench',s:.88,r:.06,sk:-.06,ox:-24,oy:12,lab:['🪚','Sawbench']}],
+  ['hut',-3.4,3.5,{st:'cookpot',s:.82,r:.04,sk:-.04,ox:24,oy:10,lab:['🍲','Cookpot']}],
+  ['hut',4.2,-2.7,{st:'tinker',s:1.06,r:-.03,sk:.08,ox:-28,oy:12,lab:['🔧','Tinker Bench']}],
+  ['lot',-5.3,-5.1,{fix:'lotA',s:.95,r:.05,sk:-.05}],['lot',5.7,1.9,{}],['lot',1.5,6.3,{}],
+  ['well',3.7,4.0,{}],['garden',-.6,5.1,{}]];
+const OTREES=[[-6.4,2.1,'twigtree'],[-7.3,1.2,'mossoak'],[-2.7,-3.4,'twigtree'],[2.7,-3.8,'shrub'],[6.2,-1.0,'pine'],[-6.9,-2.5,'mossoak'],[-1.9,2.1,'shrub'],[6.0,5.3,'twigtree'],[-4.2,6.6,'pine'],[2.2,-6.1,'copperrock'],[3.3,-6.7,'shrub'],[-1.2,-7.2,'pine'],[7.1,3.6,'shrub'],[-7.6,4.6,'pine'],[4.4,7.6,'pine'],[-3.6,-7.4,'twigtree']];
+// worn paths branch from spot to spot the way feet wore them: [from, to, bend]
+const PATHS=[[[0,0],[-4.2,-.6],.9],[[-4.2,-.6],[-4.9,-4.6],-1.1],[[0,0],[-.4,-4.4],-.7],[[-.4,-4.4],[2.2,-5.6],.8],[[-.4,-4.4],[3.9,-2.5],-1.2],[[0,0],[-3.0,3.2],-.6],[[-3.0,3.2],[-5.9,2.5],.9],[[-3.0,3.2],[-.5,4.8],-.8],[[0,0],[3.4,3.7],.7],[[3.4,3.7],[5.3,1.8],-.9],[[-.5,4.8],[1.4,5.9],.6]];
+function cTrees(){if(cTrees.L)return cTrees.L;const L=[];const K=['twigtree','pine','mossoak','twigtree','shrub','pine'];
+  for(let j=-14;j<=14;j++)for(let i=-14;i<=14;i++){const r=Math.hypot(i,j)+(hash(i,j)-.5)*2.2;if(r<8.6)continue;const n=hash(i+40,j+9);if(n>.62)continue;
+    L.push([i+(hash(i,j+3)-.5)*.8,j+(hash(i+5,j)-.5)*.8,K[Math.floor(hash(j,i+2)*K.length)]])}
+  return cTrees.L=L}
+function groundC(g,st){const run=st.name==='run';// draw on the ground plane: tile units through the iso matrix
+  g.save();g.transform(TW/2,TH/2,-TW/2,TH/2,0,0);g.translate(CEN,CEN);
+  g.fillStyle=run?'#41693a':'#4f8a40';g.fillRect(-30,-30,60,60);
+  for(let k=0;k<160;k++){const a=hash(k,1)*60-30,b=hash(1,k)*60-30,r=.8+hash(k,k)*2.4;const d=Math.hypot(a,b);
+    g.fillStyle=d>9?`rgba(20,45,25,${.25+hash(k,3)*.3})`:hash(k,7)<.5?'rgba(110,168,74,.28)':'rgba(40,70,30,.25)';g.beginPath();g.ellipse(a,b,r,r*.7,hash(k,5)*3,0,7);g.fill()}
+  // forest floor beyond the village
+  const fr=g.createRadialGradient(0,0,7,0,0,13);fr.addColorStop(0,'rgba(18,40,24,0)');fr.addColorStop(1,'rgba(18,40,24,.7)');g.fillStyle=fr;g.fillRect(-30,-30,60,60);
+  // worn paths: ribbons from the circle to each spot, bent a little
+  g.lineCap='round';g.lineJoin='round';
+  for(const[w,c]of[[.95,run?'#7f6446':'#93714c'],[.55,run?'#8d7050':'#a98456']]){g.strokeStyle=c;g.lineWidth=w;for(const[[a,b],[x,y],bd]of PATHS){const dx=x-a,dy=y-b;const mx=(a+x)/2-dy*.3*bd,my=(b+y)/2+dx*.3*bd;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(mx,my,x,y);g.stroke()}}
+  // dirt where Gruglins stand and build
+  const pad=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,r*.8,hash(x,y)*3,0,7);g.fill()};
+  pad(0,0,2.5,run?'#866a4b':'#9c7a52');pad(0,0,1.8,run?'#8d7050':'#a98456');
+  for(const[k,x,y]of OV)pad(x+(hash(x,y)-.5)*.7,y+(hash(y,x)-.5)*.7,1.1+hash(x+1,y)*.8,run?'#7a5f43':'#8f6e4a');
+  for(let k=0;k<40;k++){const a=(hash(k,11)-.5)*16,b=(hash(11,k)-.5)*16;g.fillStyle='rgba(40,28,16,.25)';g.beginPath();g.ellipse(a,b,.12,.08,0,0,7);g.fill()}
+  g.restore()}
+function stones(g,cx,cy,lit){for(let k=0;k<9;k++){const a=k/9*Math.PI*2+(hash(k,2)-.5)*.55;const rr=62+hash(k,6)*16;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.5;if(!lit&&k%4===2){ell(g,x+6,y+4,6,3,'#77736a');continue}
+  g.save();g.translate(x,y);g.rotate((hash(k,4)-.5)*.55);g.fillStyle=lit?'#8d877a':'#77736a';g.strokeStyle=OUT;g.lineWidth=1.4;g.beginPath();g.roundRect(-4,-14-hash(k,9)*6,8,16+hash(k,9)*6,3);g.fill();g.stroke();
+  if(lit){g.fillStyle=`rgba(217,194,255,${.5+.3*Math.sin(t*2+k)})`;g.fillRect(-1.5,-10,3,4)}g.restore()}}
+function villageC(g,st,V,vw,vh){const F=st.fixed,lit=st.name!=='run';
+  g.fillStyle='#14241a';g.fillRect(0,0,vw,vh);
+  g.save();g.translate(vw/2-V.x*V.Z,V.cy-V.y*V.Z);g.scale(V.Z,V.Z);
+  groundC(g,st);
+  const[ccx,ccy]=GP(0,0);circle(g,ccx,ccy,lit);
+  const L=[];const at=(i,j,fn,lab)=>{const[x,y]=GP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
+  const vis=(x,y)=>{const sx=(x-V.x)*V.Z+vw/2,sy=(y-V.y)*V.Z+V.cy;return sx>-60&&sx<vw+60&&sy>-20&&sy<vh+120};
+  for(const[i,j,k]of cTrees()){const[x,y]=GP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>GW.drawObj(g,{kind:k,type:'node',shake:0},x,y,t)})}
+  const wob=(x,y,o,fn)=>{g.save();g.translate(x,y);g.rotate(o.r||0);g.transform(1,0,o.sk||0,1,0,0);g.scale(o.s||1,o.s||1);fn();g.restore()};
+  for(const[k,i,j,o]of OV){if(k==='hut')at(i,j,(x,y)=>{wob(x,y,o,()=>hut(g,0,-2,F[o.st],i*3));GW.drawObj(g,{kind:o.st,type:'station',shake:0},x+o.ox,y+o.oy,t)},o.lab);
+    else if(k==='lot')at(i,j,(x,y)=>o.fix&&F[o.fix]?wob(x,y,o,()=>hut(g,0,0,1,9)):rubble(g,x,y));
+    else if(k==='well')at(i,j,(x,y)=>well(g,x,y,F.well));else if(k==='garden')at(i,j,(x,y)=>garden(g,x,y,F.garden))}
+  const chop=st.spirits.includes('chopsy'),clonk=st.spirits.includes('clonk');
+  for(const[i,j,k]of OTREES){const sh=(k==='twigtree'&&i===-6.4&&chop&&(t*1.1%1)<.15)||(k==='copperrock'&&clonk&&(t*.9%1)<.15)?.2:0;at(i,j,(x,y)=>GW.drawObj(g,{kind:k,type:'node',shake:sh},x,y,t))}
+  if(!lit){at(-2.0,-5.9,(x,y)=>GW.drawObj(g,{kind:'junkpile',type:'node',shake:0},x,y,t));at(4.9,-4.7,(x,y)=>GW.drawObj(g,{kind:'deadtree',type:'node',shake:0},x,y,t))}
+  if(lit){at(2.1,1.7,(x,y)=>lamp(g,x,y));at(-2.3,-1.5,(x,y)=>lamp(g,x,y))}
+  at(-.1,-.1,(x,y)=>stones(g,ccx,ccy,lit));
+  if(chop)at(-5.8,2.7,(x,y)=>{spirit(g,'chopsy',x,y,1,-1);chips(g,x-20,y-6,'#c79a5a',0)});
+  if(clonk)at(2.8,-5.5,(x,y)=>{spirit(g,'clonk',x,y,1,-1);chips(g,x-4,y-4,'#e0823f',.3)});
+  if(st.spirits.includes('gloop'))at(4.4,4.7,(x,y)=>{spirit(g,'gloop',x,y,1,-1);const[wx,wy]=GP(3.7,4.0);g.strokeStyle='rgba(241,234,210,.7)';g.lineWidth=1;g.beginPath();g.moveTo(x-12,y-26);g.quadraticCurveTo(x-24,y-40,wx+2,wy-8+Math.sin(t*3)*1.5);g.stroke();ell(g,wx+2,wy-8+Math.sin(t*3)*1.5,2.2,2.2,'#f1ead2')});
+  if(st.spirits.includes('mendle'))at(.2,5.7,(x,y)=>spirit(g,'mendle',x,y,1,-1));
+  at(.45,.6,(x,y)=>{player(g,x,y,1.1,-1,!!st.train);if(st.train)nowChip(g,x,y-72,SK[st.train.sk].i,st.train.p)});
+  L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
+  // names when zoomed in, small icon pins when zoomed out
+  for(const e of L)if(e.lab){if(V.Z>=1.15)plaque(g,e.x,e.y+24,e.lab[0]+' '+e.lab[1]);else{g.save();g.translate(e.x,e.y-74);g.scale(1/V.Z,1/V.Z);g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='#f1ead2';g.lineWidth=1.5;g.beginPath();g.arc(0,0,11,0,7);g.fill();g.stroke();g.font='12px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(e.lab[0],0,1);g.restore()}}
+  if(V.Z>=1.15)plaque(g,ccx,ccy+44,'🔮 Summoning Circle');
+  g.restore();
+  // soft dark edge so the forest fades off rather than stopping
+  const vg=g.createRadialGradient(vw/2,V.cy,Math.min(vw,vh)*.35,vw/2,V.cy,Math.max(vw,vh)*.75);vg.addColorStop(0,'rgba(10,18,12,0)');vg.addColorStop(1,'rgba(10,18,12,.55)');g.fillStyle=vg;g.fillRect(0,0,vw,vh);
+  if(!lit){g.fillStyle='rgba(18,26,34,.2)';g.fillRect(0,0,vw,vh)}}
+function hubZoom(id,st,Z0,open){const p=document.getElementById(id);if(!p)return;const H=844;
+  const tr=st.train?`<div class="nowtr"><span class="rg" style="--p:${st.train.p*100}%"><span>${SK[st.train.sk].i}</span></span><span>Training: ${st.train.node}<small>Woodcutting ${st.lv.woodcut} · 3 s a log</small></span><button class="btn alt">■ Stop</button></div>`:'';
+  mk(p,topbar(st,hubPlace(st))+`<div class="zb"><button aria-label="Zoom in">＋</button><button aria-label="Zoom out">－</button></div><div class="pinch">🤏 Pinch to zoom · drag to look around</div>
+    <div class="skp glass tray"><button class="hdl"><span>Skills</span></button><div class="tbody">${chipsHTML(st)}</div><div class="tshut">${tr||'<div class="nowtr"><span class="rg" style="--p:0%"><span>💤</span></span><span>Resting<small>Open Skills to pick one</small></span></div>'}</div></div>`+menu());
+  const c=sceneCanvas(p,H);const tray=p.querySelector('.tray');const V={x:0,y:0,Z:Z0,cy:0};
+  const setOpen=o=>{tray.classList.toggle('shut',!o)};setOpen(open);p.querySelector('.hdl').onclick=()=>setOpen(tray.classList.contains('shut'));
+  const[bx,by]=GP(0,0);V.x=bx;V.y=by+(open?10:-10);
+  const clampV=()=>{V.Z=Math.max(.6,Math.min(1.8,V.Z));const[cx,cy]=GP(0,0);V.x=Math.max(cx-330,Math.min(cx+330,V.x));V.y=Math.max(cy-220,Math.min(cy+220,V.y))};
+  const P=new Map();let last=null;
+  c.style.touchAction='none';c.style.cursor='grab';
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);last=null;p.querySelector('.pinch').style.opacity=0});
+  c.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size===1){V.x-=(e.clientX-o[0])/V.Z;V.y-=(e.clientY-o[1])/V.Z}else{const[a,b]=[...P.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)V.Z*=d/last;last=d}clampV()});
+  const up=e=>{P.delete(e.pointerId);last=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{e.preventDefault();V.Z*=e.deltaY<0?1.1:1/1.1;clampV()},{passive:false});
+  const[zi,zo]=p.querySelectorAll('.zb button');zi.onclick=()=>{V.Z*=1.2;clampV()};zo.onclick=()=>{V.Z/=1.2;clampV()};
+  DRAW.push([c,g=>{V.cy=tray.classList.contains('shut')?400:270;villageC(g,st,V,W,H)}])}
 // ---------- boot: wait for the game frame, then borrow its drawing code ----------
 function start(){const fr=document.getElementById('game');GW=fr.contentWindow;
   try{GW.eval("S.set.tips=false;S.set.sound=false");const b=GW.document.querySelector('[data-act=begin]');if(b)b.click()}catch(e){}
   SK=GW.eval('SKILLS');TOP=GW.eval('TOP');FO=GW.eval('FOES');IT=GW.eval('ITEMS');NO=GW.eval('NODES');GR=GW.eval('GRUBS');
-  hubDense('pD1',ST.run);hubDense('pD2',ST.half);hubSparse('pS1',ST.run);hubSparse('pS2',ST.half);skillPage('pW',ST.half);huntPage('pH',ST.half);
+  hubDense('pD1',ST.run);hubDense('pD2',ST.half);hubSparse('pS1',ST.run);hubSparse('pS2',ST.half);skillPage('pW',ST.half);hubZoom('pC1',ST.run,.74,1);hubZoom('pC2',ST.half,1.3,0);huntPage('pH',ST.half);
   const draw=()=>{t+=1/15;for(const[c,fn,raw]of DRAW){const g=c.getContext('2d');if(!raw)g.setTransform(DPR,0,0,DPR,0,0);g.lineJoin='round';fn(g)}};draw();setInterval(draw,1000/15);document.body.dataset.ready=1}
 (function wait(){const fr=document.getElementById('game');const w=fr&&fr.contentWindow;let ok=false;try{ok=w&&typeof w.drawObj==='function'&&typeof w.portrait==='function'&&w.eval('typeof S')!=='undefined'&&w.document.readyState==='complete'}catch(e){}
   if(ok)setTimeout(start,300);else setTimeout(wait,100)})();

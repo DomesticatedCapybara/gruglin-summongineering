@@ -1,6 +1,6 @@
 # Plan: the village hub (from overworld to menus)
 
-**Status:** a draft for Andy (2026-12-14). Nothing is built. The mockups (phase H0) come first.
+**Status:** agreed in part (2026-12-14): the open questions are answered (see "Andy's answers"); the hub style is still being mocked up (H0). Nothing is built.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the
@@ -110,7 +110,21 @@ D3 places the delve door on the home island, so do H1 before D3 and put the door
 
 **Size:** about the same as the delves. H1 is the big switch; H2 and H3 are mostly art.
 
-## Open questions for Andy (suggested default first)
+## Andy's answers (2026-12-14, after the first H0 mockups)
+
+- **Rebuilding:** yes, the village starts in ruins and buildings come back as you play.
+- **Walking:** no free walking on the hub; tap the village to open things.
+- **Map page:** an illustrated map of the places you've found.
+- **Timing:** wait for the new player's island feedback before starting H1.
+- **Style:** neither A (dense diorama) nor B (sparse scene) yet. Both were too crowded. Andy wants
+  the village to be a **pinch-and-zoom area** with room between things, and it shouldn't look like
+  it floats **in a void**: the land carries on past the edges of the screen. Mockup C in
+  `mockups/hub_h0.html` tries this.
+- **Gruglins are not a refined, tidy folk.** The village should look organic: huts built where the
+  land lets them, at odd sizes and angles, worn paths that wind and branch, never a grid. Mockup C
+  follows this.
+
+## Open questions for Andy (suggested default first; answered above)
 
 1. **Rebuilding as progress:**
    - (default) Yes: the village starts in ruins and buildings come back as you play.
