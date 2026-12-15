@@ -1,7 +1,16 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** a draft for Andy to approve (2026-12-14). Nothing is built. The open questions at the
-end need answers before phase D1 starts; each one has a suggested default.
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). Nothing is built yet.
+
+**Decisions** (the defaults from the questions at the end):
+- **Fainting** keeps everything banked at the last staircase.
+- **Unlock:** a sealed burrow door opens after Thornback is beaten and two spirits are called
+  back.
+- **Fights:** skirmish boards for ordinary monsters; full boards for elites and the boss.
+- **The map's look** is chosen from the D0 mockups.
+- **Floors:** 3 floors plus the boss at first; 5 floors in later delves.
+- **Monsters:** existing foes plus 2–3 new delve-only monsters, kept as a surprise.
+- **Working name:** "the Deep Burrows" (the first suggestion), until Andy names it.
 
 **The idea, in Andy's words:** "Dungeons/delves. Several floors of monsters that the player must
 navigate, they move when the player moves."
