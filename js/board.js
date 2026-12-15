@@ -27,7 +27,7 @@ function bGearFire(sl,r,c){const id=B.gear[sl];if(!id)return;const rk=ITEMS[id].
     if(sl==='weapon'){const d=Math.round(maxHit()*(1+.5*rk));B.ehp-=d;B.shake=Math.max(B.shake,.2);B.stop=Math.max(B.stop||0,.05);fxLaunch([[r,c,'']],'foe','emoji:'+ic,d,'e',{label:`CRIT -${d}`,big:1,sz:1.5,col:'#ff9a5a'});bFloat('CRIT!',c,r,'#ff9a5a');if(id==='gnarlstaff'){B.until++;bFloat('Stunned!',3,.6,'#ffe08a')}}
     else if(sl==='shield'){const b=Math.round(6*rk*(rk>=2?1.5:1));B.block+=b;fxLaunch([[r,c,'']],'block','emoji:'+ic,b,'b',{label:`+${b} 🛡`,sz:1.4,col:'#bfe0ff'})}
     else if(sl==='body'){const h=Math.round(rk*6+B.pmax*.1),h0=B.php;B.php=Math.min(B.pmax,B.php+h);if(B.php>h0)fxLaunch([[r,c,'']],'hp','emoji:'+ic,B.php-h0,'p',{label:`+${B.php-h0} ❤`,sz:1.4,col:'#9fe06a'});if(id==='bramblecloak'){B.ehp-=10;B.flash=.1;bFloat('thorns 10',3,0,'#c9ff9a')}}
-    if(B.ehp<=0)B.won=true}
+    if(B.ehp<=0)bWon()}
   else{B.bonusItems=(B.bonusItems||0)+2*rk;B.score+=30*rk;fxLaunch([[r,c,'']],'score','emoji:'+ic,30*rk,'score',{label:`+${2*rk} haul`,sz:1.4});
     if(rk>=2){if(sl==='axe'){const t=rnd1();if(t){t.sp=Math.random()<.5?'h':'v';t.sc=1.6}}
       else if(sl==='pick'){const t=rnd1();if(t){t.sp='bomb';t.sc=1.6}}
@@ -112,7 +112,7 @@ function bHaul(pts,el,cas){if(!pts)return false;const cells=(B.clr||[]).filter(x
 /* --- player input --- */
 const ezIO=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,ezO=k=>1-(1-k)*(1-k),ezB=k=>1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2);
 // Swaps check their outcome first: a valid swap eases across (t.tw), an invalid one lunges 60% of the way and bounces home.
-function bTrySwap(a,b){if(B.phase!=='idle'||B.done)return false;if(bLocked(bAt(...a))||bLocked(bAt(...b))){const t=bAt(...a),u=bAt(...b);for(const x of[t,u])if(x&&x.ob)x.sc=1.25;bFloat(t&&t.ob==='rot'||u&&u.ob==='rot'?'Rotted!':'Rooted!',a[1],a[0],'#c9b07a');sfx('no');return false}if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return false;B.sel=null;B.drag=null;B.hintT=0;B.hint=null;
+function bTrySwap(a,b){if(B.phase!=='idle'||B.done||B.rushing)return false;if(bLocked(bAt(...a))||bLocked(bAt(...b))){const t=bAt(...a),u=bAt(...b);for(const x of[t,u])if(x&&x.ob)x.sc=1.25;bFloat(t&&t.ob==='rot'||u&&u.ob==='rot'?'Rotted!':'Rooted!',a[1],a[0],'#c9b07a');sfx('no');return false}if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return false;B.sel=null;B.drag=null;B.hintT=0;B.hint=null;
   const ta=bAt(...a),tb=bAt(...b);bSwapRaw(a,b);const ok=ta.sp==='orb'||tb.sp==='orb'||!!(ta.sp&&tb.sp)||bFind().length>0;
   if(ok){B.last=[a,b];for(const t of[ta,tb])t.tw={fx:t.x,fy:t.y,t:0,d:.12};B.phase='swap';sfx('swap')}
   else{bSwapRaw(a,b);const lunge=(t,p,q)=>t.tw={bonk:1,fx:t.x,fy:t.y,px:p[1]+(q[1]-p[1])*.6,py:p[0]+(q[0]-p[0])*.6,t:0,d:.26};lunge(ta,a,b);lunge(tb,b,a);B.phase='swapback';sfx('bonk')}
@@ -125,12 +125,17 @@ function bBestMove(){let best=null,bs=-1;for(const m of bAllMoves()){const[a,b]=
 function bLandFx(){if((B.landCd||0)>0)return;B.landCd=.05;sfx('land')}
 function bCellAt(px,py){const L=B.L;const c=Math.floor((px-L.ox)/L.cs),r=Math.floor((py-L.oy)/L.cs);return r>=0&&c>=0&&r<BN&&c<BN?[r,c]:null}
 /* --- clearing --- */
-function bStartClear(runs,extra=[]){const clear=new Set(),key=(r,c)=>r*BN+c,keep=new Set();const made=[];
+// o: {dl: Map cell key -> pop delay (s), boost: extra "fired" count for combos, fx: {sh,st,snd,word} combo feedback}.
+// Line blasts travel: each cell pops LINE_STEP after the one before it, behind a rocket (B.rk).
+const LINE_STEP=.025;
+function bStartClear(runs,extra=[],o={}){const clear=new Set(),key=(r,c)=>r*BN+c,keep=new Set();const made=[];const dl=new Map(o.dl||[]);
   const piv=run=>{if(B.last){for(const p of B.last)if(run.cells.some(q=>q[0]===p[0]&&q[1]===p[1]))return p}return run.cells[run.cells.length>>1]};
   // specials born from big matches
   const hc=new Map();for(const run of runs)for(const[r,c]of run.cells){const k=key(r,c);hc.set(k,(hc.get(k)||0)|(run.d==='h'?1:2))}
   for(const[k,m]of hc)if(m===3){const r=(k/BN)|0,c=k%BN;made.push([r,c,'bomb'])}
   for(const run of runs){if(run.cells.length>=5)made.push([...piv(run),'orb']);else if(run.cells.length===4)made.push([...piv(run),run.d==='h'?'h':'v'])}
+  // building a special: the other matched tiles pull into the pivot as they pop
+  for(const[pr,pc]of made)for(const run of runs)if(run.cells.some(q=>q[0]===pr&&q[1]===pc))for(const[r,c]of run.cells){const t=B.grid[r][c];if(t&&(r!==pr||c!==pc))t.pull=[pr,pc]}
   for(const run of runs)for(const[r,c]of run.cells)clear.add(key(r,c));
   const runCells=new Set(clear);
   for(const k of[...clear]){const r=(k/BN)|0,c=k%BN;for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const t=bAt(r+dr,c+dc);if(t&&t.ob==='rot')clear.add(key(r+dr,c+dc))}}
@@ -138,23 +143,58 @@ function bStartClear(runs,extra=[]){const clear=new Set(),key=(r,c)=>r*BN+c,keep
   const seen=new Set();for(const[r,c,sp]of made){const k=key(r,c);if(seen.has(k))continue;const t=B.grid[r][c];if(!t||t.sp)continue;seen.add(k);keep.add(k);clear.delete(k);t.newSp=sp}
   // chain existing specials
   const q=[...clear],fired=[];
-  while(q.length){const k=q.pop();const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];if(!t||!t.sp||t.fired)continue;t.fired=1;fired.push(t.sp);
-    const add=(rr,cc)=>{if(rr<0||cc<0||rr>=BN||cc>=BN)return;const kk=key(rr,cc);if(keep.has(kk)||clear.has(kk))return;clear.add(kk);q.push(kk)};
-    if(t.sp==='h')for(let x=0;x<BN;x++)add(r,x);else if(t.sp==='v')for(let y=0;y<BN;y++)add(y,c);
-    else if(t.sp==='bomb')for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)add(r+y,c+x);
-    else if(t.sp==='orb'){const ty=t.orbT??ri(0,5);for(let y=0;y<BN;y++)for(let x=0;x<BN;x++)if(B.grid[y][x].t===ty&&B.grid[y][x].sp!=='orb')add(y,x)}}
+  while(q.length){const k=q.pop();const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];if(!t||!t.sp||t.fired)continue;t.fired=1;fired.push(t.sp);const od=dl.get(k)||0;
+    const add=(rr,cc,d)=>{if(rr<0||cc<0||rr>=BN||cc>=BN)return;const kk=key(rr,cc);if(keep.has(kk)||clear.has(kk))return;clear.add(kk);dl.set(kk,d);q.push(kk)};
+    if(t.sp==='h'){for(let x=0;x<BN;x++)add(r,x,od+Math.abs(x-c)*LINE_STEP);bRocket(r,c,'h',od)}else if(t.sp==='v'){for(let y=0;y<BN;y++)add(y,c,od+Math.abs(y-r)*LINE_STEP);bRocket(r,c,'v',od)}
+    else if(t.sp==='bomb'){for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)add(r+y,c+x,od+.05);B.parts.push({x:c,y:r,vx:0,vy:0,g:0,t:-od,life:.35,sh:'ring',col:'#fff3c0',r:.9})}
+    else if(t.sp==='orb'){const ty=t.orbT??ri(0,5);for(let y=0;y<BN;y++)for(let x=0;x<BN;x++)if(B.grid[y][x].t===ty&&B.grid[y][x].sp!=='orb')add(y,x,od+.06+Math.hypot(y-r,x-c)*.02)}}
   for(const k of keep){const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];t.sp=t.newSp;delete t.newSp;t.sc=1.6;bBurst(r,c,'#fff',10)}
   if(made.length){tip('specials');sfx('special')}
   if(B.theme==='mining')for(const k of[...clear]){const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];if(t&&t.ob==='rich'){clear.delete(k);t.ob=null;t.sc=1.5;B.bonusItems=(B.bonusItems||0)+2;B.score+=25;bBurst(r,c,'#ffd84f',10);bFloat('Crack! +2',c,r,'#ffd84f')}}
-  const counts={},ens=[];let spikes=0;B.clr=[];for(const k of clear){const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];if(!t)continue;if(t.en)ens.push([t.en,r,c]);if(t.ob==='spike'&&runCells.has(k))spikes++;if(B.theme==='carpentry'&&r===B.saw&&EL[t.t]==='wood'){B.bonusItems=(B.bonusItems||0)+1;B.score+=20;bFloat('×3',c,r,'#ffe08a')}if(t.grow&&B.theme==='forage'&&EL[t.t]==='moss'){B.bonusItems=(B.bonusItems||0)+t.grow;B.score+=t.grow*12;bFloat('×'+(t.grow+1),c,r,'#ffd35a')}t.pop=.001;if(t.ob==='rot'){bBurst(r,c,'#6a5a35',8);continue}const e=t.sp==='orb'?'spark':EL[t.t];counts[e]=(counts[e]||0)+1;B.clr.push([r,c,e]);bPop(r,c,e)}
+  const counts={},ens=[];let spikes=0;B.clr=[];for(const k of clear){const r=(k/BN)|0,c=k%BN,t=B.grid[r][c];if(!t)continue;if(t.en)ens.push([t.en,r,c]);if(t.ob==='spike'&&runCells.has(k))spikes++;if(B.theme==='carpentry'&&r===B.saw&&EL[t.t]==='wood'){B.bonusItems=(B.bonusItems||0)+1;B.score+=20;bFloat('×3',c,r,'#ffe08a')}if(t.grow&&B.theme==='forage'&&EL[t.t]==='moss'){B.bonusItems=(B.bonusItems||0)+t.grow;B.score+=t.grow*12;bFloat('×'+(t.grow+1),c,r,'#ffd35a')}t.pop=.001;t.popD=dl.get(k)||0;if(t.ob==='rot'){bBurst(r,c,'#6a5a35',8);continue}const e=t.sp==='orb'?'spark':EL[t.t];counts[e]=(counts[e]||0)+1;B.clr.push([r,c,e]);if(t.popD>0)t.popE=e;else bPop(r,c,e)}
   if(B.phase==='idle'&&B.php<=0)bLose();
-  if(fired.length){B.shake=Math.min(.5,.18*fired.length);B.stop=Math.max(B.stop||0,Math.min(.09,.035+.02*fired.length));sfx(fired.includes('orb')?'rise':fired.includes('bomb')?'boom':'whoosh')}
+  if(fired.length&&!o.fx){B.shake=Math.min(.5,.18*fired.length);B.stop=Math.max(B.stop||0,Math.min(.09,.035+.02*fired.length));sfx(fired.includes('orb')?'rise':fired.includes('bomb')?'boom':'whoosh')}
+  if(o.fx){const f=o.fx;B.shake=Math.max(B.shake,f.sh);B.stop=Math.max(B.stop||0,f.st);B.glow=Math.max(B.glow||0,f.glow||0);if(f.snd)sfx(f.snd);if(f.word)bFloat(f.word,3,BN/2-1.6,'#fff3c0',1);B.stat.combos=(B.stat.combos||0)+1}
   B.cleared+=clear.size;sfx('match',B.cascade);{let dom=null;for(const x in counts)if(!dom||counts[x]>counts[dom])dom=x;if(dom)sfx('mat',dom)}
   if(B.cascade>=3){const w=['','','','AMAZING!','INCREDIBLE!','GRUGTASTIC!'][Math.min(5,B.cascade)];bFloat(w,3,BN/2-1.3,'#ff9ad5',1);B.slow=.45;B.stop=Math.max(B.stop||0,.08);B.glow=.6;sfx('combo')}
   if(B.cascade>=1)bFloat(`Combo ×${B.cascade+1}!`,3,BN/2-.5,'#ffe08a',1);
-  B.stat.fired+=fired.length;B.stat.maxCas=Math.max(B.stat.maxCas,B.cascade+1);for(const[e,n]of Object.entries(counts))B.stat.el[e]=(B.stat.el[e]||0)+n;
+  if(!B.rushing)B.stat.fired+=fired.length;B.stat.maxCas=Math.max(B.stat.maxCas,B.cascade+1);for(const[e,n]of Object.entries(counts))B.stat.el[e]=(B.stat.el[e]||0)+n;
   if(spikes&&B.mode==='battle'){let d=spikes*(2+Math.floor(B.F.lvl/4));const a=Math.min(B.block,d);B.block-=a;d-=a;B.php-=d;if(d>0){B.tookDmg=1;B.hurt=.3;bFloat(`spiked! -${d}`,1,BN-1.4,'#ff9a5a',1);sfx('hurt')}}
-  B.onClear(counts,B.cascade,fired.length);for(const[sl,r,c]of ens)bGearFire(sl,r,c);if(ens.length)bHUD();B.phase='clear'}
+  B.onClear(counts,B.cascade,Math.min(4,fired.length+(o.boost||0)));for(const[sl,r,c]of ens)bGearFire(sl,r,c);if(ens.length)bHUD();B.phase='clear'}
+function bRocket(r,c,d,delay=0,big=0){(B.rk||(B.rk=[])).push({r,c,d,t:-delay,big})}
+/* --- special + special combos (PLAN_match3_feel.md Phase 3). Blasts centre on b, where the dragged tile landed. --- */
+const bKind=t=>t.sp==='orb'?'orb':t.sp==='bomb'?'bomb':'line';
+// feedback grows with power: shake, hit-stop, glow, sound and a word (the word carries the meaning, not the colour)
+const COMBO_FX={cross:{sh:.35,st:.08,snd:'cross',word:'CROSS!'},bigcross:{sh:.45,st:.1,snd:'bigcross',word:'BIG CROSS!'},mega:{sh:.55,st:.12,snd:'mega',word:'MEGA BLAST!',glow:.4},
+  lstorm:{sh:.6,st:.13,snd:'storm',glow:.5},bstorm:{sh:.65,st:.14,snd:'storm',glow:.5},wipe:{sh:.75,st:.18,snd:'wipe',word:'BOARD WIPE!',glow:1}};
+const COMBO_BOOST={cross:2,bigcross:3,mega:3,wipe:4};
+function bCombo(a,b,ta,tb){B.cascade=0;const ka=bKind(ta),kb=bKind(tb),[r,c]=b,dl=new Map(),key=(y,x)=>y*BN+x;
+  if(ka==='orb'^kb==='orb'){const o=ka==='orb'?ta:tb;return bStorm(o===ta?a:b,o===ta?tb:ta)}
+  const put=(y,x,d)=>{if(y<0||x<0||y>=BN||x>=BN)return;const k=key(y,x);if(!dl.has(k)||dl.get(k)>d)dl.set(k,d)};
+  const row=y=>{if(y<0||y>=BN)return;for(let x=0;x<BN;x++)put(y,x,Math.abs(x-c)*LINE_STEP);bRocket(y,c,'h',0,1)};
+  const col=x=>{if(x<0||x>=BN)return;for(let y=0;y<BN;y++)put(y,x,Math.abs(y-r)*LINE_STEP);bRocket(r,x,'v',0,1)};
+  const ring=(n,col,gap)=>{for(let i=0;i<n;i++)B.parts.push({x:c,y:r,vx:0,vy:0,g:0,t:-i*gap,life:.55,sh:'ring',col,r:.6+i*.9})};
+  ta.fired=tb.fired=1;put(a[0],a[1],0);put(r,c,0);let name;
+  if(ka==='orb'){name='wipe';for(let y=0;y<BN;y++)for(let x=0;x<BN;x++)put(y,x,Math.hypot(y-r,x-c)*.035);ring(4,'#fff',.08);B.flash=.3}
+  else if(ka==='line'&&kb==='line'){name='cross';row(r);col(c)}
+  else if(ka==='bomb'&&kb==='bomb'){name='mega';for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)put(r+y,c+x,Math.max(Math.abs(y),Math.abs(x))*.05);ring(2,'#fff3c0',.1);
+    const sm=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(r+y>=0&&c+x>=0&&r+y<BN&&c+x<BN)sm.push([r+y,c+x]);B.after={cells:sm,o:{boost:1,fx:{sh:.4,st:.06,snd:'boom'}}}}
+  else{name='bigcross';for(let d=-1;d<=1;d++){row(r+d);col(c+d)}}
+  bStartClear([],[...dl.keys()].map(k=>[(k/BN)|0,k%BN]),{dl,boost:COMBO_BOOST[name],fx:COMBO_FX[name]});return name}
+// Prism + line / bomb: every tile of the other special's colour turns into that special (beams show it), then they all fire one after another.
+function bStorm(op,sp){const kind=bKind(sp),ty=sp.t,name=kind==='bomb'?'bstorm':'lstorm',list=[];sp.fired=0;B.grid[op[0]][op[1]].fired=1;
+  for(let y=0;y<BN;y++)for(let x=0;x<BN;x++){const t=B.grid[y][x];if(t===sp){list.push([y,x]);continue}if(!t||t.sp||t.pop||t.ob==='rot'||t.t!==ty)continue;t.sp=kind==='bomb'?'bomb':(Math.random()<.5?'h':'v');t.sc=1.7;list.push([y,x])}
+  list.sort((p,q)=>Math.hypot(p[0]-op[0],p[1]-op[1])-Math.hypot(q[0]-op[0],q[1]-op[1]));
+  B.beams=list.map(([y,x])=>({r0:op[0],c0:op[1],r:y,c:x}));B.prime={cells:[op,...list],name};B.primeT=.5;B.phase='prime';
+  bFloat(kind==='bomb'?'BOMB STORM!':'LINE STORM!',3,BN/2-1.6,'#fff3c0',1);sfx('prime');B.shake=.2;return name}
+// Knockout: the final blow's icons fly in slow motion, the foe topples, then the result box opens.
+function bWon(){if(B.won)return;B.won=true;B.koS=1.1;B.slow=Math.max(B.slow||0,.8);B.shake=Math.max(B.shake,.3)}
+function bKO(){B.phase='ko';B.koT=0;B.flash=.3;B.hitT=.3;bFloat('K.O.!',3,BN/2-1,'#fff3c0',1);sfx('ko');bHUD()}
+// Gruglin Rush: once a Focus or Workshop board reaches 3 stars, the moves left can be cashed in; each one fires a line blast on a random tile.
+function bRushOn(){return!!B&&B.mode==='focus'&&!B.done&&!B.rushing&&B.score>=FOCUS_STARS[2]&&B.max-B.moves>0}
+function bRush(){if(!bRushOn())return false;B.rushing=true;B.rush=-1;B.rushT=.45;B.sel=null;B.hint=null;B.drag=null;bFloat('GRUGLIN RUSH!',3,BN/2-1.2,'#ffe08a',1);sfx('rush');B.shake=.3;B.glow=.5;bHUD();return true}
+function bRushFire(){B.rush--;const t=bPick(1)[0];let pos=null;if(t)for(let r=0;r<BN&&!pos;r++)for(let c=0;c<BN;c++)if(B.grid[r][c]===t){pos=[r,c];break}
+  if(!pos){bEndTurn();return}t.sp=Math.random()<.5?'h':'v';t.sc=1.7;B.cascade=0;B.last=null;bStartClear([],[pos])}
 function bCollapse(){for(let c=0;c<BN;c++){let w=BN-1;for(let r=BN-1;r>=0;r--){const t=B.grid[r][c];if(t&&!t.pop){B.grid[r][c]=null;B.grid[w][c]=t;w--}else B.grid[r][c]=null}
   let k=0;for(let r=w;r>=0;r--){const t=bTile();t.x=c;t.y=-1-k*1.05;k++;B.grid[r][c]=t}
   // columns start falling a beat apart, left to right, so the board ripples
@@ -163,7 +203,7 @@ function bSwim(){const moved=new Set();for(let r=0;r<BN;r++)for(let c=0;c<BN;c++
     let d=t.dir||1;if(c+d<0||c+d>=BN)d=-d;const n=B.grid[r][c+d];if(!n||EL[n.t]==='water'||bLocked(n)||n.sp==='orb'){t.dir=-d;continue}t.dir=d;moved.add(t.id);moved.add(n.id);bSwapRaw([r,c],[r,c+d])}
   B.afterSwim=true;B.phase='swim'}
 function bEndTurn(){B.moves++;B.onTurn();if(!B.done&&!bHasMove())bShuffle()}
-function boardStep(dt){if(!B)return;B.time+=dt;fxStep(dt*(S.set.bspeed||1));if(B.stop>0){B.stop-=dt;return}if(B.slow>0){B.slow-=dt;dt*=.35}dt*=S.set.bspeed||1;const sp=dt*11;
+function boardStep(dt){if(!B)return;B.time+=dt;fxStep(dt*(S.set.bspeed||1)*(B.koS>0?.4:1));if(B.koS>0)B.koS-=dt;if(B.stop>0){B.stop-=dt;return}if(B.slow>0){B.slow-=dt;dt*=.35}dt*=(S.set.bspeed||1)*(B.rushing?1.5:1);const sp=dt*11;
   B.landCd=Math.max(0,(B.landCd||0)-dt);
   if(B.drag&&(B.drag.rel||B.phase!=='idle')){B.drag.off*=Math.exp(-dt*22);if(B.drag.off<.01||B.phase!=='idle')B.drag=null}
   for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;
@@ -176,23 +216,25 @@ function boardStep(dt){if(!B)return;B.time+=dt;fxStep(dt*(S.set.bspeed||1));if(B
       if(Math.abs(dy)>.001){t.vy=(t.vy||0)+dt*40;const m=Math.max(sp*.6,t.vy*dt);t.y+=Math.sign(dy)*Math.min(Math.abs(dy),m);
         if(dy>0&&Math.abs(r-t.y)<=.001){t.y=r;if(t.vy>2){t.land=1;t.landA=Math.min(1,.45+t.vy/14);bLandFx()}}}else t.vy=0}
     if(t.land>0)t.land=Math.max(0,t.land-dt/.24);
-    if(t.pop)t.pop+=dt*4.5;if(t.sc!==1)t.sc+=(1-t.sc)*Math.min(1,dt*10)}
+    if(t.pop){if(t.popD>0){t.popD-=dt;if(t.popD<=0&&t.popE){bPop(r,c,t.popE);t.popE=null}}else t.pop+=dt*4.5}if(t.sc!==1)t.sc+=(1-t.sc)*Math.min(1,dt*10)}
+  if(B.rk){for(const k of B.rk)k.t+=dt;B.rk=B.rk.filter(k=>k.t<BN*LINE_STEP+.25)}
   for(const p of B.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*(p.g??12);if(p.vr)p.rot+=p.vr*dt;if(p.sh==='moss')p.x+=Math.sin(p.t*10)*dt*.8}B.parts=B.parts.filter(p=>p.t<p.life);
   for(const x of B.texts)x.t+=dt;B.texts=B.texts.filter(x=>x.t<1.1);B.shake=Math.max(0,B.shake-dt);B.flash=Math.max(0,(B.flash||0)-dt);B.hurt=Math.max(0,(B.hurt||0)-dt);
-  if(B.phase==='idle'&&!B.done&&!B.drag){B.hintT+=dt;if(B.hintT>5&&!B.hint)B.hint=bBestMove()}
+  if(B.phase==='idle'&&!B.done&&!B.drag&&!B.rushing){B.hintT+=dt;if(B.hintT>5&&!B.hint)B.hint=bBestMove()}
   if(B.phase==='swap'&&bSettled()){const[a,b]=B.last,ta=bAt(...a),tb=bAt(...b);
-    if(ta.sp==='orb'||tb.sp==='orb'){const o=ta.sp==='orb'?ta:tb,other=o===ta?tb:ta;B.cascade=0;
-      if(other.sp==='orb'){const all=[];for(let r=0;r<BN;r++)for(let c=0;c<BN;c++)all.push([r,c]);bStartClear([],all)}
-      else{o.orbT=other.t;const op=o===ta?a:b;bStartClear([],[op])}}
-    else if(ta.sp&&tb.sp){B.cascade=0;bStartClear([],[a,b])}
+    if(ta.sp&&tb.sp)bCombo(a,b,ta,tb);
+    else if(ta.sp==='orb'||tb.sp==='orb'){const o=ta.sp==='orb'?ta:tb,other=o===ta?tb:ta;B.cascade=0;o.orbT=other.t;const op=o===ta?a:b;bStartClear([],[op])}
     else{const runs=bFind();if(runs.length){B.cascade=0;bStartClear(runs)}else{bSwapRaw(a,b);B.phase='swapback';sfx('no')}}}
   else if(B.phase==='swapback'&&bSettled())B.phase='idle';
   else if(B.phase==='clear'){let done=true;for(const row of B.grid)for(const t of row)if(t&&t.pop&&t.pop<1)done=false;if(done){bCollapse();B.phase='fall'}}
-  else if(B.phase==='fall'&&bSettled()){B.cascade++;B.last=null;const runs=bFind();if(runs.length)bStartClear(runs);
+  else if(B.phase==='fall'&&bSettled()){B.cascade++;B.last=null;const runs=bFind();if(B.after){const x=B.after;B.after=null;bStartClear([],x.cells,x.o)}else if(runs.length)bStartClear(runs);
     else if(B.pendingTimber>0){B.pendingTimber--;let best=0,bn=-1;for(let r=0;r<BN;r++){const n=B.grid[r].filter(t=>EL[t.t]==='wood').length;if(n>bn){bn=n;best=r}}
       B.bonusItems=(B.bonusItems||0)+3;B.score+=60;B.shake=.45;bFloat('TIMBER!',3,best,'#ffe08a',1);sfx('boom');bStartClear([],Array.from({length:BN},(_,c)=>[best,c]))}
     else{B.phase='idle';if(B.afterSwim)B.afterSwim=false;else bEndTurn()}}
+  else if(B.phase==='prime'){B.primeT-=dt;if(B.primeT<=0){const P=B.prime;B.prime=null;B.beams=null;bStartClear([],P.cells,{dl:P.cells.map(([y,x],i)=>[y*BN+x,i*.045]),boost:4,fx:COMBO_FX[P.name]})}}
+  else if(B.phase==='ko'&&!B.fl.length){B.koT=(B.koT||0)+dt;if(B.koT>=.9)bWin()}
   else if(B.phase==='swim'&&bSettled()){const runs=bFind();if(runs.length){B.cascade=0;B.last=null;bFloat('Splash!',3,3,'#bfe8ff');bStartClear(runs)}else{B.afterSwim=false;B.phase='idle'}}
+  if(B.rushing&&B.phase==='idle'&&!B.done){if(B.rush<0)B.rush=B.max-B.moves;B.rushT=(B.rushT||0)-dt;if(B.rush<=0)bFocusEnd();else if(B.rushT<=0){B.rushT=.08;bRushFire()}}
   if(B.mode==='battle'&&!B.done)for(const g of S.party)if((B.charge[g]||0)-(B.pend.ch[g]||0)>=.999&&!B.ready[g]){B.ready[g]=1;sfx('tip')}}
 /* --- drawing --- */
 const THEME={
@@ -275,8 +317,19 @@ function bDrawTile(g,t,x,y,cs,tm,fx){g.save();g.translate(x,y);
     if(t.ob==='spike'){g.fillStyle='#e8dcc4';g.strokeStyle='rgba(20,14,8,.9)';g.lineWidth=1.4;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.moveTo(Math.cos(a-.18)*17,Math.sin(a-.18)*17);g.lineTo(Math.cos(a)*25,Math.sin(a)*25);g.lineTo(Math.cos(a+.18)*17,Math.sin(a+.18)*17);g.closePath();g.fill();g.stroke()}}
     if(t.ob==='root'){g.strokeStyle='#5a3d22';g.lineWidth=4;g.beginPath();g.moveTo(-20,-12);g.bezierCurveTo(-6,-2,6,-20,20,-6);g.moveTo(-18,14);g.bezierCurveTo(-4,4,8,20,20,8);g.stroke();g.strokeStyle='#8ed65a';g.lineWidth=1.6;g.beginPath();g.moveTo(-20,-12);g.bezierCurveTo(-6,-2,6,-20,20,-6);g.stroke()}
     if(t.sp==='bomb'){const p=.5+.5*Math.sin(tm*8);g.strokeStyle=`rgba(255,245,200,${.6+.4*p})`;g.lineWidth=3;g.beginPath();g.arc(0,0,22,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(13,-15,2.5+p*1.5,0,7);g.fill()}}
-  if(t.pop&&t.pop<.3){g.fillStyle=`rgba(255,255,255,${.85*(1-t.pop/.3)})`;g.beginPath();g.arc(0,0,20,0,7);g.fill()}
+  if(t.pop&&t.pop<.3&&!(t.popD>0)){g.fillStyle=`rgba(255,255,255,${.85*(1-t.pop/.3)})`;g.beginPath();g.arc(0,0,20,0,7);g.fill()}
   g.restore()}
+// Rockets (an arrowhead at each end of a bright streak) and the Prism's beams. Shape and brightness carry them, not colour.
+function bFxDraw(g,cs){const P=(c,r)=>[4+(c+.5)*cs,4+(r+.5)*cs];
+  for(const k of B.rk||[]){if(k.t<0)continue;const run=BN*LINE_STEP,d=Math.min(BN,k.t/LINE_STEP),a=k.t>run?Math.max(0,1-(k.t-run)/.25):1,w=cs*(k.big?.3:.2);
+    for(const s of[-1,1]){const[x0,y0]=P(k.c,k.r),hx=k.d==='h'?s*d:0,hy=k.d==='v'?s*d:0,[x1,y1]=P(k.c+hx,k.r+hy);
+      const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,240,200,0)');gr.addColorStop(1,`rgba(255,250,230,${.9*a})`);g.strokeStyle=gr;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+      if(d<BN){g.save();g.translate(x1,y1);g.rotate(k.d==='h'?(s>0?0:Math.PI):(s>0?Math.PI/2:-Math.PI/2));g.globalAlpha=a;g.fillStyle='#fff';g.strokeStyle='rgba(20,14,8,.9)';g.lineWidth=2;const h=cs*(k.big?.42:.32);
+        g.beginPath();g.moveTo(h,0);g.lineTo(-h*.5,-h*.6);g.lineTo(-h*.2,0);g.lineTo(-h*.5,h*.6);g.closePath();g.fill();g.stroke();g.restore()}}}
+  g.globalAlpha=1;if(B.beams){const k=1-Math.max(0,B.primeT)/.5;g.lineCap='round';
+    for(const b of B.beams){const[x0,y0]=P(b.c0,b.r0),[x1,y1]=P(b.c,b.r),n=6,pts=[[x0,y0]];for(let i=1;i<n;i++){const u=i/n;pts.push([x0+(x1-x0)*u+rnd(-1,1)*cs*.12,y0+(y1-y0)*u+rnd(-1,1)*cs*.12])}pts.push([x1,y1]);
+      for(const[wd,st]of[[5,'rgba(20,14,8,.6)'],[2.4,'#fff']]){g.strokeStyle=st;g.lineWidth=wd;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+      g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.beginPath();g.arc(x1,y1,cs*(.3+.25*k),0,7);g.stroke()}}}
 function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;const w=wrap.clientWidth,h=wrap.clientHeight,dpr=Math.min(devicePixelRatio||1,2);const size=Math.max(120,Math.min(w,h));
   if(cv2.width!==Math.round(size*dpr)){cv2.width=Math.round(size*dpr);cv2.height=Math.round(size*dpr);cv2.style.width=size+'px';cv2.style.height=size+'px'}
   const g=cv2.getContext('2d');const cs=(size-8)/BN;B.L={ox:4,oy:4,cs,size};g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,size,size);
@@ -286,7 +339,7 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
   if(B.sel){g.strokeStyle='rgba(255,224,138,.7)';g.lineWidth=2;g.strokeRect(4+B.sel[1]*cs+3,4+B.sel[0]*cs+3,cs-6,cs-6)}
   g.save();g.beginPath();g.rect(4,4,cs*BN,cs*BN);g.clip();
   const dg=B.drag,late=[];
-  for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;let x=t.x,y=t.y,up=0;const fx={sx:1,sy:1,rot:0,lift:0};
+  for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){const t=B.grid[r][c];if(!t)continue;let x=t.x,y=t.y,up=0;const fx={sx:1,sy:1,rot:0,lift:0};if(t.pull&&t.pop){const e=ezIO(Math.min(1,t.pop*1.6))*.9;x+=(t.pull[1]-x)*e;y+=(t.pull[0]-y)*e}
     if(dg){if(r===dg.r&&c===dg.c){x+=dg.dc*dg.off;y+=dg.dr*dg.off;up=1}else if(r===dg.r+dg.dr&&c===dg.c+dg.dc){x-=dg.dc*dg.off;y-=dg.dr*dg.off}}
     if(B.sel&&B.sel[0]===r&&B.sel[1]===c&&B.phase==='idle'){up=1;fx.rot=Math.sin(B.time*7)*.07}
     if(B.hint){const i=B.hint.findIndex(p=>p[0]===r&&p[1]===c);if(i>=0){const o=B.hint[1-i],ph=B.time%1.6,n=ph<.6?Math.max(0,Math.sin(ph/.6*Math.PI*2))*.13:0;x+=(o[1]-c)*n;y+=(o[0]-r)*n}}
@@ -295,8 +348,9 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
     fx.sx*=1+.12*fx.lift;fx.sy*=1+.12*fx.lift;
     const args=[g,t,4+(x+.5)*cs,4+(y+.5)*cs,cs,B.time,fx];if(fx.lift>.01)late.push(args);else bDrawTile(...args)}
   for(const a of late)bDrawTile(...a);
+  bFxDraw(g,cs);
   g.restore();
-  for(const p of B.parts){const a=Math.max(0,1-p.t/p.life),px=4+(p.x+.5)*cs,py=4+(p.y+.5)*cs,s=p.r*cs;g.globalAlpha=a;g.fillStyle=p.col;
+  for(const p of B.parts){if(p.t<0)continue;const a=Math.max(0,1-p.t/p.life),px=4+(p.x+.5)*cs,py=4+(p.y+.5)*cs,s=p.r*cs;g.globalAlpha=a;g.fillStyle=p.col;
     if(!p.sh){g.fillRect(px-s/2,py-s/2,s,s);continue}
     if(p.sh==='ring'){g.strokeStyle=p.col;g.lineWidth=3*a;g.beginPath();g.arc(px,py,(p.r+p.t/p.life*.45)*cs,0,7);g.stroke();continue}
     g.save();g.translate(px,py);g.rotate(p.rot||0);g.beginPath();
@@ -310,7 +364,8 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
   if(B.glow>0){B.glow-=1/60;g.fillStyle=`rgba(255,220,140,${Math.max(0,B.glow)*.25})`;g.fillRect(0,0,size,size)}
   // header sprite
   const hc=$('#bsprite');if(hc){const hg=hc.getContext('2d'),hw=hc.width,hh=hc.height;hg.setTransform(1,0,0,1,0,0);hg.clearRect(0,0,hw,hh);
-    if(B.mode==='battle'){const f=B.fake;f.flash=B.flash;f.bump=B.bumpT=Math.max(0,(B.bumpT||0)-1/60);const fs=f.F.boss?1:f.kind==='rotstump'?1.7:2.2;hg.setTransform(hw/150*fs,0,0,hw/150*fs,0,0);if(B.hitT>0)hg.translate(rnd(-1,1)*B.hitT*40,rnd(-1,1)*B.hitT*12);drawFoe(hg,f,75/fs,(f.F.boss?140:112)/fs,B.time)}
+    if(B.mode==='battle'){const f=B.fake;f.flash=B.flash;f.bump=B.bumpT=Math.max(0,(B.bumpT||0)-1/60);const fs=f.F.boss?1:f.kind==='rotstump'?1.7:2.2;hg.setTransform(hw/150*fs,0,0,hw/150*fs,0,0);if(B.hitT>0)hg.translate(rnd(-1,1)*B.hitT*40,rnd(-1,1)*B.hitT*12);if(B.phase==='ko'||B.koS>0){const k=B.phase==='ko'?Math.min(1,(B.koT||0)/.55):0,z=1+.18*Math.min(1,(1.1-Math.max(0,B.koS||0))*3)*(1-k*.6),px=75/fs,py=(f.F.boss?140:112)/fs;hg.translate(px,py);hg.scale(z,z);hg.rotate(ezO(k)*1.35);hg.translate(-px,-py);hg.globalAlpha=1-Math.max(0,Math.min(1,((B.koT||0)-.6)/.3))}
+      drawFoe(hg,f,75/fs,(f.F.boss?140:112)/fs,B.time);hg.globalAlpha=1}
     else{hg.setTransform(hw/150,0,0,hw/150,0,0);const z=1.3;hg.translate(75,100);hg.scale(z,z);if(B.sprite){drawObj(hg,{kind:B.sprite,id:1,shake:B.flash>0?.2:0},0,0,B.time)}else if(B.N.skill==='fishing'){ell(hg,0,0,40,18,'#2f6f88');for(let r=0;r<3;r++){const p=(B.time*.6+r/3)%1;hg.strokeStyle=`rgba(230,250,255,${.6*(1-p)})`;hg.lineWidth=1.6;hg.beginPath();hg.ellipse(0,0,6+p*28,3+p*13,0,0,7);hg.stroke()}hg.fillStyle=B.node==='mudspot'?'#7b6a4f':'#3f6f6a';const j=Math.sin(B.time*3)*3;hg.beginPath();hg.ellipse(0,-6+j,10,5,0,0,7);hg.fill();hg.beginPath();hg.moveTo(9,-6+j);hg.lineTo(16,-11+j);hg.lineTo(16,-1+j);hg.fill()}else drawObj(hg,{kind:B.node,id:1,shake:B.flash>0?.2:0},0,0,B.time)}}}
 /* --- session wrappers --- */
 function bPointer(){const c=bcv();if(!c||c.dataset.bound)return;c.dataset.bound=1;let down=null;
@@ -346,8 +401,8 @@ function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,d
       if(dmg>0)B.ehp-=dmg;{const a=at(e=>e!=='moss');if(a.length)fxLaunch(a,'foe','sword',dmg,'e',{label:dmg>0?'-'+dmg:'🐚',big:cas>0||fired>0})}
       if(heal>0&&B.php<B.pmax){const h0=B.php;B.php=Math.min(B.pmax,B.php+heal);fxLaunch(at(e=>e==='moss'),'hp','heart',B.php-h0,'p',{label:`+${B.php-h0} ❤`,col:'#9fe06a'})}
       if(blk>0){const b0=B.block;B.block=Math.min(B.pmax,B.block+blk);if(B.block>b0)fxLaunch(at(e=>e==='stone'),'block','shield',B.block-b0,'b',{label:`+${B.block-b0} 🛡`,col:'#bfe0ff',delay:.05})}
-      bCharge(counts);if(B.ehp<=0)B.won=true;bHUD()},
-    onTurn(){if(B.won){bWin();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}if(B.php<=0)bLose();bHUD()}});
+      bCharge(counts);if(B.ehp<=0)bWon();bHUD()},
+    onTurn(){if(B.won){bKO();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}if(B.php<=0)bLose();bHUD()}});
   tip('battle')}
 function bCharge(counts){const cl=B.clr||[];for(const g of S.party){const e=GEL[g],old=B.charge[g]||0;B.charge[g]=Math.min(1,old+((counts[e]||0)*.11+(counts.spark||0)*.04)*pm(g));const d=B.charge[g]-old;
     if(d>0)fxLaunch(cl.filter(x=>x[2]===e||x[2]==='spark').map(x=>[x[0],x[1],'']),'sp:'+g,'mote',d,'ch',{g,col:ELC[e][0],max:4,delay:.06})}}
@@ -367,15 +422,15 @@ function bEnemyAttack(){const F=B.F;B.atkN++;B.bumpT=.25;let dmg;
   if(dmg>0&&B.block>0){const a=Math.min(B.block,dmg);B.block-=a;dmg-=a;bFloat('blocked '+a,5,BN-.6,'#bfe0ff')}
   B.php-=dmg;if(dmg>0){B.tookDmg=1;B.hurt=.35;sfx('hurt');bFloat('-'+dmg,1,BN-.6,'#ff6a4d',1)}else bFloat('miss',3,1,'#cfd');
   bTrick(F.boss&&B.atkN%4===0)}
-function bUseSpirit(g){if(!B||B.done||(B.charge[g]||0)<1||B.phase!=='idle')return;const e=emp(g);B.charge[g]=0;B.ready[g]=0;sfx('active');B.flashSp=g;
+function bUseSpirit(g){if(!B||B.done||B.rushing||(B.charge[g]||0)<1||B.phase!=='idle')return;const e=emp(g);B.charge[g]=0;B.ready[g]=0;sfx('active');B.flashSp=g;
   const rndCells=n=>{const a=[];for(let r=0;r<BN;r++)for(let c=0;c<BN;c++)a.push([r,c]);a.sort(()=>Math.random()-.5);return a.slice(0,n)};
   const battle=B.mode==='battle';
   if(g==='chopsy'){const cols=e?2:1,cells=[];const used=new Set();for(let k=0;k<cols;k++){let c;do{c=ri(0,BN-1)}while(used.has(c));used.add(c);for(let r=0;r<BN;r++)cells.push([r,c])}B.cascade=0;B.last=null;bStartClear([],cells)}
-  else if(g==='clonk'){if(battle){const d=Math.round((12+maxHit())*(e?4:2));B.ehp-=d;B.flash=.2;bFloat('-'+d,3,-.1,'#ffd27a',1);if(B.ehp<=0){B.won=true;B.cascade=0;bStartClear([],[])}}else{for(const[r,c]of rndCells(e?2:1))B.grid[r][c].sp='bomb'}}
+  else if(g==='clonk'){if(battle){const d=Math.round((12+maxHit())*(e?4:2));B.ehp-=d;B.flash=.2;bFloat('-'+d,3,-.1,'#ffd27a',1);if(B.ehp<=0){bWon();B.cascade=0;bStartClear([],[])}}else{for(const[r,c]of rndCells(e?2:1))B.grid[r][c].sp='bomb'}}
   else if(g==='gloop'){if(battle){B.block+=e?45:25;bFloat('Bubble Shield!',3,BN-1,'#7fd3ff',1)}else{B.max+=e?3:2;bFloat(`+${e?3:2} moves`,3,3,'#7fd3ff',1)}}
   else if(g==='mendle'){if(battle){const h=Math.round(B.pmax*(e?.75:.5));B.php=Math.min(B.pmax,B.php+h);bFloat('+'+h+' ❤',1,BN-.6,'#9fe06a',1)}else{B.max+=e?4:3;bFloat(`+${e?4:3} moves`,3,3,'#9fe06a',1)}}
   else if(g==='pip'){B.cascade=0;B.last=null;bStartClear([],rndCells(e?12:8))}
-  else if(g==='brakka'){if(battle){const d=maxHit()*(e?6:4);B.ehp-=d;B.flash=.25;B.shake=.5;bFloat('-'+d,3,-.1,'#ff9a5a',1);if(B.ehp<=0){B.won=true;B.cascade=0;bStartClear([],[])}}else{for(const[r,c]of rndCells(e?3:2))B.grid[r][c].sp='bomb'}}
+  else if(g==='brakka'){if(battle){const d=maxHit()*(e?6:4);B.ehp-=d;B.flash=.25;B.shake=.5;bFloat('-'+d,3,-.1,'#ff9a5a',1);if(B.ehp<=0){bWon();B.cascade=0;bStartClear([],[])}}else{for(const[r,c]of rndCells(e?3:2))B.grid[r][c].sp='bomb'}}
   else if(g==='sparkwick'){for(const[r,c]of rndCells(e?9:6)){B.grid[r][c].t=5;B.grid[r][c].en=null;B.grid[r][c].sc=1.5}const runs=bFind();if(runs.length){B.cascade=0;B.last=null;bStartClear(runs)}}
   else if(g==='fernwhisk'){for(const[r,c]of rndCells(e?3:2)){B.grid[r][c].sp=Math.random()<.5?'h':'v'}if(!battle){B.max+=2}}
   bHUD()}
@@ -438,7 +493,8 @@ function bMechText(){const sk=B.theme,tn=e=>tName(e,sk);
   if(sk==='carpentry')return` · Saw line on row ${B.saw+1}`;
   if(sk==='tinker'&&B.bp)return` · Blueprint: ${B.bp.seq.map((e,i)=>(i<B.bp.i?'✓':i===B.bp.i?'▶':'')+tn(e)).join(' → ')} (match 3+)`;
   return' · '+THEME[sk].mech}
-function bHUD(force){if(!B)return;const isB=B.mode==='battle',PD=B.pend||{e:0,p:0,b:0,score:0,ch:{}},EH=B.ehp+PD.e,PH=B.php-PD.p,BL=Math.max(0,B.block-PD.b),SC=B.score-PD.score;
+function bRushBtn(){const rb=$('#brush');if(!rb)return;const on=bRushOn();rb.hidden=!on;if(on){rb.textContent=`⚡ Gruglin Rush: ${B.max-B.moves} moves → blasts`;tip('rush')}}
+function bHUD(force){if(!B)return;bRushBtn();const isB=B.mode==='battle',PD=B.pend||{e:0,p:0,b:0,score:0,ch:{}},EH=B.ehp+PD.e,PH=B.php-PD.p,BL=Math.max(0,B.block-PD.b),SC=B.score-PD.score;
   $('#btitle').textContent=isB?`${B.F.n} · level ${B.F.lvl}`:`${B.sprite?'Workshop':'Focus'}: ${B.N.n}`;
   const bar=$('#bebar');if(isB){bar.style.width=clamp(EH/(Math.round(B.F.hp*(B.F.boss?2.2:3.5))),0,1)*100+'%';$('#betxt').textContent=`${Math.max(0,Math.ceil(EH))} HP`;$('#bsub').textContent=B.done?'':`Attacks in ${B.until} move${B.until>1?'s':''}${B.shell>0?` · 🐚 shell ${B.shell}`:''}${TRICKS[B.kind]?' · '+({thornback:'plants spikes',grubcrab:'shells up',bramblewolf:'steals charge',rotstump:'spreads rot',oldgnarl:'roots tiles'})[B.kind]:''}`}
   else{const st=FOCUS_STARS.filter(t=>SC>=t).length,nx=FOCUS_STARS[st];bar.style.width=clamp(SC/FOCUS_STARS[2],0,1)*100+'%';$('#betxt').textContent=`${SC} pts ${'★'.repeat(st)}`;$('#bsub').textContent=`${Math.max(0,B.max-B.moves)} moves left · match ${THEME[B.theme].tgt}${bMechText()}${nx?` · next ★ ${nx}`:''}`}

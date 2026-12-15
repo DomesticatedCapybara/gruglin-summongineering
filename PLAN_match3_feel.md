@@ -69,6 +69,12 @@ Gaps, roughly by impact:
 > - A key under the battle board shows which tiles give which icon, and which tiles your gear
 >   enchants.
 
+> **Phase 3 shipped in v1.4:** all six combos (each with its own word, sound, shake and hit-stop),
+> line blasts that travel as rockets, tiles that pull into a new special, a 3-star "Gruglin Rush"
+> button that turns moves left into line blasts, and a slow-motion knockout with a topple.
+> Focus boards never end with moves left on their own, so the Rush is opt-in once 3 stars are
+> reached; star thresholds needed no retune. Balance notes: notes/board.md "Specials and combos".
+
 ## Phase 2: Payoff (satisfying)
 
 - **Tiles fly to their target** (the biggest single win). On a battle board:

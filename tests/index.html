@@ -113,6 +113,71 @@ async function run() {
     });
   }
 
+  // --- Phase 3: special + special combos. Two specials are swapped at a=[3,2] -> b=[3,3]; blasts centre on b. ---
+  const K = (r, c) => r * 7 + c;
+  function prepBoard() { G.openFocus(focusNode()); settle(); for (const row of B().grid) for (const t of row) { t.sp = null; t.ob = null; t.en = null; t.grow = 0; } }
+  function popped() { const s = new Set(); B().grid.forEach((row, r) => row.forEach((t, c) => { if (t && t.pop) s.add(K(r, c)); })); return s; }
+  function stepUntil(ph, max = 400) { for (let i = 0; i < max && B() && B().phase !== ph; i++) step(); expect(B().phase === ph, 'never reached phase ' + ph + ' (phase ' + B().phase + ')'); }
+  function cellsWhere(f) { const s = new Set(); for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) if (f(r, c)) s.add(K(r, c)); return s; }
+  function sameSet(got, want, what) { const miss = [...want].filter(k => !got.has(k)), extra = [...got].filter(k => !want.has(k)); expect(!miss.length && !extra.length, what + ': missing ' + miss + ' extra ' + extra); }
+  function saidWord(w) { return B().texts.some(x => x.txt === w); }
+  function finish() { settle(); flush(); settle(); expect(pendEmpty(), 'B.pend not empty: ' + JSON.stringify(B().pend)); expect(B().moves === 1, 'combo counted ' + B().moves + ' moves'); }
+  const COMBOS = [
+    ['h', 'v', 'Line + Line makes a cross', 'CROSS!', (r, c) => r === 3 || c === 3],
+    ['h', 'bomb', 'Line + Bomb makes a 3-wide cross', 'BIG CROSS!', (r, c) => Math.abs(r - 3) <= 1 || Math.abs(c - 3) <= 1],
+    ['bomb', 'bomb', 'Bomb + Bomb makes a 5x5 blast, then a 3x3', 'MEGA BLAST!', (r, c) => Math.abs(r - 3) <= 2 && Math.abs(c - 3) <= 2],
+    ['orb', 'orb', 'Prism + Prism clears the board', 'BOARD WIPE!', () => true],
+  ];
+  for (const [sa, sb, name, word, want] of COMBOS) {
+    await check(name, () => {
+      prepBoard(); B().grid[3][2].sp = sa; B().grid[3][3].sp = sb;
+      expect(G.bTrySwap([3, 2], [3, 3]), 'swap refused'); stepUntil('clear');
+      sameSet(popped(), cellsWhere(want), 'cleared cells');
+      expect(saidWord(word), 'no "' + word + '" word');
+      if (sa === 'h' && sb === 'v') { // the line blast travels: far cells pop later, behind rockets
+        const g = B().grid; expect(B().rk && B().rk.length >= 2, 'no rockets'); expect(g[3][0].popD > g[3][2].popD + .03 && g[0][3].popD > g[2][3].popD + .03, 'cells pop all at once');
+      }
+      if (sa === 'bomb') { expect(B().after && B().after.cells.length === 9, 'no second 3x3 blast queued'); stepUntil('fall'); stepUntil('clear'); expect(!B().after && popped().size >= 9, 'second blast did not fire'); }
+      finish();
+    });
+  }
+  for (const [sp, word] of [['h', 'LINE STORM!'], ['bomb', 'BOMB STORM!']]) {
+    await check('Prism + ' + (sp === 'h' ? 'Line' : 'Bomb') + ' turns a colour into that special and fires them', () => {
+      prepBoard(); const g = B().grid, n = [0, 0, 0, 0, 0, 0]; g.forEach((row, r) => row.forEach((t, c) => { if (r !== 3 || (c !== 2 && c !== 3)) n[t.t]++; }));
+      const ty = n.indexOf(Math.max(...n)); g[3][3].t = ty; g[3][2].sp = 'orb'; g[3][3].sp = sp; // the most common colour, so the storm always has tiles to turn
+      const same = []; for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) if (g[r][c].t === ty && !g[r][c].sp) same.push(g[r][c]);
+      expect(same.length >= 3, 'too few tiles of the colour'); expect(G.bTrySwap([3, 2], [3, 3]), 'swap refused');
+      stepUntil('prime'); expect(saidWord(word), 'no "' + word + '" word');
+      expect(same.every(t => sp === 'bomb' ? t.sp === 'bomb' : (t.sp === 'h' || t.sp === 'v')), 'not every tile of the colour turned special');
+      expect(B().beams && B().beams.length === same.length + 1, 'beams ' + (B().beams && B().beams.length) + ' for ' + (same.length + 1) + ' specials');
+      stepUntil('clear'); expect(same.every(t => t.pop), 'a converted tile did not fire'); expect(popped().size > same.length + 2, 'specials did not blast around them');
+      finish();
+    });
+  }
+
+  await check('Gruglin Rush turns moves left into line blasts after 3 stars', () => {
+    G.openFocus(focusNode()); settle(); W.document.getElementById('brush').hidden = true;
+    expect(!G.bRushOn() && !G.bRush(), 'rush offered below 3 stars');
+    B().score = G.FOCUS_STARS[2]; G.bHUD(true);
+    expect(!W.document.getElementById('brush').hidden, 'Rush button hidden at 3 stars');
+    const s0 = B().score, left = B().max - B().moves, f0 = B().stat.fired;
+    expect(G.bRush(), 'rush refused'); const m = G.bFindMove(); expect(!G.bTrySwap(m[0], m[1]), 'a swap was accepted during the rush');
+    let blasts = 0, wasClear = false;
+    for (let i = 0; i < 60 * 120 && B() && !B().done; i++) { step(); const c = B().phase === 'clear'; if (c && !wasClear && B().rk && B().rk.length) blasts++; wasClear = c; }
+    expect(B().done, 'board not done after the rush (moves ' + B().moves + '/' + B().max + ')');
+    expect(B().moves === B().max, 'rush used ' + B().moves + ' of ' + B().max + ' moves');
+    expect(blasts >= left, 'only ' + blasts + ' line blasts for ' + left + ' moves');
+    expect(B().score > s0, 'rush added no haul'); expect(B().stat.fired === f0, 'rush blasts counted toward specials bounties');
+    flush(); expect(pendEmpty(), 'B.pend not empty after the rush');
+  });
+
+  await check('a battle knockout plays slow motion and a topple before the result', () => {
+    strong(); G.openBattle('mudslug'); settle(); B().ehp = 1; G.bHUD(true);
+    let slow = false, ko = false;
+    for (let i = 0; i < 60 * 60 && B() && !B().done; i++) { if (B().phase === 'idle') { B().ehp = Math.min(B().ehp, 1); const m = G.bBestMove(); G.bTrySwap(m[0], m[1]); } step();if (B().koS > 0) slow = true; if (B().phase === 'ko' && !B().done) { ko = true; expect(W.document.getElementById('bresult').hidden, 'result box open during the topple'); } }
+    expect(slow, 'no slow motion'); expect(ko, 'no knockout topple'); expect(B().done && G.S.beaten.mudslug, 'battle not won');
+  });
+
   await check("Settings -> What's new lists this version first", () => {
     G.openSheet('changelog');
     const d = W.document, ver = d.title.match(/v([\d.]+)/)[1];

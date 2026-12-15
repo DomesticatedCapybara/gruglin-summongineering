@@ -3,7 +3,7 @@
 // and the page never mixes new html with old scripts; with no signal they fall back to the cache.
 // Icons and the manifest are cache-first.
 // Change CACHE on every release, and add every new file to FILES.
-const CACHE = 'gruglin-v2';
+const CACHE = 'gruglin-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
   'css/style.css', 'js/core.js', 'js/data.js', 'js/world.js', 'js/render.js', 'js/ui.js', 'js/board.js', 'js/audio.js', 'js/save.js',
   'js/changelog.js', 'js/main.js'];

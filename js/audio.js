@@ -4,7 +4,7 @@
 /* =================== AUDIO =================== */
 let AC=null;function unlockAudio(){if(AC||!S.set.sound)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
 function tone(f,d,type='sine',v=.12,f2,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30};
+const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30};
 function buzz(k,a){if(OFF||!S.set.haptic||!navigator.vibrate)return;let v=HAP[k];if(!v)return;if(k==='match'&&a>=2)v=12+a*4;try{navigator.vibrate(v)}catch(e){}}
 function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'combo':[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.07,null,i*.05));break;
@@ -12,7 +12,15 @@ function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'mat':{const M={wood:()=>{tone(190,.07,'square',.03,120);tone(95,.09,'triangle',.05,70)},stone:()=>{tone(1100,.035,'square',.022,800);tone(1500,.03,'square',.016,1100,.025)},water:()=>tone(280,.12,'sine',.06,720),moss:()=>{tone(1200,.04,'triangle',.02,1700);tone(1000,.04,'triangle',.018,1500,.035)},junk:()=>{tone(430,.08,'square',.028,400);tone(650,.06,'square',.02,600,.03)},spark:()=>{tone(1568,.2,'sine',.032);tone(2349,.16,'sine',.022,null,.03)}};(M[a]||(()=>{}))();break}
   case'whoosh':tone(250,.22,'sawtooth',.03,1400);break;case'rise':tone(400,.35,'sine',.05,1700);tone(600,.35,'triangle',.03,2200,.05);break;
   case'fxhit':tone(160,.07,'square',.05,80);tone(90,.1,'sine',.06,50);break;case'heal':tone(880,.12,'sine',.04,1320);break;case'clang':tone(900,.06,'square',.03,700);tone(1350,.08,'triangle',.025,1200,.01);break;case'charge':tone(1200,.06,'sine',.022,1600);break;case'match':tone(392*Math.pow(1.122,Math.min(a||0,8)),.14,'triangle',.07,null);tone(784*Math.pow(1.122,Math.min(a||0,8)),.1,'sine',.03,null,.04);break;
-  case'special':tone(880,.3,'sine',.06,1760);break;case'boom':tone(110,.4,'sawtooth',.08,40);break;
+  case'special':tone(880,.3,'sine',.06,1760);break;
+  case'cross':tone(250,.2,'sawtooth',.035,1400);tone(1400,.2,'sawtooth',.03,250,.03);tone(1046,.12,'triangle',.05,null,.08);break;
+  case'bigcross':tone(200,.28,'sawtooth',.045,1600);tone(1600,.28,'sawtooth',.035,200,.04);tone(130,.3,'square',.04,60,.06);[784,1046].forEach((f,i)=>tone(f,.15,'triangle',.05,null,.1+i*.06));break;
+  case'mega':tone(90,.55,'sawtooth',.1,30);tone(160,.3,'square',.05,50,.05);tone(70,.6,'sine',.09,28,.18);break;
+  case'prime':for(let i=0;i<6;i++)tone(600+i*220,.09,'square',.022,900+i*260,i*.06);tone(300,.5,'sine',.05,1200);break;
+  case'storm':tone(110,.5,'sawtooth',.08,40);tone(500,.4,'sawtooth',.035,2000,.02);[1046,1318,1568].forEach((f,i)=>tone(f,.2,'triangle',.05,null,.08+i*.05));break;
+  case'wipe':tone(60,.9,'sawtooth',.11,25);tone(300,.8,'sine',.06,2400);[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,.3,'triangle',.06,null,.1+i*.06));break;
+  case'rush':[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,.16,'square',.035,null,i*.045));tone(200,.4,'sawtooth',.04,1200);break;
+  case'ko':tone(70,.6,'sine',.12,30);tone(140,.25,'square',.05,60);[659,523,392].forEach((f,i)=>tone(f,.25,'triangle',.05,null,.25+i*.12));break;case'boom':tone(110,.4,'sawtooth',.08,40);break;
   case'woodcut':tone(160,.12,'square',.06,90);break;case'mining':tone(900,.15,'triangle',.08,700);tone(1300,.08,'sine',.04);break;
   case'fishing':tone(300,.18,'sine',.08,650);break;case'forage':tone(500,.1,'sine',.06,750);break;
   case'smelt':case'carpentry':case'cooking':case'tinker':tone(420,.12,'triangle',.06,520);break;

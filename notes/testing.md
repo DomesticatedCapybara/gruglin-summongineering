@@ -28,6 +28,10 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - A battle against `mudslug` and against `thornback` can be won (best-move bot, strong stats).
 - A Focus board ends after 20 moves.
 - Nothing stays in `B.pend` after flights land.
+- Each special combo clears the right cells and says its word; line blasts pop cells in travel
+  order; Bomb+Bomb fires its aftershock; Prism storms turn the whole colour first.
+- Gruglin Rush appears only at 3 stars, locks input, spends every move left and adds haul.
+- A battle knockout plays slow motion and a topple before the result box opens.
 - The score shown in the board HUD matches `B.score`.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.

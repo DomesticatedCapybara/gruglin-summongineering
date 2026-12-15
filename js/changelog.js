@@ -3,6 +3,13 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.4',d:'2026-12-14',t:'Specials worth chasing',n:[
+    'Swap two specials together to combine them: two line blasts make a cross, a line and a bomb make a three-wide cross, and two bombs make a huge blast with an aftershock.',
+    'Swap a Prism with a line blast or a bomb to turn every tile of that colour into one, then watch them all go off. Two Prisms still clear the whole board, now with a bigger show.',
+    'Line blasts now fly across the board as rockets, popping tiles one after another.',
+    'Matched tiles pull together when they build a special.',
+    'Reach 3 stars on a gathering or workshop board and a Gruglin Rush button appears: tap it to turn every move you have left into a line blast for extra haul.',
+    'The final blow of a battle plays in slow motion, and the foe topples over before the results.']},
   {v:'1.3',d:'2026-12-14',t:'Boards that pay off',n:[
     'Matched tiles fly as icons to what they power: swords to the foe, shields to your block, hearts to your health, glowing motes to your spirits, and haul icons to your score.',
     'Bars change when the icons land, so you can see each match do its work.',

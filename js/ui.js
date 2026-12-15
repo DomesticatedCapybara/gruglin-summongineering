@@ -226,6 +226,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'gift':{if(!has('shiny',5))break;take('shiny',5);addBond(a,20);sfx('active');renderSheet();break}
   }});
 $('#shClose').addEventListener('click',closeSheet);
+$('#brush').addEventListener('click',()=>{unlockAudio();bRush()});
 $('#bquit').addEventListener('click',()=>{if(!B)return;if(B.done){bClose();return}if(B.mode==='focus')bFocusEnd();else bClose()});
 $('#bspirits').addEventListener('click',e=>{const b=e.target.closest('[data-bsp]');if(b)bUseSpirit(b.dataset.bsp)});
 $('#aFocus').addEventListener('click',e=>{e.stopPropagation();if(task&&task.type==='refine'&&task.obj.kind!=='circle'){openCraft(task.obj.kind,task.rec.id);return}if(task&&task.type==='gather')openFocus(task.obj.kind)});
@@ -283,7 +284,8 @@ const TIPS={
   deep:['The Deepwood','The creatures here hit hard, so bring food. The HOME signpost at the south edge takes you back. If you faint, you wake up at the Circle at home.'],
   boss:['Old Gnarl','Every 4th blow is a heavy Root Slam. Watch for its eyes glowing and the warning. Gloop\'s Bubble Shield and Mendle\'s Mossy Mend help a lot here.'],
   battle:['Match-3 battle','Swipe or tap two neighboring tiles to swap them and make lines of 3. Every match hits the foe. Moss heals you, Stone blocks, and Spark hits double. The foe strikes when its counter reaches zero.','#bspirits'],
-  specials:['Special tiles!','Match 4 for a line blast. Match in an L or T shape for a bomb. Match 5 in a row for a Prism: swap it with any tile to clear every tile of that color.'],
+  specials:['Special tiles!','Match 4 for a line blast. Match in an L or T shape for a bomb. Match 5 in a row for a Prism: swap it with any tile to clear every tile of that color. Swap two specials together to combine them into a bigger blast.'],
+  rush:['Gruglin Rush!','You reached 3 stars. Tap ⚡ Gruglin Rush to turn every move you have left into a line blast for extra haul.'],
   autohunt:['Auto-hunt unlocked','You beat this foe, so your Summongineer can now hunt it on their own, even while you\'re away. Better stars mean better auto-hunt drops.'],
   focus:['Focus boards','You have 20 moves. Match this spot\'s tiles for a big haul. Stars earn Mastery: idle gathering here gets 10% faster per star, for good. You\'ll also be Inspired: this skill runs 50% faster for 10 minutes.'],
   surge:['Spirit Surge is full','While you work, your spirits build up Surge, shown as the purple bar under your HP. Your next board starts with your spirits partly charged.','#playBtn'],
@@ -308,7 +310,7 @@ const TIPS={
 };
 let tipQ=[],curTip=null;
 function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
-const BOARD_TIPS=new Set(['fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
+const BOARD_TIPS=new Set(['rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
 function pumpTips(){if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
