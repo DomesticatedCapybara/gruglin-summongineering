@@ -1,0 +1,35 @@
+// Gruglin Summongineering: Saving, loading, export/import and offline catch-up.
+// Classic script; all js/ files share one top-level scope (notes/code.md).
+'use strict';
+/* =================== SAVE / OFFLINE =================== */
+let skipSave=false;
+function serialTask(){if(!task)return null;if(task.type==='gather')return{type:'gather',id:task.obj.id};if(task.type==='refine')return{type:'refine',id:task.obj.id,r:task.rec.id};if(task.type==='fight')return{type:'fight',id:task.foe.idx};if(task.type==='summon')return{type:'summon',g:task.g};if(task.type==='restore')return{type:'restore',id:task.obj.id};return null}
+function save(){if(skipSave)return;S.pos={x:P.x,y:P.y};S.task=serialTask();S.t=Date.now();store.set(SAVEKEY,JSON.stringify(S))}
+function exportSave(){S.pos={x:P.x,y:P.y};S.task=serialTask();S.t=Date.now();return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
+function restoreTask(st){if(!st)return;const o=OBJ[st.id];
+  if(st.type==='gather'&&o){task={type:'gather',obj:o,prog:0,arrived:false}}
+  else if(st.type==='refine'&&o){const r=(RECIPES[o.kind]||[]).find(r=>r.id===st.r);if(r)task={type:'refine',obj:o,rec:r,prog:0,arrived:false}}
+  else if(st.type==='restore'&&o&&o.rid){task={type:'restore',obj:o,prog:0,arrived:false}}
+  else if(st.type==='fight'&&foes[st.id]){task={type:'fight',foe:foes[st.id],prog:0,arrived:false}}
+  if(task){const t=task;if(t.type==='fight')goTo(nbrs(Math.floor(t.foe.x),Math.floor(t.foe.y)));else if(t.obj.kind==='circle')goTo([[14,14]]);else goTo(nbrs(t.obj.i,t.obj.j))}}
+function catchUp(sec,show){sec=Math.min(sec,((R_('neighbors')?12:8)+(S.up&&S.up.lantern?4:0))*3600);if(sec<20)return;
+  const hadTask=!!task;gainLog={items:{},xp:{},lv:{},ate:{},summons:[],taken:0,faints:0,bond:{}};OFF=true;
+  const step=.5;let n=Math.floor(sec/step);
+  // walk instantly to the work spot so the time counts
+  if(task&&P.path.length){const l=P.path[P.path.length-1];P.x=l[0];P.y=l[1];P.path=[]}
+  const awayLucky=hadTask?Math.min(3,Math.floor(sec/(S.luckyT>0?120:240))):0;
+  const jobs=S.grubs.some(g=>!inParty(g));for(let k=0;k<n;k++){update(step);if(!task&&k>4&&!jobs)break}
+  // remaining idle time still ticks passives cheaply
+  OFF=false;const L=gainLog;gainLog=null;P.trail=[];comps.forEach(c=>{c.x=P.x+.6;c.y=P.y+.6});
+  for(let k=0;k<awayLucky;k++)spawnLucky();if(awayLucky)for(const l of LUCK)l.t=120;
+  const items=Object.entries(L.items),xps=Object.entries(L.xp).filter(([,v])=>v>0);
+  if(!show||(!items.length&&!xps.length))return;
+  const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
+  tip('away');showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>While you were away</small>${fmt(sec)}</h1>
+    ${hadTask&&!task?'<p class="small muted">Your task stopped partway (out of materials or you fainted).</p>':''}${awayLucky?`<p class="small" style="color:var(--gold)">${awayLucky} Lucky Find${awayLucky>1?'s are':' is'} waiting near you. Tap ${awayLucky>1?'them':'it'} before ${awayLucky>1?'they fade':'it fades'}!</p>`:''}
+    <div class="gains">${items.map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}${xps.map(([k,v])=>`<div>${SKILLS[k].i} +${Math.round(v)} ${SKILLS[k].n} xp${L.lv[k]?` <b style="color:var(--gold)">→ ${L.lv[k]}</b>`:''}</div>`).join('')}</div>
+    ${Object.keys(L.bond).length?`<p class="small">${Object.entries(L.bond).map(([g,b])=>`${GRUBS[g].n} reached Bond ${b}`).join(', ')}.</p>`:''}${Object.keys(L.ate).length?`<p class="small muted">Ate ${Object.entries(L.ate).map(([k,v])=>`${v} ${ITEMS[k].n}`).join(', ')}.</p>`:''}${L.faints?`<p class="small muted">Fainted ${L.faints} time${L.faints>1?'s':''}.</p>`:''}
+    <button class="btn" data-act="closeModal">Collect</button>`)}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){const s=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();catchUp(s,true)}});
+addEventListener('pagehide',save);

@@ -5,7 +5,8 @@ refine and fight, then call back the spirits of the Gruglins who lived there as 
 
 **Play:** https://domesticatedcapybara.github.io/gruglin-summongineering/
 
-The whole game is one self-contained `index.html` (no build step). `sw.js` makes it work offline
+The game is plain HTML, CSS and JS with no build step: `index.html` loads `css/style.css` and the
+scripts in `js/`. `sw.js` makes it work offline
 once it has been opened, and `manifest.webmanifest` plus the icons let it install to a home screen:
 
 - **iPhone:** open the link in Safari, tap Share, then Add to Home Screen.
@@ -16,5 +17,5 @@ Saves live in the browser on each device. To move one, use Settings → "Move yo
 ## Updating
 
 Push to `main`; GitHub Pages republishes in a minute or two. Installed copies pick up the new
-`index.html` the next time they open with a connection. Bump `CACHE` in `sw.js` when files are
-added or renamed.
+files the next time they open with a connection. Change `CACHE` in `sw.js` on every release and
+add new files to its list.
