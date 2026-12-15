@@ -50,7 +50,16 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,
   the tests) never replaces the game in the offline cache.
-- An old (v1, pre-migrate) save object migrates, and loads in the game with its progress kept.
+- An old (v1, pre-migrate) save object migrates, and loads in the game with its progress kept, on the hub, with
+  the new-hub note.
+- A v1.5 island save (in the Deepwood, chopping an Elderroot, a restored burrow) loads into the hub with its task,
+  away gains and the Deepwood found; the restored burrow is in the village.
+- Hub: the village is the main screen (13 tray chips, the five-button bar, tappable huts; the smelter hut opens
+  Smelting); nothing hidden shows on a new save (no Deepwood nodes, foes or recipes, no delves) on any page;
+  Train on a skill page starts the task with no walking and gives logs, Stop stops it, Train on a recipe smelts;
+  🎲 Focus opens the Focus and workshop boards; Hunt's Battle opens a battle and Auto (once beaten) hunts and wins;
+  the Map clears the Rootway, then the Deepwood shows on the Map and in Hunt and its nodes train in the hidden
+  region; no tip or goal says to walk or tap the tree.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

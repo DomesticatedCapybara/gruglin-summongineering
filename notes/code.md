@@ -10,7 +10,8 @@
 | `js/data.js` | Content tables: `SKILLS`, `ITEMS`, `SLOTS`, `NODES`, `STATIONS`, `RECIPES`, `FOES`, `GRUBS`, `EMP`, `JOBS`, `RESTORE`, `REGIONS`, `STYLES`, the XP curve (`XPT`, `lvlOf`). |
 | `js/world.js` | State `S` (`fresh()`), the island (`buildWorld`, `buildHub`, `buildDeep`, `OBJ`, `foes`), pathfinding (`astar`), the player `P` and tasks, stats (`maxHP`, `maxHit`, `pDef`), items and XP (`give`, `take`, `addXP`), island combat, actives, `update(dt)`, restore, travel, summoning. |
 | `js/render.js` | Canvas `#cv`: `resize`, `buildGround`, sprites (`drawGruglin`, `drawFoe`, `drawObj`), particles and floaters, `render()`, `tickFX`. |
-| `js/ui.js` | Island input (`tap`, `interact`), toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, goals (`currentGoal`), tips, `updateHUD`. |
+| `js/ui.js` | `interact` (old island objects), toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, goals (`currentGoal`), tips, `updateHUD`. |
+| `js/hub.js` | The village hub (notes/ui.md "Village hub"): `PLACES`, `setRegion`, the train/hunt actions, the village drawing and input (`hubRender`, `hubTap`, `HIT`, `V`), the tray (`renderTray`), the pages (`HUB_SHEETS`: skill, Hunt, Map), `showHubNews`. |
 | `js/board.js` | Every match-3 board (notes/board.md). |
 | `js/delve.js` | Delves, the turn-based map (notes/delves.md): `D`, `delveGen`, `openDelve`, `delveAct`, `delveRender`, `delveAfterBoard`. Hidden from players until D3. |
 | `js/audio.js` | `unlockAudio`, `tone`, `sfx`, haptics (`buzz`). |

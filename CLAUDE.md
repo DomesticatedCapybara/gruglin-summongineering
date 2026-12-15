@@ -13,8 +13,8 @@ standard" below.
 
 ## Project
 
-"Gruglin Summongineering": a phone-friendly idle RPG with match-3 boards, on floating 2.5D
-isometric islands. You are the Summongineer, the last Gruglin in Hollowburrow: gather, refine and
+"Gruglin Summongineering": a phone-friendly idle RPG with match-3 boards, played from a run-down
+2.5D isometric village hub (PLAN_hub.md). You are the Summongineer, the last Gruglin in Hollowburrow: gather, refine and
 fight, then call back the spirits of the Gruglins who lived there as companions. Played in a phone
 browser or installed to the home screen (PWA, offline after the first visit).
 

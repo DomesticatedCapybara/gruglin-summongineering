@@ -1,6 +1,14 @@
 # Plan: the village hub (from overworld to menus)
 
-**Status:** agreed (2026-12-14). H0 is done: Andy picked mockup C (see "Andy's answers"). Nothing is built; H1 waits for the new player's island feedback.
+**Status:** agreed (2026-12-14). H0 is done: Andy picked mockup C (see "Andy's answers"). **H1 is built (v1.6, 2026-12-14):**
+the village hub, skill pages, Hunt and Map lists, the bottom bar and the save migrate (notes/ui.md "Village hub").
+Andy then chose not to wait for the island feedback and to take the hub live. Next: H2.
+
+**Left for H2 from H1:** the skill-page vignettes are still pictures (no animation, no per-node scenery beyond the
+main node); Hunt rows use foe portraits, not habitat vignettes; summoned spirits stand at fixed spots in a plain
+work pose (only Chopsy and Clonk throw chips, and their tree and rock shake), with no job props for Gloop, Mendle,
+Pip, Brakka, Sparkwick or Fernwhisk; the now-training chip is a small icon and ring over your Gruglin, and the
+folded tray shows only its handle (mockup C folds it to a now-training card).
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the

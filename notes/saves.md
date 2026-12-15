@@ -21,6 +21,11 @@ Today's steps are the v1 fix-ups that used to sit in `boot()`: `beaten` from old
 XP from `attack`, empty maps, no saved Deepwood without the rootway. Add a step by raising `SAVE_V`
 and adding `if(v<N){...}`.
 
+**v2 -> v3 (island saves, v1.5 and older, PLAN_hub.md H1):** `pos` is cleared (unused now), a save that had
+begun gets `hubNews` (a one-time "Hollowburrow has changed" note, shown after While you were away, cleared by
+Let's go), and a save sitting in the Deepwood with the Rootway open counts the Deepwood as found. The task and
+region load as they were; `goTo` puts the player straight at the work spot.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"
