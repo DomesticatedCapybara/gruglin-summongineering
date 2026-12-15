@@ -12,6 +12,7 @@
 | `js/render.js` | Canvas `#cv`: `resize`, `buildGround`, sprites (`drawGruglin`, `drawFoe`, `drawObj`), particles and floaters, `render()`, `tickFX`. |
 | `js/ui.js` | Island input (`tap`, `interact`), toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, goals (`currentGoal`), tips, `updateHUD`. |
 | `js/board.js` | Every match-3 board (notes/board.md). |
+| `js/delve.js` | Delves, the turn-based map (notes/delves.md): `D`, `delveGen`, `openDelve`, `delveAct`, `delveRender`, `delveAfterBoard`. Hidden from players until D3. |
 | `js/audio.js` | `unlockAudio`, `tone`, `sfx`, haptics (`buzz`). |
 | `js/save.js` | `save`, `exportSave`, `migrate`, `loadSave`, `restoreTask`, `catchUp` (notes/saves.md). |
 | `js/changelog.js` | `CHANGELOG`, the What's new list (notes/ui.md "Changelog"). |

@@ -101,6 +101,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="sec">Graphics</div>${seg('lite',[[false,'Full'],[true,'Lite (faster)']])}
       <div class="sec">Preview frame (for testing on a computer)</div>${seg('frame',[['off','Off'],['duo','iPhone Duo (open)'],['max','iPhone 13 Pro Max']])}
       <div class="sec">Camera</div><div class="seg"><button data-act="zoom" data-a="-1">Zoom out</button><button data-act="zoom" data-a="0">Reset</button><button data-act="zoom" data-a="1">Zoom in</button></div><p class="small muted">You can also pinch to zoom.</p>
+      ${TEST?`<div class="sec">Dev (test mode only)</div><div class="seg"><button data-act="devDelve">Open a delve</button></div>`:''}
       <div class="sec">What's new</div><div class="seg"><button data-sheet="changelog">What's new in v${VERSION}</button></div>
       <div class="sec">Move your save between devices</div><p class="small muted" style="margin:0 0 6px">Copy this code on one device and paste it on the other, then tap Load.</p><textarea id="saveCode">${esc(exportSave())}</textarea>
       <div class="seg" style="margin-top:6px"><button data-act="copySave">Copy code</button><button data-act="loadSave">Load pasted code</button></div>
@@ -215,6 +216,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'bAgainF':{const k=B.node;bClose();openFocus(k);break}
     case'bAuto':{const k=B.kind;bClose();const f=nearestFoe(k);if(f)startFight(f);else toast(`No ${FOES[k].n}s here. They live in ${['bramblewolf','rotstump','oldgnarl'].includes(k)?'the Deepwood':'Gloom Hollow'}.`);break}
     case'bDone':bClose();break;
+    case'devDelve':openDelve();break; // test mode only (D1); the real way in is D3
     case'buy':buyShop(a);renderSheet();break;
     case'wear':wear(a);renderSheet();break;
     case'openShop':openSheet('shop');break;

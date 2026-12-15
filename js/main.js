@@ -3,7 +3,7 @@
 'use strict';
 /* =================== LOOP =================== */
 function frame(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;time+=dt;
-  update(dt);tickFX(dt);if(B){boardStep(dt);boardRender();fxRender()}else render();
+  update(dt);tickFX(dt);if(D&&!B)delveTick(dt);if(B){boardStep(dt);boardRender();fxRender()}else if(D)delveRender();else render();
   hudT+=dt;if(hudT>.1){hudT=0;updateHUD();if(dirtyUI&&sheetMode&&sheetMode!=='settings'&&sheetT>.6){renderSheet();sheetT=0;dirtyUI=false}}
   sheetT+=dt;saveT+=dt;if(saveT>10){saveT=0;save()}
   requestAnimationFrame(frame)}
@@ -29,7 +29,7 @@ function boot(){
     x.save();x.translate(sz/2,sz*.78);x.scale(1,.42);x.strokeStyle='rgba(185,140,255,.85)';x.lineWidth=sz*.02;x.beginPath();x.arc(0,0,sz*.36,0,7);x.stroke();x.lineWidth=sz*.008;x.beginPath();for(let k=0;k<=5;k++){const a=k*Math.PI*4/5-Math.PI/2;x.lineTo(Math.cos(a)*sz*.3,Math.sin(a)*sz*.3)}x.stroke();x.restore();
     const s=sz/(mask?78:72);x.translate(sz/2,sz*(mask?.76:.82));drawGruglin(x,0,0,s,{skin:'#7fbf4d',body:'#5b3f8c',player:1,dir:1,seed:1},0.6);return c.toDataURL('image/png')},
     // test hooks (tests/index.html, notes/testing.md)
-    get B(){return B},/* Phase 4 */WEAK,bElMult,bEnemyAttack,bComboTip,defaultFx,fxLaunch,bRush,bRushOn,FOCUS_STARS,bCombo,/* test hooks (Phase 3) */bHUD,migrate,SAVE_V,bBestMove,FOCUS_MOVES,NODES,FOES,openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,get S(){return S},P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
+    get B(){return B},/* delves (D1) */get D(){return D},openDelve,closeDelve,delveGen,delveLoad,delveAct,delveTap,delveWalkTo,delveTick,delveRender,dBfs,DCOLS,DROWS,/* Phase 4 */WEAK,bElMult,bEnemyAttack,bComboTip,defaultFx,fxLaunch,bRush,bRushOn,FOCUS_STARS,bCombo,/* test hooks (Phase 3) */bHUD,migrate,SAVE_V,bBestMove,FOCUS_MOVES,NODES,FOES,openCraft,bAllMoves,openBattle,openFocus,boardStep,bTrySwap,bFindMove,bUseSpirit,bClose,LUCKf:()=>LUCK,spawnLucky,collectLucky,get S(){return S},P,get task(){return task},get foes(){return foes},get REGION(){return REGION},travel,startRestore,clearRootway,addBond,bondLv,maxHit,pDef,combatLvl,OBJ,update,useActive,startNode,startRecipe,startFight,startSummon,catchUp,give,addXP,RECIPES,openSheet,lv,save,interact};
 }
 boot();
 // offline play when hosted (GitHub Pages); the claude.ai preview blocks service workers, so this quietly does nothing there

@@ -41,6 +41,11 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   `body.calm`; the default follows `prefers-reduced-motion`.
 - A full spirit shows TAP and a shape badge; its ability flies with a hit-stop.
 - Two adjacent specials give the one-time combo tip.
+- Delves: 1,000 seeds connect the start to the stairs; no monster starts next to you and every
+  kind turns up; the same seed and moves give the same turns; each kind moves by its rule; walking
+  stops when a monster comes into view; a bump (yours or theirs) opens the battle board and a win
+  clears the monster; a far monster's card shows; the stairs build the next floor; the delve
+  screen is hidden and its Settings button shows only in test mode.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,

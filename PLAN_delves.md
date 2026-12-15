@@ -1,6 +1,7 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). Nothing is built yet.
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 and D1 are built (D1 on
+2026-12-14, hidden behind a test-mode button; notes/delves.md).
 
 **Decisions** (the defaults from the questions at the end):
 - **Fainting** keeps everything banked at the last staircase.

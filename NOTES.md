@@ -5,6 +5,7 @@ One line per area file in `notes/`. Read only the file and section your task tou
 | File | Sections |
 | --- | --- |
 | [notes/code.md](notes/code.md) | Files and load order, Shared scope, Adding a file |
+| [notes/delves.md](notes/delves.md) | Status, State `D`, Floor generation, Turns, Monster kinds, Moving and input, Fights, Drawing, Known gaps |
 | [notes/board.md](notes/board.md) | Where it lives, Board object `B`, Turn flow, Flights, Modes, Feel plan status |
 | [notes/saves.md](notes/saves.md) | Save key, Shape and version, Load and migrate, Export and import, Offline catch-up |
 | [notes/testing.md](notes/testing.md) | Test page, Test mode, Hidden pane, Checks, Adding a check |

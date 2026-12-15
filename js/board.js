@@ -393,7 +393,7 @@ function bOpen(sess){closeSheet();sess.stat={fired:0,maxCas:0,el:{}};const gear=
   if(B.mode==='focus'&&S.boost.tonic>0){S.boost.tonic--;B.max+=5;bFloat('Focus Tonic: +5 moves',3,2.5,'#9fe06a',1)}
   bFill();bLegend();if(Object.keys(gear).length)tip('gearboard');wake(true);$('#bwrap').hidden=false;$('#bresult').hidden=true;bPointer();bHUD(true);sfx('summon')}
 let wakeL=null;function wake(on){try{if(on&&navigator.wakeLock&&!wakeL)navigator.wakeLock.request('screen').then(l=>wakeL=l).catch(()=>{});else if(!on&&wakeL){wakeL.release().catch(()=>{});wakeL=null}}catch(e){}}
-function bClose(){wake(false);B=null;$('#bwrap').hidden=true;dirtyUI=true;save()}
+function bClose(){const was=B;wake(false);B=null;$('#bwrap').hidden=true;dirtyUI=true;if(was&&was.delve)delveAfterBoard(was);save()}
 const bDmgT=()=>1+maxHit()*.32;
 function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,dir:-1,seed:1,eng:true,cnt:0};const every=2;
   const mh=maxHP();bOpen({mode:'battle',kind,F,fake,ehp:Math.round(F.hp*(F.boss?2.2:3.5)),every,until:every,php:mh,pmax:mh,block:0,atkN:0,
@@ -518,7 +518,7 @@ function bResult(won,stars,loot,line,first,extra=''){const el=$('#bresult');cons
     ${Object.keys(loot).length?`<div class="gains">${Object.entries(loot).map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}</div>`:''}
     ${line?`<p class="small">${line}</p>`:''}${extra?`<p class="small" style="color:var(--gold)">${extra}</p>`:''}
     ${first?`<p class="small" style="color:var(--gold)">Auto-hunt unlocked for ${esc(B.F.n)}s! Your Summongineer can now hunt them on their own.</p>`:''}
-    <div class="row">${isB?`<button class="btn alt" data-act="bAgain">${won?'Battle again':'Try again'}</button>${S.beaten[B.kind]?`<button class="btn alt" data-act="bAuto">Auto-hunt</button>`:''}`:`<button class="btn alt" data-act="bAgainF">Play again</button>`}<button class="btn" data-act="bDone">Done</button></div></div>`;
+    <div class="row">${isB&&B.delve?'':isB?`<button class="btn alt" data-act="bAgain">${won?'Battle again':'Try again'}</button>${S.beaten[B.kind]?`<button class="btn alt" data-act="bAuto">Auto-hunt</button>`:''}`:`<button class="btn alt" data-act="bAgainF">Play again</button>`}<button class="btn" data-act="bDone">Done</button></div></div>`;
   if(B.fl&&B.fl.length)B.resWait=1;else el.hidden=false;dirtyUI=true}
 function bMechText(){const sk=B.theme,tn=e=>tName(e,sk);
   if(sk==='woodcut')return` · Timber ${B.meter||0}/12`;

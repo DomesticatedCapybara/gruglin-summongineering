@@ -310,6 +310,116 @@ async function run() {
     expect(G.REGION === 'hub', 'region ' + G.REGION);
   });
 
+  // --- delves (D1, notes/delves.md) ---
+  const dKey = () => JSON.stringify([G.D.floor, G.D.turn, G.D.px, G.D.py, G.D.mons.map(m => [m.id, m.x, m.y, !!m.awake])]);
+  const ROOM = ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#........>#', '###########'];
+  const at = (rows, x, y, c) => rows.map((r, j) => j === y ? r.slice(0, x) + c + r.slice(x + 1) : r);
+  await check('delves: 1,000 seeds all connect the start to the stairs', () => {
+    let bad = [];
+    for (let s = 1; s <= 1000; s++) for (const fl of [1, 3]) {
+      const f = G.delveGen(s * 7 + 3, fl), d = G.dBfs(f.g, f.start.x, f.start.y, (x, y) => f.mons.some(m => m.type === 'guard' && m.x === x && m.y === y));
+      if (d[f.stairs.x + f.stairs.y * G.DCOLS] < 1) bad.push(s + '/' + fl);
+    }
+    expect(!bad.length, 'no path on seeds ' + bad.slice(0, 8).join(', '));
+  });
+  await check('delves: no monster starts next to you, and every kind turns up', () => {
+    const seen = new Set();
+    for (let s = 1; s <= 1000; s++) {
+      const f = G.delveGen(s, 2);
+      for (const m of f.mons) { seen.add(m.type); expect(Math.max(Math.abs(m.x - f.start.x), Math.abs(m.y - f.start.y)) >= 2, 'seed ' + s + ': a ' + m.type + ' starts next to you'); expect(!f.g[m.y][m.x], 'seed ' + s + ': a monster in a wall'); }
+      expect(f.mons.length >= 4, 'seed ' + s + ': only ' + f.mons.length + ' monsters');
+    }
+    expect(['wanderer', 'chaser', 'sleeper', 'guard', 'slowpoke'].every(k => seen.has(k)), 'kinds: ' + [...seen]);
+  });
+  await check('delves: the same seed and moves give the same turns', () => {
+    const moves = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [0, 0], [0, 0], [1, 0], [1, 0], [0, 1], [0, 1], [0, 0]];
+    const runOnce = () => { G.openDelve(4242); const keys = []; for (const [dx, dy] of moves) { G.delveAct(dx, dy); keys.push(dKey()); if (G.D.pend) break; } G.closeDelve(); return keys.join('|'); };
+    const a = runOnce(), b = runOnce();
+    expect(a === b, 'two runs differ');
+    G.openDelve(4243); const c = dKey(); G.closeDelve(); G.openDelve(4242); expect(dKey() !== c, 'two seeds gave the same floor'); G.closeDelve();
+  });
+  await check('delves: each monster kind moves by its rule', () => {
+    G.openDelve(1);
+    // wanderer: one step in a straight line, or stays
+    G.delveLoad(at(ROOM, 1, 1, '@'), [{ type: 'wanderer', x: 6, y: 5 }]);
+    let moved = 0;
+    for (let i = 0; i < 30; i++) { const m = G.D.mons[0], x = m.x, y = m.y; G.delveAct(0, 0); const d = Math.abs(m.x - x) + Math.abs(m.y - y); expect(d <= 1, 'wanderer jumped ' + d); moved += d; }
+    expect(moved > 5, 'wanderer barely moved (' + moved + ')');
+    // chaser: still until it sees you, then closes in every turn
+    G.delveLoad(at(ROOM, 1, 1, '@'), [{ type: 'chaser', x: 8, y: 7 }]);
+    G.delveAct(0, 0); expect(G.D.mons[0].x === 8 && G.D.mons[0].y === 7, 'chaser moved before seeing you');
+    G.delveLoad(at(ROOM, 1, 4, '@'), [{ type: 'chaser', x: 5, y: 4 }]);
+    expect(G.D.mons[0].awake, 'chaser in view did not notice you');
+    G.delveAct(0, 0); expect(G.D.mons[0].x === 4, 'chaser did not close in: ' + G.D.mons[0].x);
+    G.delveAct(0, 0); expect(G.D.mons[0].x === 3, 'chaser did not close in twice');
+    // sleeper: still until you end a turn next to it, then it chases
+    G.delveLoad(at(ROOM, 2, 4, '@'), [{ type: 'sleeper', x: 5, y: 4 }]);
+    for (let i = 0; i < 4; i++) G.delveAct(0, 0);
+    expect(G.D.mons[0].x === 5 && !G.D.mons[0].awake, 'sleeper moved or woke from afar');
+    G.delveAct(1, 0); G.delveAct(0, -1); G.delveAct(1, 0); // to (4,3): diagonal to it
+    expect(G.D.mons[0].awake && G.D.mons[0].x === 5, 'sleeper did not wake, or moved on waking');
+    G.delveAct(0, -1); expect(G.D.mons[0].x === 4 || G.D.mons[0].y === 3, 'woken sleeper did not follow: ' + G.D.mons[0].x + ',' + G.D.mons[0].y);
+    // guard: never moves, hits you only when you stop beside it
+    G.delveLoad(at(ROOM, 2, 2, '@'), [{ type: 'guard', x: 7, y: 8 }]);
+    for (let i = 0; i < 6; i++) { G.delveAct(i % 2 ? 1 : 0, i % 2 ? 0 : 1); expect(G.D.mons[0].x === 7 && G.D.mons[0].y === 8, 'guard moved'); }
+    expect(!G.D.mons[0].next, 'guard aims while you are far');
+    // slowpoke: moves every other turn
+    G.delveLoad(at(ROOM, 1, 4, '@'), [{ type: 'slowpoke', x: 5, y: 4 }]);
+    const xs = []; for (let i = 0; i < 4; i++) { G.delveAct(0, 0); xs.push(G.D.mons[0].x); }
+    expect(JSON.stringify(xs) === '[4,4,3,3]', 'slowpoke steps ' + JSON.stringify(xs));
+    G.closeDelve();
+  });
+  await check('delves: walking stops when a monster comes into view', () => {
+    G.openDelve(1);
+    G.delveLoad(['###########', '#@........#', '#.........#', '#####.#####', '#####.#####', '#####.#####', '#####.#####', '#.........#', '#.........#', '#........>#', '###########'], [{ type: 'sleeper', x: 9, y: 8 }]);
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) G.D.seen[x + y * G.DCOLS] = 1; // pretend the floor was explored
+    expect(G.delveWalkTo(1, 9), 'no path');
+    for (let i = 0; i < 200 && G.D.path.length; i++) G.delveTick(0.05);
+    expect(G.D.py < 9, 'walked all the way without stopping');
+    expect(G.D.mons.some(m => G.D.lit[m.x + m.y * G.DCOLS]), 'stopped with nothing in view');
+    G.closeDelve();
+  });
+  await check('delves: a bump opens the battle board, and a win clears the monster', () => {
+    G.openDelve(1);
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', kind: 'thornback', x: 4, y: 4 }, { type: 'guard', x: 7, y: 8 }]);
+    expect(G.delveAct(1, 0) === 'fight', 'bump did not start a fight');
+    G.delveTick(0.5);
+    expect(B() && B().mode === 'battle' && B().kind === 'thornback' && B().delve, 'no battle board');
+    B().won = true; G.bClose();
+    expect(G.D.mons.length === 1 && G.D.mons[0].type === 'guard', 'beaten monster still on the map');
+    // fleeing leaves it there, a step behind
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', x: 4, y: 4 }]);
+    G.delveAct(1, 0); G.delveTick(0.5); G.bClose();
+    expect(G.D.mons.length === 1 && G.D.mons[0].stun, 'fled monster gone or not stunned');
+    // a monster that walks into you starts the fight too
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', x: 4, y: 4 }]);
+    expect(G.delveAct(0, 0) === 'jumped', 'chaser reaching you did not start a fight');
+    G.delveTick(0.5); expect(B() && B().delve, 'no board after being jumped');
+    G.bClose(); G.closeDelve();
+  });
+  await check('delves: tapping a far monster names its kind (even the first one)', () => {
+    G.openDelve(1);
+    G.delveLoad(at(ROOM, 2, 4, '@'), [{ type: 'guard', kind: 'thornback', x: 5, y: 4 }]);
+    G.delveTap(5, 4);
+    const el = W.document.getElementById('dinfo');
+    expect(!el.hidden && /Guard/.test(el.textContent) && /Thornback/.test(el.textContent), 'info card: ' + el.hidden + ' ' + el.textContent);
+    expect(G.D.px === 2 && G.D.turn === 0, 'tapping a far monster took a turn');
+    G.closeDelve();
+  });
+  await check('delves: the stairs lead to the next floor', () => {
+    G.openDelve(1);
+    G.delveLoad(at(ROOM, 9, 7, '@'), []);
+    expect(G.delveAct(0, 1) === 'stairs' && G.D.floor === 2, 'floor ' + G.D.floor);
+    expect(G.D.mons.length >= 4 && G.D.turn === 0, 'floor 2 not set up');
+    G.closeDelve();
+  });
+  await check('delves are hidden from players', () => {
+    expect(W.document.getElementById('dwrap').hidden, 'delve screen open');
+    G.openSheet('settings'); const txt = W.document.getElementById('shBody').textContent;
+    expect(/Open a delve/.test(txt), 'no test-mode button in test mode');
+    W.eval("closeSheet()");
+  });
+
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

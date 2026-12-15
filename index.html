@@ -46,6 +46,12 @@
     <canvas id="bfx"></canvas>
     <div id="bresult" hidden></div>
   </div>
+  <div id="dwrap" hidden>
+    <canvas id="dcv"></canvas>
+    <div id="dtop" class="glass"><div class="r1"><span class="fl"><svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 15V11H5V7H9V3H13V1H17" fill="none" stroke="#f2c14e" stroke-width="2.2"/></svg><span id="dfloor"></span></span><span class="tn" id="dturn"></span><button id="dquit" class="iconbtn" aria-label="Leave">✕</button></div>
+      <div class="lr"><b>HP</b><div class="bar hp"><i id="dhpf"></i><span id="dhpt"></span></div></div></div>
+    <div id="dbot"><div id="dinfo" class="glass" hidden></div><p id="dhint">Tap a tile to walk · swipe or arrow keys for one step</p><button id="dwait" class="waitb" aria-label="Wait one turn">⏸<span>Wait</span><small>1 turn</small></button></div>
+  </div>
   <div id="modal" hidden><div class="box" id="mBox"></div></div>
 </div>
 <div id="frameTag" hidden></div>
@@ -55,6 +61,7 @@
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/board.js"></script>
+<script src="js/delve.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/save.js"></script>
 <script src="js/changelog.js"></script>
