@@ -68,11 +68,17 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   shows the task, its ring and Stop, and Resting opens the tray.
 - Rebuilding (H3): a new save has every building as rubble, no repair moment, no names on rubble (pins, plaques or
   the Map), no camp before the Rootway, and a spirit with no home drifts (its page says so); Woodcutting 5
-  rebuilds the lean-to with a banner, dust and Chopsy moving in, 15 upgrades it; the smelter, the Watch Burrow
+  rebuilds the lean-to with a banner, dust and Chopsy moving in, 19 doesn't upgrade it and 20 does; the smelter, the Watch Burrow
   (Brakka moves in) and the camp follow their progress; the Map lists what was rebuilt, draws once and doesn't
   redraw, pins no unfound place, and a pin flashes its card; the three shop upgrades show only once bought; a
   zoomed-in view draws only the buildings on screen; Calm and Lite draw the dust; a v3 save migrates to v4 with its
   buildings standing and replays no moments.
+- Polish (H4): the swept island code is gone (`astar`, `travel`, `render`, `buildGround`, island companions,
+  particles, the old station, skills and foe sheets) and what the hub and delves need is still there; training still
+  runs; a repair plays `repair` and an upgrade `upgrade`; tiers are 0 below 5, 1 from 5 to 19, 2 from 20, and a
+  v1.8 upgrade at 15 never goes back down; the move-in path starts at the Circle, ends at home and bends away
+  from the straight line, with no hops under Calm; Chopsy travels while moving in and arrives; party spirits draw
+  while you work (Full and Calm); the Lean-to, Quarry Shack, Camp, Well, Garden and ore cart draw at every tier.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

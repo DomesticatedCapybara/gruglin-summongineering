@@ -13,7 +13,7 @@ skill tray `#tray`), the bottom bar `#menu` (Bag, Gruglins, Hunt, Map, Play), `#
 `play`, `gruglins`, `settings`, `sign` (burrows, lore), `shop`, `changelog`, and the hub pages from `HUB_SHEETS`
 in `js/hub.js`: `skill` (arg: a skill key), `hunt`, `map`. Pages (and Play) get the `page` class: full height
 between the top bar and the bottom bar. Sheets always end above `#menu`, so the bar works like tabs (the open one
-is marked `on`: a border and a ▲ notch, not just colour). `station` and `skills` are no longer opened (H4 removes them). Buttons carry
+is marked `on`: a border and a ▲ notch, not just colour). The old `station`, `skills` and `foe` sheets are gone (H4). Buttons carry
 `data-act` and are handled in the one document click handler in `js/ui.js`. Sheets re-render on
 `dirtyUI` (not Settings, so text fields keep their content).
 
@@ -52,7 +52,7 @@ the forest ring `vTrees()` runs past every edge. Each frame fills `HIT` (screen 
 page, the cart the shop, the Bounty Board Play, the Rootway sign the Map, rubble its burrow sheet, spirits the
 Gruglins sheet. Drag pans, pinch or wheel zooms (`V`, clamped); icon pins when zoomed out, name plaques from
 `V.Z` 1.15. Your Gruglin stands by the Circle with a task icon and a progress ring over its head; floaters rise
-there, and Lucky Finds glint around it. Spirits in the party stand beside you, the rest at their `VJOB` spots.
+there, and Lucky Finds glint around it. Spirits in the party stand beside you at `VPARTY` and join in (`vParty`, H4); the rest work at their homes (H3).
 
 **The living village (H2, `js/vignette.js`).**
 - **Vignettes.** A skill page opens on `<canvas class="vig" data-vig="sk:…">`, a Hunt row on `canvas.fvig`
@@ -88,7 +88,7 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you, t
   Woodcutter's Lean-to (grove), the Quarry Shack, the Well, the Moss Garden, the five burrows (from `VLOTS`,
   restored through `RESTORE` as before) and the Scout's Camp at the Rootway gate. `tier(s)` works the tier out from
   progress every time: skill buildings are 0 rubble below level 5 (`SK_BUILD`), 1 rebuilt from 5, 2 upgraded from
-  15 (`SK_UPGRADE`); a burrow is 1 once restored; the camp is 1 once the Rootway is cleared (and isn't drawn at all
+  20 (`SK_UPGRADE`, 15 until H4) and never lower than `S.built` remembers (a v1.8 save upgraded at 15 keeps it); a burrow is 1 once restored; the camp is 1 once the Rootway is cleared (and isn't drawn at all
   before, not even as rubble). A workshop's station stands in the open among the rubble at tier 0, so the skill
   still works there; the Well and Garden are broken and overgrown at 0 and still open their pages.
 - **Rubble names nothing** (surprise reveals): no pin or plaque, no name on the Map, and a tap on skill-building
@@ -102,12 +102,12 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you, t
   one of its nine stones stands at the start and each spirit called raises another.
 - **The repair moment:** `checkBuilds()` runs with the HUD (not under a board or delve) and compares each tier with
   `S.built` (notes/saves.md). A rise plays building dust at the spot (`VFXB`, fewer puffs with Calm or Lite), a
-  chime, and a banner "Rebuilt: …" or "… upgraded" with what it is now (burrows and the camp already have their
+  sound (`sfx('repair')`: three hammer knocks and a warm chord; `sfx('upgrade')`: two knocks and a brighter climbing chord, H4) and a banner "Rebuilt: …" or "… upgraded" with what it is now (burrows and the camp already have their
   own banner, so they only get dust). Several at once (after time away): one banner and a toast for the rest.
 - **Spirit homes:** `HOME[spirit] = [building, i, j, dir]`: Chopsy the Lean-to, Clonk the Quarry Shack, Gloop the
   Well, Mendle the Garden, Sparkwick the Grub Smelter, Pip the Tinker workshop (with his own junk heap), Brakka
   the Watch Burrow, Fernwhisk the Scout's Camp. With its building at tier 1 or more the spirit works there
-  (`vJob`); when the building is rebuilt it glides in from the Circle (`MOVEIN`, 2.5 s). With no home it drifts on
+  (`vJob`); when the building is rebuilt it moves in from the Circle (`MOVEIN`, `MOVE_T` 2.5 s) along a curve (`moveInAt`: a quadratic arc bent to one side, eased, with little hops; no hops with Calm, H4). With no home it drifts on
   a slow ring round the Circle with no tools, and its finds still pop up over it (`vJobPop`). Jobs pay the same
   either way. Its skill page says "Drifting by the Circle until it has a home again."
 - **The dusk tint** lifts as the village is rebuilt (`rebuiltFrac()`).
@@ -117,11 +117,28 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you, t
   still canvas): Hollowburrow with a hut for each rebuilt building and rubble dots for the rest, the known spots,
   the Rootway path (tangled shut, or open) and, once found, the Deepwood; everything else is fog, with no shapes or
   names. Pins differ by shape (house, root knot, pine); tapping one scrolls to its card and flashes it
-  (`mapGo`). The Hollowburrow card adds "🔨 Rebuilt n of m" (rebuilt buildings only, "▲ upgraded" in words), the
-  count of rubble heaps, and where each spirit lives.
+  (`mapGo`). The Hollowburrow card adds "🔨 Rebuilt n" (rebuilt buildings only, "▲ upgraded" in words; never a total, H4),
+  "Rubble still lies about the village" while any is left (no count), and where each spirit lives.
+
+**Polish (H4).**
+- **Building art** in the mockup C language (outlines, warm wood, straw thatch strands via `vThatch`, a lit window or
+  door by brightness): the Lean-to (plank back wall, sloped thatch on crooked posts, log stack, an axe in the
+  chopping stump; upgraded, a second bay, a log store and a lamp), the Quarry Shack (`vShack`: dry-stone footing,
+  plank walls, lopsided thatch, chimney smoke, a pick against the wall; upgraded, the ore cart), the Scout's Camp
+  (patched tent, guy ropes, pennant, a fire in a ring of stones, a log seat) and the Well (rebuilt: the mockup's
+  winch, rope and bucket; upgraded, a thatched roof and a spare bucket). Workshops and burrows keep `vHut`.
+- **Party spirits** (`vParty` in js/vignette.js): while you work they face your Gruglin, hop in time and send a
+  mote of the skill's material to your task, a shape per skill (`PARTY_MOTE`: chip, drop, leaf, spark), not just
+  a colour; at rest they look about and hop now and then. Calm: no hops, half the motes.
+- **Balance:** from the XP curve and idle rates (no gear or spirits), a gathering skill reaches 5 in about 1
+  minute, 15 in about 7, 20 in about 12 and 25 in about 21; refining is slower (it needs its inputs). Upgrades at
+  15 left the whole village done within the first hour or so, so they moved to 20, with the third node tier.
+- **The island renderer is gone** (`render()`, the ground cache, the camera, island companions, particles,
+  pathfinding, `travel()`): see "The simulation underneath".
 
 **The simulation underneath.** The island world in `js/world.js` still runs the game (tasks, foes, regions) but
-is never drawn. `goTo()` teleports, so nothing walks. `setRegion(reg)` swaps the hidden region without a banner;
+is never drawn. `goTo()` puts the player on the nearest goal tile (no pathfinding since H4), so nothing walks; `walk(i,j)` only says
+whether a tile is open ground. The old `interact()` and `travel()` are gone, and so are their `window.__G` entries. `setRegion(reg)` swaps the hidden region without a banner;
 `trainNode`, `trainRecipe`, `huntFoe`, `callSpirit` and `restoreBurrow` check first, then switch region and
 start the task.
 

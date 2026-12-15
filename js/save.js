@@ -33,12 +33,10 @@ function restoreTask(st){if(!st)return;const o=OBJ[st.id];
 function catchUp(sec,show){sec=Math.min(sec,((R_('neighbors')?12:8)+(S.up&&S.up.lantern?4:0))*3600);if(sec<20)return;
   const hadTask=!!task;gainLog={items:{},xp:{},lv:{},ate:{},summons:[],taken:0,faints:0,bond:{}};OFF=true;
   const step=.5;let n=Math.floor(sec/step);
-  // walk instantly to the work spot so the time counts
-  if(task&&P.path.length){const l=P.path[P.path.length-1];P.x=l[0];P.y=l[1];P.path=[]}
   const awayLucky=hadTask?Math.min(3,Math.floor(sec/(S.luckyT>0?120:240))):0;
   const jobs=S.grubs.some(g=>!inParty(g));for(let k=0;k<n;k++){update(step);if(!task&&k>4&&!jobs)break}
   // remaining idle time still ticks passives cheaply
-  OFF=false;const L=gainLog;gainLog=null;P.trail=[];comps.forEach(c=>{c.x=P.x+.6;c.y=P.y+.6});
+  OFF=false;const L=gainLog;gainLog=null;
   for(let k=0;k<awayLucky;k++)spawnLucky();if(awayLucky)for(const l of LUCK)l.t=120;
   const items=Object.entries(L.items),xps=Object.entries(L.xp).filter(([,v])=>v>0);
   if(!show||(!items.length&&!xps.length))return;

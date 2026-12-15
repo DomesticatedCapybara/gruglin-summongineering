@@ -24,8 +24,8 @@ const SKILL_OF_STATION={smelter:'smelt',sawbench:'carpentry',cookpot:'cooking',t
 const COMBAT=new Set(['attack','strength','defense','vitality']);
 const TRAY=[['Gathering',['woodcut','mining','fishing','forage']],['Refining',['smelt','carpentry','cooking','tinker']],['Combat',['attack','strength','defense','vitality']],['Summoning',['summon']]];
 // Switch the hidden simulation to another region (no walking, no banner). Drops the current task.
-function setRegion(reg){if(REGION===reg)return;if(task&&task.foe)task.foe.eng=false;task=null;P.path=[];REGION=reg;S.region=reg;buildWorld();
-  P.x=14.5;P.y=reg==='deep'?23.5:14.5;P.z=0;comps.forEach(c=>{c.x=P.x;c.y=P.y+.6;c.z=0});if(reg==='deep'){S.seen.deep=1;tip('deep')}dirtyUI=true}
+function setRegion(reg){if(REGION===reg)return;if(task&&task.foe)task.foe.eng=false;task=null;REGION=reg;S.region=reg;buildWorld();
+  P.x=14.5;P.y=reg==='deep'?23.5:14.5;P.z=0;if(reg==='deep'){S.seen.deep=1;tip('deep')}dirtyUI=true}
 
 /* =================== ACTIONS (wired to the skill pages, Hunt and Map) =================== */
 function trainNode(k){const N_=NODES[k];if(lv(N_.skill)<N_.lvl){toast(`${N_.n} needs ${SKILLS[N_.skill].n} ${N_.lvl}`);sfx('no');return}
@@ -112,12 +112,18 @@ function vWell(g,x,y,t=1){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyl
   if(!t){// broken: a low ring of loose stones round a dry hole
     ell(g,0,-1,17,7,'#68645a');g.beginPath();g.ellipse(0,-1,17,7,0,0,7);g.stroke();ell(g,0,-2,12,4.5,'#141210');
     for(const[a,b]of[[-14,-3],[-6,-7],[6,-7],[14,-3],[20,5],[-21,6]]){g.fillStyle='#77736a';g.beginPath();g.ellipse(a,b,4,2.6,0,0,7);g.fill();g.stroke()}g.restore();return}
-  g.fillStyle='#68645a';g.beginPath();g.moveTo(-17,-8);g.lineTo(-17,2);g.ellipse(0,2,17,7,0,Math.PI,0,true);g.lineTo(17,-8);g.closePath();g.fill();g.stroke();
+  // rebuilt (mockup C): a mended ring, clear water, a winch on two posts with its rope and bucket; upgraded, a
+  // thatched roof over the winch and a spare bucket on the rim (H4)
+  g.fillStyle='#7d776a';g.beginPath();g.moveTo(-17,-8);g.lineTo(-17,2);g.ellipse(0,2,17,7,0,Math.PI,0,true);g.lineTo(17,-8);g.closePath();g.fill();g.stroke();
   g.strokeStyle='rgba(0,0,0,.2)';g.beginPath();g.moveTo(-10,-2);g.lineTo(-10,6);g.moveTo(5,-2);g.lineTo(5,8);g.stroke();g.strokeStyle=OUT;
-  ell(g,0,-8,17,7,'#77736a');g.beginPath();g.ellipse(0,-8,17,7,0,0,7);g.stroke();ell(g,0,-8,12,4.5,'#1d3338');
-  const s=Math.sin(time*1.6);g.strokeStyle=`rgba(200,240,255,${.25+.15*s})`;g.lineWidth=1.2;g.beginPath();g.moveTo(-6+s*2,-9);g.lineTo(s*2,-9);g.stroke();g.lineWidth=1.6;g.strokeStyle=OUT;
-  g.fillStyle='#5a4028';g.save();g.translate(-16,-6);g.rotate(-.35);g.fillRect(-2,-22,4,22);g.strokeRect(-2,-22,4,22);g.restore();
-  if(t>=2){g.fillStyle='#5a4028';for(const a of[-15,13]){g.fillRect(a,-36,3,30);g.strokeRect(a,-36,3,30)}g.fillStyle='#c29a52';g.beginPath();g.moveTo(-22,-32);g.lineTo(0,-46);g.lineTo(22,-32);g.lineTo(18,-28);g.lineTo(0,-40);g.lineTo(-18,-28);g.closePath();g.fill();g.stroke()}
+  ell(g,0,-8,17,7,'#8d877a');g.beginPath();g.ellipse(0,-8,17,7,0,0,7);g.stroke();ell(g,0,-8,12,4.5,'#2f6f88');
+  const s=Math.sin(time*1.6);g.strokeStyle=`rgba(200,240,255,${.3+.2*s})`;g.lineWidth=1.2;g.beginPath();g.moveTo(-6+s*2,-9);g.lineTo(s*2,-9);g.stroke();g.lineWidth=1.6;g.strokeStyle=OUT;
+  g.fillStyle='#6b4a2a';g.fillRect(-18,-40,4,34);g.strokeRect(-18,-40,4,34);g.fillRect(14,-40,4,34);g.strokeRect(14,-40,4,34);
+  g.fillStyle='#8a6a42';g.fillRect(-16,-37,32,4);g.strokeRect(-16,-37,32,4);g.fillStyle='#5a4028';g.beginPath();g.moveTo(18,-35);g.lineTo(24,-35);g.lineTo(24,-29);g.stroke();
+  g.strokeStyle='#c9b48a';g.lineWidth=1;g.beginPath();g.moveTo(0,-33);g.lineTo(0,-21);g.stroke();g.fillStyle='#7a5230';g.strokeStyle=OUT;g.lineWidth=1.4;g.beginPath();g.moveTo(-4,-22);g.lineTo(4,-22);g.lineTo(3,-15);g.lineTo(-3,-15);g.closePath();g.fill();g.stroke();
+  if(t>=2){const roof=()=>{g.beginPath();g.moveTo(-26,-36);g.quadraticCurveTo(-12,-50,0,-58);g.quadraticCurveTo(12,-50,26,-36);g.quadraticCurveTo(0,-31,-26,-36);g.closePath()};roof();g.fillStyle='#c29a52';g.fill();g.stroke();
+    g.save();roof();g.clip();g.strokeStyle='rgba(60,40,15,.35)';g.lineWidth=1.2;for(let k=-4;k<=4;k++){g.beginPath();g.moveTo(0,-58);g.lineTo(k*7,-30);g.stroke()}g.restore();
+    g.fillStyle='#7a5230';g.beginPath();g.moveTo(9,-12);g.lineTo(17,-12);g.lineTo(16,-5);g.lineTo(10,-5);g.closePath();g.fill();g.stroke();ell(g,13,-12,4,1.4,'#2f6f88')}
   g.restore()}
 function vGarden(g,x,y,t=1){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;
   if(!t){// overgrown: a dark patch of weeds
@@ -172,11 +178,11 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   // a spirit works at its rebuilt building (moving in from the Circle when it is rebuilt); with no home yet it
   // drifts round the Circle, its finds still popping up over it
   jobs.forEach((q,n)=>{const H_=homeOf(q);const a=n/Math.max(1,jobs.length)*Math.PI*2+time*.07;const di=Math.cos(a)*2.3,dj=Math.sin(a)*2.3;
-    if(H_){const[,i,j,dir]=H_;const m=MOVEIN[q]!=null?clamp((time-MOVEIN[q])/2.5,0,1):1;const ii=di+(i-di)*m,jj=dj+(j-dj)*m;
-      at(ii,jj,(x,y)=>{VDRAWN.add(q);let px=x,py=y;if(m>=1)[px,py]=vJob(g,q,x,y,dir);else{vSpirit(g,q,x,y,.9,i>di?1:-1,false);vJobPop(g,q,x,y,8)}VSPOT[q]={x:px,y:py,home:H_[0]};hit(px,py,22,{sheet:'gruglins'},24)})}
+    if(H_){const[,i,j,dir]=H_;const m=MOVEIN[q]!=null?clamp((time-MOVEIN[q])/MOVE_T,0,1):1;const mv=m<1?moveInAt(q,di,dj,i,j,m):null;
+      at(mv?mv.i:i,mv?mv.j:j,(x,y)=>{VDRAWN.add(q);let px=x,py=y;if(!mv)[px,py]=vJob(g,q,x,y,dir);else{py=y-mv.lift;vSpirit(g,q,x,py,.9,mv.dir,false);vJobPop(g,q,x,py,8)}VSPOT[q]={x:px,y:py,home:H_[0]};hit(px,py,22,{sheet:'gruglins'},24)})}
     else at(di,dj,(x,y)=>{VDRAWN.add(q);vSpirit(g,q,x,y,.9,Math.sin(a)>0?-1:1,false);vJobPop(g,q,x,y,8);VSPOT[q]={x,y,home:null};hit(x,y,22,{sheet:'gruglins'},24)})});
   const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
-  S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{vSpirit(g,q,x,y,.9,k%2?-1:1,work);hit(x,y,22,{sheet:'gruglins'},24)})});
+  const[mx0,my0]=VP(VME[0],VME[1]);S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{VDRAWN.add('party:'+q);vParty(g,q,k,x,y,work,mx0,my0);hit(x,y,22,{sheet:'gruglins'},24)})});
   at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,{skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0},time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:1},30)});
   L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
   // the repair moment: building dust where something was just rebuilt
@@ -266,12 +272,13 @@ function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatL
   return['⚔️ Hunt',h]}
 function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl);return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
   let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Tap a place on the map, or anything below to open its page.</p>`;
-  // Hollowburrow: what's there (spots, foes, stations) and what has been rebuilt; rubble is counted, never named
+  // Hollowburrow: what's there (spots, foes, stations) and what has been rebuilt; rubble is never named or counted, so
+  // the Map never gives away how much is left to rebuild (H4)
   const built=BUILDS.filter(b=>b.tier(S)),rubble=BUILDS.filter(b=>!b.tier(S)&&!b.hidden0).length;
   const bAct=b=>b.kind==='burrow'?`data-act="burrow" data-a="${b.rid}"`:b.kind==='camp'?`data-act="mapGo" data-a="root"`:`data-act="openSk" data-a="${b.sk}"`;
   h+=`<div class="card" id="mp-hub"><div class="mt">🏡 Hollowburrow <small>Home, such as it is.</small></div><div class="small muted">The old warren: the grove, the quarry, the pond, the meadow and Gloom Hollow, with the workshops and the Summoning Circle.</div>${chipsOf('hub')}
-    <div class="mh">🔨 Rebuilt <small>${built.length} of ${built.length+rubble}</small></div><div class="mchips">${built.length?built.map(b=>`<button class="mc bd" ${bAct(b)}><span class="bi">${bIcon(b)}</span>${esc(bName(b))}${b.tier(S)>=2?' <span class="upg" aria-label="upgraded">▲ upgraded</span>':''}</button>`).join(''):'<span class="small muted">Nothing yet. Train your skills and the village comes back.</span>'}</div>
-    ${rubble?`<div class="small muted" style="margin-top:6px">🧱 ${rubble} heap${rubble>1?'s':''} of rubble left.</div>`:'<div class="small" style="margin-top:6px">Every building stands again.</div>'}
+    <div class="mh">🔨 Rebuilt <small>${built.length}</small></div><div class="mchips">${built.length?built.map(b=>`<button class="mc bd" ${bAct(b)}><span class="bi">${bIcon(b)}</span>${esc(bName(b))}${b.tier(S)>=2?' <span class="upg" aria-label="upgraded">▲ upgraded</span>':''}</button>`).join(''):'<span class="small muted">Nothing yet. Train your skills and the village comes back.</span>'}</div>
+    ${rubble?'<div class="small muted" style="margin-top:6px">🧱 Rubble still lies about the village.</div>':''}
     <div class="mh">🧌 Spirits at home</div><div class="small">${S.grubs.length?S.grubs.map(q=>{const H_=homeOf(q);return`${GRUBS[q].n}: ${inParty(q)?'with you':H_?bName(BUILD_BY[H_[0]]):'by the Circle'}`}).join(' · '):'<span class="muted">The Circle waits for its first spirit.</span>'}</div></div>`;
   h+=`<div class="card" id="mp-root"><div class="mt">🌿 The Rootway <small>${S.rootway?'Open':'Sealed'}</small></div>`;
   if(S.rootway)h+=`<div class="small">The roots have pulled back from the burned sigils. The path north is open.${BUILD_BY.camp.tier(S)?' A scout\'s camp stands at the gate.':''}</div></div>`;

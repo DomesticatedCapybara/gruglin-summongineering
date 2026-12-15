@@ -152,6 +152,22 @@ function vJob(g,q,x,y,dir){const t=time,calm=calmFx();let px=x,py=y,d=dir,fl=6+M
 // the haul from the last job rises over the spirit (working at home or drifting by the Circle)
 function vJobPop(g,q,px,py,fl){for(const p of JOBPOP){if(p.g!==q)continue;const a=time-p.b;if(a<0||a>1.6)continue;g.save();g.globalAlpha=clamp(1.6-a,0,1);g.font='bold 11px "Segoe UI Emoji",system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(p.txt,px,py-fl-44-a*18);g.fillStyle='#fff';g.fillText(p.txt,px,py-fl-44-a*18);g.restore()}}
 
+// Spirits in your party (H4): they join in instead of standing still. While you work they face you and bob along
+// in time, now and then sending a mote of the skill's material arcing to your task (a shape per skill, not just a
+// colour); at rest they look about and hop now and then. Calm: no hops, fewer motes.
+const PARTY_MOTE={woodcut:['#c79a5a','chip'],mining:['#c9d3df','chip'],fishing:['#bfe8ff','drop'],forage:['#9fd46a','leaf'],smelt:['#ffb24a','spark'],carpentry:['#d8b27a','chip'],cooking:['#f1ead2','drop'],tinker:['#ffd24a','spark'],summon:['#d9c2ff','spark'],attack:['#f1ead2','spark']};
+function vPartyMote(g,x,y,col,sh){g.fillStyle=col;g.strokeStyle=OUT;g.lineWidth=.8;g.beginPath();
+  if(sh==='drop'){g.moveTo(x,y-3.5);g.quadraticCurveTo(x+3,y,x,y+2.5);g.quadraticCurveTo(x-3,y,x,y-3.5)}else if(sh==='leaf'){g.ellipse(x,y,3.6,1.8,.6,0,7)}
+  else if(sh==='spark'){for(let k=0;k<8;k++){const r=k%2?1.4:3.6,a=k/8*Math.PI*2;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()}else g.rect(x-2,y-2,4,4);g.fill();g.stroke()}
+function vParty(g,q,k,x,y,work,mx,my){const t=time,calm=calmFx(),G=GRUBS[q],seed=q.length*1.3+k*.7;const fl=6+Math.sin(t*2.4+seed)*3;
+  let dir,jump=0;
+  if(work){dir=mx>x?1:-1;const ph=(t*1.15+k*.37)%1;if(!calm&&ph<.42)jump=.5+ph/.42*.5;
+    const sk=taskSkill(),M=PARTY_MOTE[sk]||PARTY_MOTE.summon,c=(t*.55+k*.5)%(calm?2:1);
+    if(c<1&&c>.15){const p=(c-.15)/.85,sx=x,sy=y-fl*.9-26,ex=mx,ey=my-34;g.globalAlpha=Math.min(1,(1-p)*3);vPartyMote(g,sx+(ex-sx)*p,sy+(ey-sy)*p-Math.sin(p*Math.PI)*26,M[0],M[1]);g.globalAlpha=1}}
+  else{dir=Math.sin(t*.45+seed*2.1)>0?1:-1;const ph=(t*.3+k*.29)%1;if(!calm&&ph<.08)jump=.5+ph/.08*.5}
+  ell(g,x,y,8*.9,3.2*.9,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*.9,26*.9);
+  g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl*.9,.9*.78,{...G.look,spirit:1,dir,moving:false,work,seed,jump},t);g.restore()}
+
 /* =================== THE NOW-TRAINING CHIP AND CARD =================== */
 // which skill page the current task belongs to, and a short name for it
 function taskSkill(){if(!task)return null;if(task.type==='gather')return NODES[task.obj.kind].skill;if(task.type==='refine')return task.rec.skill;if(task.type==='fight')return'attack';if(task.type==='summon')return'summon';return null}

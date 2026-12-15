@@ -6,7 +6,10 @@ Andy then chose not to wait for the island feedback and to take the hub live. **
 vignettes on every skill page and Hunt row, every summoned spirit at work in the village, the now-training chip and
 the folded-tray card (notes/ui.md "Village hub"). **H3 is built (v1.8, 2026-12-15):** the village starts in ruins and
 rebuilds with progress, the repair moment, spirits at home in their buildings, upgrades in the scene, and a drawn
-Map (notes/ui.md "Rebuilding"). Next: H4.
+Map (notes/ui.md "Rebuilding"). **H4 is built (v1.9, 2026-12-15):** a repair and an upgrade sound, new art for the
+Lean-to, Quarry Shack, Well and Scout's Camp, a curved move-in, livelier party spirits, upgrades moved to level 20,
+the Map no longer counts what's left, and the dead island code is swept (notes/ui.md "Polish (H4)"). The hub plan is
+done; delves D3 (the door in the village) is next.
 
 **Left for H3 from H2:** the village is still run down everywhere (no rebuilding yet), and spirits work at fixed
 spots whether or not their building exists; H3 can move each spirit into its rebuilt building. Upgrades (a better
@@ -32,6 +35,22 @@ a straight line; balance of the level 5 / 15 thresholds is untested on a real ru
 stand beside you in a plain pose; the vignette ground is still one generic block per skill; the old `station` and
 `skills` sheets and the island drawing code are still there for the dead-code sweep; and the Map's pins open
 cards but the map doesn't zoom.
+
+**Done in H4:** the repair moment has its own sound (`repair`, and `upgrade`); the Lean-to, Quarry Shack, Camp and
+Well are redrawn in the mockup C style; the move-in follows a curve with hops; party spirits face you, bob in time
+and send motes of your task's material; the dead-code sweep (island renderer, ground cache, camera, companions,
+particles, pathfinding, `travel`, the `station`, `skills` and `foe` sheets); the Map shows "Rebuilt n" with no total.
+**Merging delves-d2 after H4:** both branches change the `window.__G` hooks line in `js/main.js` (D2 adds its hooks; H4
+drops `travel` and `interact`, which no longer exist). Keep D2's line and delete `travel,` and `interact,` from it.
+**Balance:** estimated from the XP curve and idle rates with no gear or spirits, a gathering skill reaches level 5
+in about 1 minute (kept: the first rebuild should come early), 15 in about 7 and 20 in about 12 minutes. With
+upgrades at 15 the whole village was done within the first hour or so and then stood still for levels 15 to 60, so
+upgrades moved to 20, in step with each skill's third node tier; anything a v1.8 save had upgraded stays upgraded.
+Not yet checked on a real phone playthrough.
+
+**Left after H4 (not blocking):** the vignette ground is still one generic block per skill (only the colours
+change in the Deepwood); the Map doesn't zoom; the Moss Garden and the workshops keep their H3 art (they already
+matched the mockup); and the level 20 upgrade wants a real playthrough to confirm.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the
@@ -134,7 +153,7 @@ Tapping a skill, or that skill's spot in the village, opens its page:
 | **H1 Hub and skill pages** | The hub screen and skill pages, wired to the actions that exist today; Train and Focus; the bottom bar; walking retired; save migrate; tips rewritten | The whole game plays from the hub with no walking. Tests cover training, Focus, a fight and an old save loading |
 | **H2 Living village** | Vignettes on skill and Hunt pages; spirits working in the village; the now-training chip | Every skill has a vignette, and every summoned spirit is visibly at work |
 | **H3 Rebuilding and the map** | Rubble to rebuilt buildings as progress; the repair moment; the Map page with places and clearing ways; reveals | A new save starts in ruins and rebuilds through play. Nothing hints at what's locked |
-| **H4 Polish** | Feel and sound pass, balance, removing dead overworld code (a dead-code sweep), What's new | The test page prints TEST OK. Old code is gone |
+| **H4 Polish** (done, v1.9) | Feel and sound pass, balance, removing dead overworld code (a dead-code sweep), What's new | The test page prints TEST OK. Old code is gone |
 
 **Order with the delves:** delves D2 (encounters) doesn't touch the world and can go any time.
 D3 places the delve door on the home island, so do H1 before D3 and put the door in the village.

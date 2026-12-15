@@ -310,7 +310,7 @@ async function run() {
   await check('hub: training from a skill page, with no walking', () => {
     G.openSkill('woodcut'); click('[data-act=trainN][data-a=twigtree]');
     expect(G.task && G.task.type === 'gather' && G.task.obj.kind === 'twigtree', 'not training the Twiggle Tree');
-    expect(!G.P.path.length, 'the player is walking');
+    expect(!('path' in G.P), 'the player is walking');
     const n = G.S.bag.twiglog || 0; for (let i = 0; i < 100; i++) G.update(0.1);
     expect((G.S.bag.twiglog || 0) > n, 'no logs after 10 s');
     expect(doc().querySelector('#shBody .rw.on [data-act=stopT]'), 'the row does not show Stop');
@@ -409,7 +409,8 @@ async function run() {
     G.openSkill('woodcut'); expect(/Drifting by the Circle/.test(sheetText()), 'the skill page does not say the spirit has no home');
     G.openSheet('map'); const mt = sheetText();
     for (const n of names.concat(['Scout'])) expect(!mt.includes(n), 'the Map names "' + n + '" before it is rebuilt');
-    expect(/Nothing yet/.test(mt) && /heaps of rubble/.test(mt), 'the Map does not show the village in ruins');
+    expect(/Nothing yet/.test(mt) && /Rubble still lies/.test(mt), 'the Map does not show the village in ruins');
+    expect(!/\d+ of \d+/.test(mt) && !/heaps? of rubble/.test(mt), 'the Map gives away how many buildings there are');
     G.closeSheet(); } finally { back(s0); }
   });
   await check('H3: progress rebuilds the village with a repair moment, and spirits move in', () => {
@@ -421,7 +422,8 @@ async function run() {
     W.eval('time += 3'); G.hubRender();
     expect(G.VSPOT.chopsy && G.VSPOT.chopsy.home === 'lean', 'Chopsy is not working at the lean-to');
     expect(G.VSPOT.clonk && G.VSPOT.clonk.home === null, 'Clonk works at a quarry shack that does not exist');
-    G.S.xp.woodcut = XPT(15); G.checkBuilds(); expect(G.S.built.lean === 2 && /upgraded/.test(G.banner), 'Woodcutting 15 did not upgrade the lean-to');
+    G.S.xp.woodcut = XPT(19); G.checkBuilds(); expect(G.S.built.lean === 1, 'Woodcutting 19 upgraded the lean-to');
+    G.S.xp.woodcut = XPT(20); G.checkBuilds(); expect(G.S.built.lean === 2 && /upgraded/.test(G.banner), 'Woodcutting 20 did not upgrade the lean-to');
     G.S.xp.smelt = XPT(5); G.checkBuilds(); expect(G.S.built.smelter === 1, 'the smelter hut was not rebuilt');
     G.S.restored.grubbin = 1; G.checkBuilds(); expect(G.S.built.grubbin === 1 && G.homeOf('brakka'), 'Brakka did not move into the Watch Burrow');
     expect(G.rebuiltFrac() > 0, 'the dusk tint does not lift');
@@ -443,10 +445,55 @@ async function run() {
     } finally { back(s0); }
   });
   await check('H3: a v1.7 save loads with what it earned already standing, quietly', () => {
-    const m = G.migrate({ v: 3, xp: { woodcut: XPT(16), smelt: XPT(6), mining: 10 }, restored: { mossfoot: 1 }, rootway: true, grubs: ['chopsy'], party: [], seen: {}, set: {} });
+    const m = G.migrate({ v: 3, xp: { woodcut: XPT(21), smelt: XPT(6), mining: 10 }, restored: { mossfoot: 1 }, rootway: true, grubs: ['chopsy'], party: [], seen: {}, set: {} });
     expect(m.v === G.SAVE_V && G.SAVE_V >= 4, 'no save version bump');
     expect(m.built.lean === 2 && m.built.smelter === 1 && m.built.mossfoot === 1 && m.built.camp === 1 && !m.built.shack, 'built: ' + JSON.stringify(m.built));
     const s0 = snap(); ruins(); Object.assign(G.S, { xp: JSON.parse(JSON.stringify(m.xp)), restored: m.restored, rootway: true, built: m.built }); try { expect(G.checkBuilds() === 0, 'an old save replays its repair moments'); } finally { back(s0); }
+  });
+  // --- polish (PLAN_hub.md H4) ---
+  await check('H4: the old island code is gone, and what the hub and delves use is kept', () => {
+    for (const n of ['astar', 'canStep', 'travel', 'buildGround', 'syncComps', 'render', 'burst', 'chips', 'curTile', 'goalText', 'interact'])
+      expect(W.eval('typeof ' + n) === 'undefined', n + ' is still there');
+    for (const n of ['comps', 'cam', 'WATER', 'parts', 'userZ']) expect(W.eval('(()=>{try{' + n + ';return 1}catch(e){return 0}})()') === 0, n + ' is still there');
+    for (const n of ['walk', 'nbrs', 'goTo', 'buildWorld', 'drawGruglin', 'drawFoe', 'drawObj', 'floater', 'tickFX', 'iso', 'shadeHex'])
+      expect(W.eval('typeof ' + n) === 'function', n + ' was swept but is still needed');
+    const rs = W.eval('renderSheet.toString()'); for (const m of ['station', 'skills', 'foe']) expect(!rs.includes("sheetMode==='" + m + "'"), 'the old ' + m + ' sheet is still there');
+    G.closeSheet(); G.trainNode('copperrock'); expect(G.task && G.task.obj.kind === 'copperrock' && !('path' in G.P), 'training after the sweep');
+    for (let i = 0; i < 40; i++) { G.update(0.1); W.eval('tickFX(0.1)'); } expect(G.task.arrived && G.task.prog >= 0, 'the task does not run'); W.eval('stopTask()');
+  });
+  await check('H4: the repair moment has its own sound, and upgrades another', () => {
+    const s0 = snap(), heard = [], old = W.sfx; W.sfx = k => heard.push(k);
+    try { G.closeSheet(); ruins(); G.S.xp.mining = XPT(5); G.checkBuilds(); G.S.xp.mining = XPT(20); G.checkBuilds();
+      expect(heard.join() === 'repair,upgrade', 'heard: ' + heard.join()); } finally { W.sfx = old; back(s0); }
+    const src = W.eval('sfx.toString()'); expect(src.includes("case'repair'") && src.includes("case'upgrade'"), 'no repair or upgrade sound');
+    expect(W.eval('HAP.repair && HAP.upgrade'), 'no repair or upgrade buzz');
+  });
+  await check('H4: buildings rebuild at 5 and upgrade at 20, and never go back down', () => {
+    const s0 = snap(); try { ruins();
+      for (const [l, t] of [[4, 0], [5, 1], [19, 1], [20, 2]]) { G.S.xp.mining = XPT(l); expect(G.bTier('shack') === t, 'Mining ' + l + ' gives tier ' + G.bTier('shack')); }
+      G.S.xp.mining = XPT(16); G.S.built = { shack: 2 }; expect(G.bTier('shack') === 2 && G.checkBuilds() === 0, 'a building upgraded at 15 in v1.8 went back down');
+    } finally { back(s0); }
+  });
+  await check('H4: a spirit moves in along a curve, and party spirits join in', () => {
+    const p0 = W.eval('moveInAt("chopsy",0,0,6,0,0)'), p1 = W.eval('moveInAt("chopsy",0,0,6,0,1)'), pm = W.eval('moveInAt("chopsy",0,0,6,0,.5)');
+    expect(Math.abs(p0.i) < 1e-6 && Math.abs(p0.j) < 1e-6 && Math.abs(p1.i - 6) < 1e-6 && Math.abs(p1.j) < 1e-6, 'the path does not run from the Circle to the home');
+    expect(Math.abs(pm.j) > .5, 'the move-in is a straight line'); expect(pm.lift >= 0, 'bad lift');
+    G.S.set.fx = 'calm'; expect(W.eval('moveInAt("chopsy",0,0,6,0,.3)').lift === 0, 'spirits hop with Calm on'); G.S.set.fx = 'full';
+    const s0 = snap(); try { G.closeSheet(); ruins(); G.S.grubs = ['chopsy']; G.S.party = []; G.S.xp.woodcut = XPT(5); G.checkBuilds(); lookAt(-3, 1.5, .8);
+      const a = { ...G.VSPOT.chopsy }; W.eval('time += 1'); G.hubRender(); const b = { ...G.VSPOT.chopsy };
+      expect(a.home === 'lean' && (a.x !== b.x || a.y !== b.y), 'Chopsy does not travel while moving in');
+      W.eval('time += 3'); G.hubRender(); expect(G.VSPOT.chopsy.home === 'lean', 'Chopsy did not arrive');
+      G.S.grubs = ['gloop', 'mendle']; G.S.party = ['gloop', 'mendle']; G.trainNode('twigtree'); G.task.arrived = true; lookAt(0, 0, 1);
+      expect(G.VDRAWN.has('party:gloop') && G.VDRAWN.has('party:mendle'), 'the party is not drawn');
+      for (let k = 0; k < 6; k++) { W.eval('time += .37'); G.hubRender(); } G.S.set.fx = 'calm'; G.hubRender(); G.S.set.fx = 'full'; W.eval('stopTask()'); G.hubRender();
+    } finally { back(s0); }
+  });
+  await check('H4: the new building art draws at every tier', () => {
+    const c = W.document.createElement('canvas'); c.width = 120; c.height = 90; const g = c.getContext('2d');
+    for (const [fn, ts] of [['vLean', [1, 2]], ['vShack', [1]], ['vCamp', [1]], ['vWell', [0, 1, 2]], ['vGarden', [0, 1, 2]], ['vOreCart', [1]]]) for (const t of ts) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 120, 90); W.__h4 = { g, t }; W.eval(fn + '(__h4.g,60,70,' + (fn === 'vShack' ? '1' : '__h4.t') + ')');
+      expect(ink(c).lit > 8, fn + ' tier ' + t + ' drew nothing'); }
+    delete W.__h4;
   });
   await check('hub: the Rootway clears from the Map, and the Deepwood appears', () => {
     G.S.xp.woodcut = Math.max(G.S.xp.woodcut, 5000); G.give('mosslog', 10); G.give('thornsigil', 2);
@@ -454,7 +501,7 @@ async function run() {
     expect(G.S.rootway, 'not cleared'); expect(/The Deepwood/.test(sheetText()), 'the Map does not show the Deepwood');
     G.openSheet('hunt'); expect(/Bramblewolf/.test(sheetText()), 'Hunt does not list Deepwood foes');
     G.S.xp.woodcut = 1e6; G.trainNode('elderroot');
-    expect(G.REGION === 'deep' && G.task && G.task.obj.kind === 'elderroot' && !G.P.path.length, 'cannot train in the Deepwood');
+    expect(G.REGION === 'deep' && G.task && G.task.obj.kind === 'elderroot' && !('path' in G.P), 'cannot train in the Deepwood');
     G.trainNode('twigtree'); expect(G.REGION === 'hub' && G.task.obj.kind === 'twigtree', 'cannot come home');
     G.closeSheet();
   });
@@ -492,7 +539,7 @@ async function run() {
     expect(G.S.v === G.SAVE_V && G.S.xp.woodcut === 900 && G.S.xp.strength === 350 && G.S.bag.shiny === 7, 'progress lost: ' + JSON.stringify(G.S.xp));
     expect(G.REGION === 'hub', 'region ' + G.REGION);
     expect(/Hollowburrow has changed/.test(W.document.getElementById('mBox').textContent) && !W.document.getElementById('modal').hidden, 'no note about the new hub');
-    expect(!W.document.getElementById('tray').hidden && !G.P.path.length, 'not on the hub');
+    expect(!W.document.getElementById('tray').hidden && !('path' in G.P), 'not on the hub');
   });
 
   // A v1.5 island save: in the Deepwood with the Rootway cleared, chopping an Elderroot. It must load into
@@ -509,7 +556,7 @@ async function run() {
     W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
     expect(G.S.v === G.SAVE_V && G.S.xp.woodcut >= 1e5 && G.S.grubs[0] === 'chopsy' && G.S.restored.mossfoot && G.S.rootway, 'progress lost');
     expect(G.REGION === 'deep' && G.task && G.task.type === 'gather' && G.task.obj.kind === 'elderroot', 'task lost: ' + (G.task && G.task.obj && G.task.obj.kind));
-    expect(!G.P.path.length && G.deepFound(), 'walking, or the Deepwood is not found');
+    expect(!('path' in G.P) && G.deepFound(), 'walking, or the Deepwood is not found');
     expect(G.S.bag.elderlog > 3, 'no away gains');
     W.eval("closeModal()");
     G.hubRender(); expect(G.HIT.some(h => h.act.burrow === 'mossfoot'), 'the restored burrow is not in the village');

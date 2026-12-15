@@ -4,7 +4,7 @@
 /* =================== AUDIO =================== */
 let AC=null;function unlockAudio(){if(AC||!S.set.sound)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
 function tone(f,d,type='sine',v=.12,f2,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30};
+const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30,repair:[12,90,12,90,12,120,40],upgrade:[12,90,12,120,50]};
 function buzz(k,a){if(OFF||!S.set.haptic||!navigator.vibrate)return;let v=HAP[k];if(!v)return;if(k==='match'&&a>=2)v=12+a*4;try{navigator.vibrate(v)}catch(e){}}
 function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'combo':[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.07,null,i*.05));break;
@@ -24,6 +24,12 @@ function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'woodcut':tone(160,.12,'square',.06,90);break;case'mining':tone(900,.15,'triangle',.08,700);tone(1300,.08,'sine',.04);break;
   case'fishing':tone(300,.18,'sine',.08,650);break;case'forage':tone(500,.1,'sine',.06,750);break;
   case'smelt':case'carpentry':case'cooking':case'tinker':tone(420,.12,'triangle',.06,520);break;
+  // the repair moment (PLAN_hub.md H4): three hammer knocks on wood, a settling thump, then a warm hearth chord;
+  // an upgrade is two knocks and a brighter chord that climbs
+  case'repair':for(let i=0;i<3;i++){tone(230-i*12,.07,'square',.045,120,i*.13);tone(95,.1,'triangle',.06,60,i*.13)}tone(70,.3,'sine',.09,45,.4);
+    [392,494,587,784].forEach((f,i)=>tone(f,.7,'triangle',.05,null,.52+i*.07));tone(1568,.5,'sine',.02,null,.8);break;
+  case'upgrade':for(let i=0;i<2;i++){tone(260,.06,'square',.04,140,i*.12);tone(100,.09,'triangle',.05,65,i*.12)}
+    [523,659,784,1046,1318].forEach((f,i)=>tone(f,.45,'triangle',.05,null,.3+i*.06));tone(400,.5,'sine',.035,1600,.3);break;
   case'summon':[392,523,659,784,1046].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.09));break;
   case'hit':tone(140,.1,'square',.06,70);break;case'miss':tone(500,.06,'sine',.03,400);break;case'hurt':tone(110,.18,'sawtooth',.06,60);break;
   case'kill':tone(300,.25,'triangle',.07,80);break;case'level':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,null,i*.08));break;

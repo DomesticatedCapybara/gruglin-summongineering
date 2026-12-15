@@ -1,12 +1,7 @@
 // Gruglin Summongineering: The HTML UI: sheets, shop, bounties, goals, tips and the HUD.
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 'use strict';
-// Village input (drag, pinch, tap) lives in js/hub.js. interact() opens what an island object stands for (kept for old hooks).
-function interact(e){sfx('tap');
-  if(e.F){openSheet('foe',e);return}
-  if(e.type==='node'||e.type==='spot'){if(task&&task.obj===e)return;startNode(e);return}
-  if(e.type==='station'||e.type==='circle'){openSheet('station',e);return}
-  if(e.type==='sign'){if(e.kind==='burrow')S.seen.burrow=1;openSheet('sign',e)}}
+// Village input (drag, pinch, tap) lives in js/hub.js.
 
 /* =================== UI =================== */
 let stylesKey='',dirtyUI=true,sheetMode=null,sheetArg=null,actKey='',bagSel=null;
@@ -19,30 +14,11 @@ function portrait(g,size=96){const key=g+size;if(portraits[key])return portraits
   const look=g==='player'?{skin:'#7fbf4d',body:robeCol(),player:1}:GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
 const itemChip=(id,sm)=>`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
 const reqHTML=(cost)=>Object.entries(cost).map(([k,n])=>`<span class="${has(k,n)?'ok':'no'}">${itemChip(k,1)} ${S.bag[k]||0}/${n} ${ITEMS[k].n}</span>`).join('');
-function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='station')tip(arg.kind==='circle'?'circle':'station');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
+function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
 function closeSheet(){$('#sheet').hidden=true;sheetMode=null;dirtyUI=true}
 function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');const st=body.scrollTop;let title='',h='';
   if(HUB_SHEETS[sheetMode]){const r=HUB_SHEETS[sheetMode](sheetArg);title=r[0];h=r[1]}
-  else if(sheetMode==='station'){const o=sheetArg,ST=STATIONS[o.kind];title=ST.n;h+=`<p class="muted small" style="margin:0 2px 8px">${ST.d}</p>`;
-    if(o.kind==='circle'){h+=`<div class="sec">Call a Gruglin spirit</div>`;
-      for(const g of GRUB_ORDER){const G=GRUBS[g];const own=S.grubs.includes(g);if(own)continue;const lok=lv('summon')>=G.lvl;const can=lok&&Object.entries(G.cost).every(([k,n])=>has(k,n));
-        h+=`<div class="card"><div class="gcard"><img src="${lok?portrait(g):portraitSil()}" alt=""><div style="flex:1;min-width:0"><div class="t">${lok?G.n:'???'} <small>${lok?G.title:''}</small></div>
-        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span><b>${G.act.n}</b>: ${G.act.d}</p>`:`<p class="muted">Reach Summongineering ${G.lvl} to learn this summoning.</p>`}
-        ${lok?`<div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:''}</div></div></div>`;break}
-      if(S.grubs.length===GRUB_ORDER.length)h+=`<p class="muted small">Every spirit that lingers in Hollowburrow has answered. More may linger beyond the Rootway and the Bogroad.</p>`;
-      h+=`<div class="sec">Bind charms (Summongineering)</div>`}
-    for(const r of RECIPES[o.kind]){const out=Object.keys(r.out)[0],lok=lv(r.skill)>=r.lvl,ok=hasInputs(r),cur=task&&task.rec===r;
-      h+=`<div class="card"><div class="rec">${itemChip(out)}<div class="body"><div class="t">${ITEMS[out].n}${r.out[out]>1?' ×'+r.out[out]:''}</div>
-      <div class="d">${SKILLS[r.skill].i} Lv ${r.lvl} · ${r.t}s · ${r.xp} xp${ITEMS[out].heal?` · heals ${ITEMS[out].heal}`:''}${ITEMS[out].gear?' · '+gearText(ITEMS[out].gear):''}</div>
-      <div class="req">${reqHTML(r.in)}</div></div>
-      <div style="display:flex;flex-direction:column;gap:4px">${lok?`<button class="btn" data-act="craft" data-a="${r.id}" ${ok?'':'disabled'}>${cur?'Working':'Make'}</button>${o.kind!=='circle'&&!ITEMS[out].gear?`<button class="btn alt" data-act="craftB" data-a="${o.kind}:${r.id}">🎲 Board</button>`:''}`:`<button class="btn" disabled>Lv ${r.lvl}</button>`}</div></div></div>`}}
-  else if(sheetMode==='sign'&&sheetArg.kind==='cart'){title='Rummage Cart';S.seen.shop=1;tip('shop');h+=shopHTML();sheetMode='shop'}
   else if(sheetMode==='sign'){const o=sheetArg;title=o.rid&&R_(o.rid)?RESTORE[o.rid].n:o.label;h=signHTML(o)}
-  else if(sheetMode==='foe'){const f=sheetArg,F=f.F;title=`${F.n} · level ${F.lvl}`;const st=S.foeStars[f.kind]||0,bt=!!S.beaten[f.kind];
-    h+=`<div class="card"><div class="prow"><img src="${foePortrait(f.kind)}" alt=""><div class="body"><div class="st3">${starStr(st)}</div><div class="small muted">Drops ${ITEMS[F.drop[0]].n}.</div>${TRICKS[f.kind]?`<div class="small" style="margin-top:4px">🌀 ${TRICKS[f.kind]}</div>`:''}</div></div></div>
-    <button class="btn" data-act="battle" data-a="${f.kind}">⚔️ Battle (match-3)</button>
-    <p class="small muted">Battles reward more loot and xp than auto-hunting. Your stars here also raise auto-hunt drops by ${st*15}%.</p>
-    ${bt?`<button class="btn alt" data-act="autohunt">🔁 Auto-hunt ${F.n}s</button><p class="small muted">Your Summongineer fights on their own, even while you're away.</p>`:`<p class="small" style="color:var(--gold)">Win one battle against a ${F.n} to unlock auto-hunting.</p>`}`}
   else if(sheetMode==='play'){title='Play a board';S.seen.bounty=1;tip('bounty');if(task&&(task.type==='gather'||task.type==='fight'||(task.type==='refine'&&task.obj.kind!=='circle'&&!ITEMS[Object.keys(task.rec.out)[0]].gear)))h+=`<button class="btn" data-act="playNow" style="width:100%;margin-bottom:4px">🎲 Play a board for what you're doing now</button>`;h+=`<div class="sec">Bounties</div>${bountyHTML()}`;h+=`<p class="small muted" style="margin:10px 2px 8px">Boards don't interrupt what your Summongineer is doing. Spirit Surge: <b style="color:var(--violet)">${Math.round(S.surge||0)}%</b> (your next board starts with spirits ${Math.round((S.surge||0)*.6)}% charged).</p><div class="sec">Battles</div>`;
     const kinds=knownFoes();
     for(const k of kinds){const F=FOES[k];h+=`<div class="card"><div class="prow"><img src="${foePortrait(k)}" alt=""><div class="body"><div class="t" style="font-weight:800">${F.n} <span class="muted small">lv ${F.lvl}</span></div><div class="st3 small">${starStr(S.foeStars[k]||0)}${S.beaten[k]?' · auto-hunt unlocked':''}</div></div><button class="btn" data-act="battle" data-a="${k}">Battle</button></div></div>`}
@@ -59,9 +35,6 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
     if(bagSel&&!S.bag[bagSel])bagSel=null;
     if(bagSel){const it=ITEMS[bagSel];h+=`<div class="sec">Item</div><div class="card"><div class="info">${itemChip(bagSel)}<div style="flex:1"><b>${it.n}</b> ×${S.bag[bagSel]}<div class="small muted">${itemDesc(bagSel)}</div></div>${it.heal?`<button class="btn" data-act="eat" data-a="${bagSel}">Eat</button>`:''}</div></div>`}
     h+=`<div class="sec">Items</div>`+(ids.length?`<div class="grid">${ids.map(k=>`<button class="cell${k===bagSel?' sel':''}" data-act="bagsel" data-a="${k}">${itemChip(k)}<span>${S.bag[k]}</span><small>${ITEMS[k].n}</small></button>`).join('')}</div>`:`<p class="muted">Empty. Pick a skill in the village and tap Train to start gathering.</p>`)}
-  else if(sheetMode==='skills'){title='Skills';h+=`<div class="card small">Combat level <b>${combatLvl()}</b> · Max hit <b>${maxHit()}</b> · Defense <b>${pDef()}</b> · Max HP <b>${maxHP()}</b> · Foes defeated <b>${S.kills}</b><div class="small muted" style="margin-top:4px">Combat style (pick while fighting): ${Object.values(STYLES).map(x=>x[0]+' '+x[1]+': '+x[3]).join(' · ')}</div></div>`;
-    let grp='';for(const[k,s]of Object.entries(SKILLS)){if(s.g!==grp){grp=s.g;h+=`<div class="sec">${grp}</div>`}const l=lv(k),x=S.xp[k]||0,a=XPT[l],b=XPT[l+1]||a+1,p=l>=MAXL?100:(x-a)/(b-a)*100;const nx=nextUnlock(k);
-      h+=`<div class="sk"><span class="ic">${s.i}</span><span class="nm">${s.n}</span><span class="lv">${l}</span><div class="bar xpb"><i style="width:${p}%"></i></div><span class="nx">${Math.floor(x)} xp${l<MAXL?` · ${b-Math.floor(x)} to level ${l+1}`:''}${nx?` · Next: ${nx}`:''}</span></div>`}}
   else if(sheetMode==='gruglins'){title='Gruglins';h+=`<p class="small muted" style="margin:0 2px 8px">Party slots: ${S.party.length}/${partySlots()}${partySlots()<3?' (more slots open at Summongineering 12 and 24)':''}. Spirits in your party give their passive and an active button. The rest work jobs around Hollowburrow, even while you're away. Bond grows as spirits work with you; gift Shinies to speed it up.</p>`;
     for(const g of GRUB_ORDER){const G=GRUBS[g],own=S.grubs.includes(g);
       if(own){const ip=inParty(g);h+=`<div class="card"><div class="gcard"><img src="${portrait(g)}" alt=""><div style="flex:1;min-width:0"><div class="t">${G.n} <small>${G.title}</small></div>
@@ -148,18 +121,13 @@ function bountyHTML(){fillBounties();return S.bounties.map((b,i)=>{const done=b.
   <div class="bond" style="margin-top:6px"><div class="bar prog"><i style="width:${b.prog/b.goal*100}%"></i></div>${b.prog}/${b.goal}</div>
   <div class="req">${Object.entries(b.rw).map(([k,n])=>`<span>${itemChip(k,1)} ${n} ${ITEMS[k].n}</span>`).join('')}</div>
   <div style="margin-top:8px;display:flex;gap:6px">${done?`<button class="btn" data-act="claimB" data-a="${i}">Claim</button>`:`<button class="btn alt" data-act="rerollB" data-a="${i}" ${has('shiny',3)?'':'disabled'}>Swap (3 🪙)</button>`}</div></div>`}).join('')}
-function signHTML(o){if(o.kind==='cart'){sheetMode='shop';return shopHTML()}if(o.kind==='bounty'){S.seen.bounty=1;tip('bounty');return`<p style="margin-top:0" class="small muted">${esc(o.d)}</p>${bountyHTML()}`}let h=`<p style="margin-top:0">${esc(o.d)}</p>`;
+function signHTML(o){let h=`<p style="margin-top:0">${esc(o.d)}</p>`;
   if(o.kind==='burrow'&&o.rid){const B=RESTORE[o.rid];
     if(R_(o.rid))h+=`<div class="card"><b>${B.n}</b> <span class="muted small">(restored)</span><div class="small" style="margin-top:4px">${B.d}</div></div><p class="small muted">Warm light spills from the window again. Hollowburrow feels a little less empty.</p>`;
     else{const lok=lv(B.req[0])>=B.req[1],can=lok&&Object.entries(B.cost).every(([k,n])=>has(k,n));
       h+=`<div class="card"><div class="t" style="font-weight:800">Restore as the ${B.n}</div><div class="small" style="margin:4px 0">${B.d}</div>
       <div class="req"><span class="${lok?'ok':'no'}">${SKILLS[B.req[0]].i} ${SKILLS[B.req[0]].n} ${B.req[1]}</span>${reqHTML(B.cost)}</div>
       <div style="margin-top:8px"><button class="btn" data-act="restore" ${can?'':'disabled'}>Restore</button></div></div>`}}
-  else if(o.kind==='rootway'){if(S.rootway)h+=`<p>The roots have pulled back. The path north is open.</p><button class="btn" data-act="travel" data-a="deep">Travel to the Deepwood</button>`;
-    else{const lok=lv('woodcut')>=10,can=lok&&has('mosslog',10)&&has('thornsigil',2);
-      h+=`<div class="card"><div style="font-weight:800">Clear the Rootway</div><div class="small" style="margin:4px 0">Hack back the roots and burn sigils into them so they stay back.</div>
-      <div class="req"><span class="${lok?'ok':'no'}">🪓 Woodcutting 10</span>${reqHTML({mosslog:10,thornsigil:2})}</div><div style="margin-top:8px"><button class="btn" data-act="clearRoot" ${can?'':'disabled'}>Clear the roots</button></div></div>`}}
-  else if(o.kind==='homeway')h+=`<button class="btn" data-act="travel" data-a="hub">Travel home to Hollowburrow</button>`;
   else if(o.kind==='waystation'&&!S.grubs.includes('fernwhisk'))h+=`<p class="small muted">If her spirit lingers anywhere, the Summoning Circle back home could reach it.</p>`;
   return h}
 const starStr=n=>[1,2,3].map(i=>`<span class="${i<=n?'':'off'}">★</span>`).join('');
@@ -183,13 +151,12 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'hunt':huntFoe(a);renderSheet();break;
     case'playNow':closeSheet();playNow();break;
     case'lore':{const o=OBJ.find(o=>o.kind===a);openSheet('sign',o||{kind:a,label:"Fernwhisk's waystation",d:'A tiny lean-to of bark and string. Maps of the Deepwood are pinned inside, the last one half-finished. Each is signed with a careful little "F". Something here still feels warm.'});break}
-    case'craft':{const r=RECIPES[sheetArg.kind].find(r=>r.id===a);startRecipe(sheetArg,r);break}
     case'summon':callSpirit(a);break;
     case'closeModal':closeModal();if(S.intro&&S.hubNews)showHubNews();break;
     case'bagsel':bagSel=a;renderSheet();break;
     case'eat':{const it=ITEMS[a];if(S.hp>=maxHP()){toast('You are already at full HP');break}take(a);S.hp=Math.min(maxHP(),S.hp+healOf(a));sfx('eat');renderSheet();break}
-    case'party':{if(inParty(a))S.party=S.party.filter(x=>x!==a);else if(S.party.length<partySlots())S.party.push(a);syncComps();renderSheet();save();break}
-    case'set':{let v=b.dataset.v;v=v==='true'?true:v==='false'?false:(v!==''&&!isNaN(+v)?+v:v);S.set[b.dataset.a]=v;if(b.dataset.a==='lite'){buildGround()}resize();renderSheet();save();break}
+    case'party':{if(inParty(a))S.party=S.party.filter(x=>x!==a);else if(S.party.length<partySlots())S.party.push(a);dirtyUI=true;actKey='';renderSheet();save();break}
+    case'set':{let v=b.dataset.v;v=v==='true'?true:v==='false'?false:(v!==''&&!isNaN(+v)?+v:v);S.set[b.dataset.a]=v;resize();renderSheet();save();break}
     case'zoom':hubZoom(+a);break;
     case'copySave':{const t=$('#saveCode');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Save code copied'),()=>{document.execCommand('copy');toast('Save code copied')})}catch(err){document.execCommand('copy');toast('Save code copied')}break}
     case'loadSave':{const v=$('#saveCode').value.trim();try{const d=JSON.parse(decodeURIComponent(escape(atob(v))));if(!d.xp)throw 0;store.set(SAVEKEY,JSON.stringify(d));location.reload()}catch(err){toast("That code didn't work")}break}
@@ -199,7 +166,6 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'battle':openBattle(a);break;
     case'focus':openFocus(a);break;
     case'craftB':{const[st,id]=a.split(':');openCraft(st,id);break}
-    case'autohunt':{const f=sheetArg;closeSheet();startFight(f);break}
     case'bAgain':{const k=B.kind;bClose();openBattle(k);break}
     case'bAgainF':{const k=B.node;bClose();openFocus(k);break}
     case'bAuto':{const k=B.kind;bClose();huntFoe(k);break}
@@ -215,7 +181,6 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'clearRoot':clearRootway();renderSheet();break;
     case'burrow':S.seen.burrow=1;openSheet('sign',burrowSign(a));break;
     case'mapGo':mapGo(a);break;
-    case'travel':travel(a);break;
     case'gift':{if(!has('shiny',5))break;take('shiny',5);addBond(a,20);sfx('active');renderSheet();break}
   }});
 $('#shClose').addEventListener('click',closeSheet);
@@ -224,7 +189,7 @@ $('#bquit').addEventListener('click',()=>{if(!B)return;if(B.done){bClose();retur
 $('#bspirits').addEventListener('click',e=>{const b=e.target.closest('[data-bsp]');if(b)bUseSpirit(b.dataset.bsp)});
 $('#aFocus').addEventListener('click',e=>{e.stopPropagation();if(task&&task.type==='refine'&&task.obj.kind!=='circle'){openCraft(task.obj.kind,task.rec.id);return}if(task&&task.type==='gather')openFocus(task.obj.kind)});
 $('#gearBtn').addEventListener('click',()=>sheetMode==='settings'?closeSheet():openSheet('settings'));
-$('#aStop').addEventListener('click',()=>{stopTask();P.path=[]});
+$('#aStop').addEventListener('click',()=>stopTask());
 $('#trayH').addEventListener('click',()=>{trayOpen=!trayOpen;trayKey='';sfx('tap');renderTray()});
 $('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){sfx('tap');if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow})}return}$('#goal').classList.toggle('min')});
 $('#tipOk').addEventListener('click',dismissTip);
@@ -255,7 +220,6 @@ function currentGoal(){const g=S.got,n=k=>g[k]||0;
   for(const gid of GRUB_ORDER)if(!S.grubs.includes(gid)){const G=GRUBS[gid];if(lv('summon')<G.lvl)return{t:`Train Summongineering to ${G.lvl} by binding charms to call your next spirit.`,go:{sk:'summon'}};
     const ready=Object.entries(G.cost).every(([k,q])=>has(k,q));return{t:ready?`Everything is ready. Call ${G.n}'s spirit in 🔮 Summongineering!`:`Gather what ${G.n} needs: ${Object.entries(G.cost).map(([k,q])=>`${Math.min(S.bag[k]||0,q)}/${q} ${ITEMS[k].n}`).join(', ')}.`,go:ready?{sk:'summon'}:null,spirit:gid}}
   return{t:'Every spirit in Hollowburrow has answered. Keep training. New lands are coming!'}}
-function goalText(){return currentGoal().t}
 let GOAL={t:''};
 /* ---------- first-time tips ---------- */
 const TIPS={
@@ -266,8 +230,6 @@ const TIPS={
   fight:['Fights are automatic','You and your foe trade blows on your own. You eat food automatically below 45% HP. Pick a style at the bottom right: Stab trains Attack, Bash trains Strength, Guard trains Defense.','#styles'],
   food:['Running low?','You have no food. Catch Mudfish (Fishing) and cook them (Cooking). Food in your Bag heals you automatically mid-fight.'],
   faint:['Fainting is fine','When your HP runs out, the Circle pulls you home with full HP. You never lose items.'],
-  station:['Making things','Tap Train on a recipe. You keep making it until the materials run out. Greyed-out recipes show what higher levels unlock.'],
-  circle:['The Summoning Circle','Bind charms here to train Summongineering. When you have the materials listed for a spirit, call it back from the top of this list.'],
   spirit:['Your first spirit','Spirits in your party give a passive bonus all the time. Tap the spirit\'s button at the bottom left to use its active ability, then wait for the cooldown.','#actives'],
   jobs:['Spirits at work','Spirits who aren\'t in your party work a job around Hollowburrow and bring you materials, even while you\'re away. Swap spirits in the Gruglins menu.','#grubBtn'],
   bond:['Bond','Spirits build bond as they work with you. Each bond level makes their passive stronger and their cooldown shorter. At bond 5 their active is empowered. Gift Shinies to speed it up.'],

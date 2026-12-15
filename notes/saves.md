@@ -34,6 +34,9 @@ the village has shown so far; `checkBuilds()` plays a repair moment for each tie
 with what the save's progress already earned (`builtNow(s)`), so old players see their village rebuilt at once,
 with no burst of repair moments.
 
+**Upgrade threshold (v1.9, no version step):** skill buildings upgrade at level 20 instead of 15. A building's tier
+never drops below what `built` holds, so a v1.8 save upgraded at 15 to 19 keeps its upgrades.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

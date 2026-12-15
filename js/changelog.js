@@ -3,6 +3,15 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.9',d:'2026-12-15',t:'Hollowburrow, polished',n:[
+    'Rebuilding a building now has its own sound: hammer knocks and a warm chord. Upgrades get a brighter one.',
+    'Several rebuilt buildings have new, more detailed art.',
+    'A spirit moving into its new home now swings round on a curve with a few little hops.',
+    'Spirits in your party join in: they bob along while you work and send bits of what you\'re working on your way. At rest they look about.',
+    'Buildings are now upgraded at skill level 20 instead of 15, so there is more to look forward to. Anything already upgraded stays upgraded.',
+    'The Map lists what you\'ve rebuilt without counting what\'s left.',
+    'Lots of old code from the island days is gone, so the game loads a little lighter.',
+  ]},
   {v:'1.8',d:'2026-12-15',t:'Rebuilding Hollowburrow',n:[
     'Hollowburrow starts in ruins and comes back as you play. Train a skill and its building is rebuilt, then upgraded later on.',
     'A rebuild is a moment: building dust, a chime and a banner saying what the building is now.',
