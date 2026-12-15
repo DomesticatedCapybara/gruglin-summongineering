@@ -16,7 +16,7 @@ settings `#gearBtn`), `#goal`, `#tip`, `#bossbar`, `#bottom` (actives and the me
 
 ## Settings
 
-Sound, tips, vibration, board speed, install help, graphics (Lite), preview frame (phone frames for
+Sound, tips, vibration, board speed, board effects (Full / Calm, notes/board.md), install help, graphics (Lite), preview frame (phone frames for
 testing on a computer), camera zoom, What's new, move your save, start over. Values live in `S.set`.
 
 ## Changelog

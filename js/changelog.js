@@ -3,9 +3,17 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.5',d:'2026-12-14',t:'Battles worth thinking about',n:[
+    'A dial on the foe counts the moves until it attacks, with a chip for anything extra it does when it strikes. At 1 the foe winds up and glows.',
+    'Every foe has a weak spot and a tough spot, shown by the foe as tile icons: ▲ tiles hit it twice as hard, ▼ tiles do half.',
+    'A fully charged spirit gets a gold ring and a TAP badge. Its ability now flies from its portrait with a proper hit.',
+    'When the foe hits you, it lunges and slashes across your health bar. A blocked hit clangs off your shield.',
+    'New setting: Board effects. Calm turns off screen shake and flashes and shortens flying icons. It starts on Calm if your device asks for reduced motion.',
+    'The spirit buttons show which tile charges them, as a tile icon.',
+    'A tip shows the first time two specials sit side by side, and they wiggle toward each other.']},
   {v:'1.4',d:'2026-12-14',t:'Specials worth chasing',n:[
     'Swap two specials together to combine them: two line blasts make a cross, a line and a bomb make a three-wide cross, and two bombs make a huge blast with an aftershock.',
-    'Swap a Prism with a line blast or a bomb to turn every tile of that colour into one, then watch them all go off. Two Prisms still clear the whole board, now with a bigger show.',
+    'Swap a Prism with a line blast or a bomb to turn every tile of that shape into one, then watch them all go off. Two Prisms still clear the whole board, now with a bigger show.',
     'Line blasts now fly across the board as rockets, popping tiles one after another.',
     'Matched tiles pull together when they build a special.',
     'Reach 3 stars on a gathering or workshop board and a Gruglin Rush button appears: tap it to turn every move you have left into a line blast for extra haul.',

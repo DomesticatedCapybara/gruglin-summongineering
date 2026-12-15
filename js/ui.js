@@ -96,6 +96,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="sec">Tutorial tips</div>${seg('tips',[[true,'On'],[false,'Off']])}<div class="seg" style="margin-top:6px"><button data-act="replayTips">Replay all tips</button></div>
       <div class="sec">Vibration</div>${seg('haptic',[[true,'On'],[false,'Off']])}<p class="small muted" style="margin:4px 2px 0">Works on Android phones. iPhone browsers don't allow vibration.</p>
       <div class="sec">Board speed</div>${seg('bspeed',[[1,'Normal'],[1.5,'Fast'],[2.2,'Turbo']])}
+      <div class="sec">Board effects</div>${seg('fx',[['full','Full'],['calm','Calm']])}<p class="small muted" style="margin:4px 2px 0">Calm turns off screen shake and flashes and shortens flying icons.</p>
       <div class="sec">Install</div><p class="small muted" style="margin:0 2px">On iPhone: open the game in Safari, tap Share, then Add to Home Screen. On Android: open the browser menu and tap Install app or Add to Home screen. Installed from your GitHub page, the game also works offline.</p>
       <div class="sec">Graphics</div>${seg('lite',[[false,'Full'],[true,'Lite (faster)']])}
       <div class="sec">Preview frame (for testing on a computer)</div>${seg('frame',[['off','Off'],['duo','iPhone Duo (open)'],['max','iPhone 13 Pro Max']])}
@@ -284,7 +285,9 @@ const TIPS={
   deep:['The Deepwood','The creatures here hit hard, so bring food. The HOME signpost at the south edge takes you back. If you faint, you wake up at the Circle at home.'],
   boss:['Old Gnarl','Every 4th blow is a heavy Root Slam. Watch for its eyes glowing and the warning. Gloop\'s Bubble Shield and Mendle\'s Mossy Mend help a lot here.'],
   battle:['Match-3 battle','Swipe or tap two neighboring tiles to swap them and make lines of 3. Every match hits the foe. Moss heals you, Stone blocks, and Spark hits double. The foe strikes when its counter reaches zero.','#bspirits'],
-  specials:['Special tiles!','Match 4 for a line blast. Match in an L or T shape for a bomb. Match 5 in a row for a Prism: swap it with any tile to clear every tile of that color. Swap two specials together to combine them into a bigger blast.'],
+  specials:['Special tiles!','Match 4 for a line blast. Match in an L or T shape for a bomb. Match 5 in a row for a Prism: swap it with any tile to clear every tile of that shape. Swap two specials together to combine them into a bigger blast.'],
+  combo:['Two specials side by side!','Swap two specials into each other to combine them: two line blasts make a cross, a line and a bomb a three-wide cross, two bombs a huge blast. A Prism with a line or bomb turns every tile of that shape into one.'],
+  foeread:['Read your foe','The dial on the foe counts the moves until it attacks. At 1 it winds up, so block with Stone or finish it first. Tiles marked ▲ hit this foe twice as hard; tiles marked ▼ do half.','#bintent'],
   rush:['Gruglin Rush!','You reached 3 stars. Tap ⚡ Gruglin Rush to turn every move you have left into a line blast for extra haul.'],
   autohunt:['Auto-hunt unlocked','You beat this foe, so your Summongineer can now hunt it on their own, even while you\'re away. Better stars mean better auto-hunt drops.'],
   focus:['Focus boards','You have 20 moves. Match this spot\'s tiles for a big haul. Stars earn Mastery: idle gathering here gets 10% faster per star, for good. You\'ll also be Inspired: this skill runs 50% faster for 10 minutes.'],
@@ -310,7 +313,7 @@ const TIPS={
 };
 let tipQ=[],curTip=null;
 function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
-const BOARD_TIPS=new Set(['rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
+const BOARD_TIPS=new Set(['combo','foeread','rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
 function pumpTips(){if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
@@ -331,7 +334,7 @@ function updateHUD(){
   const want=new Set();if(GOAL.ui)want.add(GOAL.ui);if(curTip&&TIPS[curTip][2])want.add(TIPS[curTip][2]);
   for(const el of document.querySelectorAll('.pulse'))if(![...want].some(q=>el.matches(q)))el.classList.remove('pulse');
   for(const q of want){const el=document.querySelector(q);if(el&&!el.hidden)el.classList.add('pulse')}
-  $('#tip').classList.toggle('top',!!B);$('#surgeFill').style.width=(S.surge||0)+'%';$('#aFocus').hidden=!(task&&(task.type==='gather'||(task.type==='refine'&&task.obj.kind!=='circle')));if(B)bHUD();
+  $('#tip').classList.toggle('top',!!B);$('#tip').classList.toggle('up',!!B&&!$('#brush').hidden);$('#surgeFill').style.width=(S.surge||0)+'%';$('#aFocus').hidden=!(task&&(task.type==='gather'||(task.type==='refine'&&task.obj.kind!=='circle')));if(B)bHUD();
   pumpTips();
   $('#pname').textContent=lv('summon')>=30?'Big Grug':lv('summon')>=15?'Warren Keeper':'Summongineer';
   const fighting=task&&task.type==='fight';const sb=$('#styles');sb.hidden=!fighting;

@@ -35,7 +35,7 @@ before `bWin`).
 - **Combos** (`bCombo`, two specials swapped; blasts centre on the cell the dragged tile lands on):
   Line+Line = cross; Line+Bomb = 3-wide cross; Bomb+Bomb = 5×5, then a 3×3 aftershock (`B.after`,
   fired when the board settles); Prism+Line / Prism+Bomb = `bStorm`: every tile of the other
-  special's colour becomes that special (beams in `B.beams`), then they fire one after another;
+  special's type (same shape) becomes that special (beams in `B.beams`), then they fire one after another;
   Prism+Prism = the whole board, rippling out. `COMBO_FX` holds each one's shake, hit-stop, glow,
   sound and word (the word, not a colour, names it).
 - **Balance:** the `fired` count passed to `onClear` is capped at 4, and combos add
@@ -57,6 +57,47 @@ before `bWin`).
   at 0.4× and the board at 0.35×. At the end of that turn `bKO()` enters phase `ko`: once the
   flights land, the foe zooms and topples (header sprite) for 0.9 s, then `bWin()`. Tapping ✕
   once the foe is beaten (`B.won`) still calls `bWin()`, so an impatient tap never loses the win.
+
+## Foe intents and weaknesses
+
+- **Intent** (`bIntent`, called from `bHUD`): `#bdial` sits on the portrait's corner (`#bport`)
+  with a sword and the moves until the next attack (`B.until`); its ring fills as the attack
+  nears. At 1 (`bWinding()`) it turns bright, grows and shows "!", and the header foe leans back
+  and glows. `#bintent` under the HP bar holds chips: the trick that comes with the attack
+  (`TRICK_IC`; `bNextTrick` shows `💥 ROOT SLAM` before Old Gnarl's 4th blow), ▲ weak tile ×2,
+  ▼ resisted tile ½ (tile shape icons from `tileIconURL`), and Grubcrab's shell left. `#bsub` is
+  empty in battle now. Chips are rebuilt only when their key changes.
+- **Weaknesses** (`WEAK`, `bElMult(e)`): ×2 for the weak element, ×0.5 for the resisted one, on
+  top of Spark's own ×2 (so a Spark-weak foe takes ×4 per Spark tile). Stone's block is not
+  halved. Moss never hurts, so resisting Moss halves Moss healing. The sword label says
+  `▲WEAK` or `▼resist` and the matching chip pings (`bPing`). `bBestMove` (the hint) prefers
+  weak-tile matches a little.
+- **Balance** (bot, 6 battles each, early levels; before → after): Mudslug 3.5 → 1.7 swaps,
+  Thornback 7.8 → 5.5, Grubcrab 12.5 → 8.8; all won both ways. Three of six foes are weak to
+  Spark, so weaknesses mostly make battles shorter: more forgiving, not less. The only new cost
+  is half Moss healing against Bramblewolf and Old Gnarl.
+- **The foe's hit** (`bEnemyAttack`): `B.lunge` (the header foe swells toward you), then either
+  `B.slash` (three white strokes across `#bpbar`) plus `B.edge` (a red vignette scaled by
+  damage / max HP) and a short hit-stop, or `B.clang` (a shield icon and ring on the block end of
+  the bar, "CLANG!", the clang sound) when block soaks it. Drawn by `bAtkDraw` on `#bfx`.
+- **Charged spirits:** `.bsp.full` gets a gold ring and a `TAP` badge; the corner badge is the
+  tile shape that charges it (not a colour dot). `bUseSpirit` adds a hit-stop, a shake, the
+  ability's name as a word and a ring of sparks, and damage, block and heal abilities fly from
+  the portrait (`fxLaunch(..., {from})`).
+
+## Board effects (Full / Calm)
+
+`S.set.fx` (`'full'` or `'calm'`; new saves get `defaultFx()`, Calm when
+`prefers-reduced-motion` is set). `bCalm()` turns off board shake, the hurt/glow/edge flashes, the
+foe's white flash and hit jitter, and CSS pulses (`body.calm`); flights take 0.6× as long.
+Hit-stops, words and sounds stay.
+
+## First-time tips on boards
+
+`combo`: the first time two specials sit side by side at the end of a turn (`bComboTip`), a tip
+explains combos and the pair wiggles toward each other (`B.hint`). `foeread` follows the first
+`battle` tip and explains the dial and ▲/▼. While the Gruglin Rush button shows, tips move to the
+top of the screen (`#tip.up`) so the button stays reachable.
 
 ## Flights
 
@@ -80,5 +121,6 @@ zero (tested).
 
 `PLAN_match3_feel.md` holds the agreed plan. Phase 1 (touch and motion) shipped in v1.2; Phase 2
 (payoff: combat icons that fly) shipped in v1.3. Phase 3 (special combos, travelling line blasts,
-Gruglin Rush, knockout slow motion) shipped in v1.4. Phase 4 (foe intents and weaknesses) is next. Update the plan's status line and this
-section when a phase ships.
+Gruglin Rush, knockout slow motion) shipped in v1.4. Phase 4 (foe intents, weaknesses, charged spirits, the foe's hit, Full/Calm effects)
+shipped in v1.5. All four phases are done. Update the plan's status line and this section when
+a phase ships.

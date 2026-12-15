@@ -75,6 +75,15 @@ Gaps, roughly by impact:
 > Focus boards never end with moves left on their own, so the Rush is opt-in once 3 stars are
 > reached; star thresholds needed no retune. Balance notes: notes/board.md "Specials and combos".
 
+> **Phase 4 shipped in v1.5:** foe intents (an attack dial on the portrait that winds up at 1, a
+> trick chip, `💥 ROOT SLAM` before Old Gnarl's 4th blow), weaknesses from the table as ▲/▼ tile
+> icons, charged spirits with a gold ring, TAP badge and an ability that flies from the portrait
+> with a hit-stop, and the foe's hit (lunge, slash across the HP bar, edge flash, shield clang).
+> The Full / Calm board-effects setting from "Accessibility and settings" shipped with it.
+> Open question for Andy: Moss never deals damage, so for the two foes that resist Moss
+> (Bramblewolf, Old Gnarl) resisting it halves Moss healing instead. Balance notes:
+> notes/board.md "Foe intents and weaknesses".
+
 ## Phase 2: Payoff (satisfying)
 
 - **Tiles fly to their target** (the biggest single win). On a battle board:

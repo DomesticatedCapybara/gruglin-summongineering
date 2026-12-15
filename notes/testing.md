@@ -33,6 +33,14 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - Gruglin Rush appears only at 3 stars, locks input, spends every move left and adds haul.
 - A battle knockout plays slow motion and a topple before the result box opens.
 - The score shown in the board HUD matches `B.score`.
+- Weaknesses: Spark ×4 and Water ×½ against Mudslug, Water ×2 and Stone ×½ against Thornback,
+  half Moss healing against Bramblewolf.
+- The intent dial shows `B.until` and winds up at 1; chips show the trick (Root Slam before Old
+  Gnarl's 4th blow) and ▲/▼ shape icons.
+- A foe hit slashes and flashes; a blocked one clangs. Calm: no edge flash, shorter flights,
+  `body.calm`; the default follows `prefers-reduced-motion`.
+- A full spirit shows TAP and a shape badge; its ability flies with a hit-stop.
+- Two adjacent specials give the one-time combo tip.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - An old (v1, pre-migrate) save object migrates, and loads in the game with its progress kept.
