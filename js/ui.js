@@ -227,7 +227,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
   }});
 $('#shClose').addEventListener('click',closeSheet);
 $('#brush').addEventListener('click',()=>{unlockAudio();bRush()});
-$('#bquit').addEventListener('click',()=>{if(!B)return;if(B.done){bClose();return}if(B.mode==='focus')bFocusEnd();else bClose()});
+$('#bquit').addEventListener('click',()=>{if(!B)return;if(B.done){bClose();return}if(B.mode==='focus')bFocusEnd();else if(B.won)bWin();else bClose()}); // a won battle still pays out if ✕ is tapped during the knockout
 $('#bspirits').addEventListener('click',e=>{const b=e.target.closest('[data-bsp]');if(b)bUseSpirit(b.dataset.bsp)});
 $('#aFocus').addEventListener('click',e=>{e.stopPropagation();if(task&&task.type==='refine'&&task.obj.kind!=='circle'){openCraft(task.obj.kind,task.rec.id);return}if(task&&task.type==='gather')openFocus(task.obj.kind)});
 $('#gearBtn').addEventListener('click',()=>sheetMode==='settings'?closeSheet():openSheet('settings'));

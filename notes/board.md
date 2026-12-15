@@ -55,7 +55,8 @@ before `bWin`).
   Rush only appears after 3 stars.
 - **Battle knockout:** `bWon()` (in place of `B.won=true`) starts 1.1 s of slow motion: flights
   at 0.4× and the board at 0.35×. At the end of that turn `bKO()` enters phase `ko`: once the
-  flights land, the foe zooms and topples (header sprite) for 0.9 s, then `bWin()`.
+  flights land, the foe zooms and topples (header sprite) for 0.9 s, then `bWin()`. Tapping ✕
+  once the foe is beaten (`B.won`) still calls `bWin()`, so an impatient tap never loses the win.
 
 ## Flights
 

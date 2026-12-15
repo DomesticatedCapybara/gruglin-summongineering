@@ -178,6 +178,14 @@ async function run() {
     expect(slow, 'no slow motion'); expect(ko, 'no knockout topple'); expect(B().done && G.S.beaten.mudslug, 'battle not won');
   });
 
+  await check('tapping ✕ during the knockout still wins the battle', () => {
+    strong(); G.S.beaten.thornback = 0; G.openBattle('thornback'); settle();
+    for (let i = 0; i < 60 * 60 && B() && B().phase !== 'ko'; i++) { if (B().phase === 'idle') { B().ehp = Math.min(B().ehp, 1); const m = G.bBestMove(); G.bTrySwap(m[0], m[1]); } step(); }
+    expect(B().phase === 'ko' && !B().done, 'never reached the knockout');
+    W.document.getElementById('bquit').click();
+    expect(B() && B().done && G.S.beaten.thornback, 'the win was lost');
+  });
+
   await check("Settings -> What's new lists this version first", () => {
     G.openSheet('changelog');
     const d = W.document, ver = d.title.match(/v([\d.]+)/)[1];
