@@ -90,6 +90,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
         <p class="small" style="color:${emp(g)?'var(--gold)':'var(--mute)'}">${emp(g)?'Empowered':'At Bond 5'}: ${EMP[g]}</p>${bondBar(g)}${ip?'':`<p class="small">🛠️ ${JOBS[g].d}, every ${Math.round(JOBS[g].t/(pm(g)*(R_('neighbors')?1.25:1)))}s</p>`}
         <div style="margin-top:8px"><button class="btn ${ip?'alt':''}" data-act="party" data-a="${g}" ${!ip&&S.party.length>=partySlots()?'disabled':''}>${ip?'Send to work':'Add to party'}</button> <button class="btn alt" data-act="gift" data-a="${g}" ${has('shiny',5)?'':'disabled'}>Gift 5 🪙</button></div></div></div></div>`}
       else h+=`<div class="card"><div class="gcard"><img src="${portraitSil()}" alt=""><div><div class="t">???</div><p class="muted">A faint presence. It can be called at the Circle with Summongineering ${G.lvl}.</p></div></div></div>`}}
+  else if(sheetMode==='changelog'){title="What's new";h+=changelogHTML()}
   else if(sheetMode==='settings'){title='Settings';const seg=(key,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="${S.set[key]===v?'on':''}" data-act="set" data-a="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
     h+=`<div class="sec">Sound</div>${seg('sound',[[true,'On'],[false,'Off']])}
       <div class="sec">Tutorial tips</div>${seg('tips',[[true,'On'],[false,'Off']])}<div class="seg" style="margin-top:6px"><button data-act="replayTips">Replay all tips</button></div>
@@ -99,6 +100,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="sec">Graphics</div>${seg('lite',[[false,'Full'],[true,'Lite (faster)']])}
       <div class="sec">Preview frame (for testing on a computer)</div>${seg('frame',[['off','Off'],['duo','iPhone Duo (open)'],['max','iPhone 13 Pro Max']])}
       <div class="sec">Camera</div><div class="seg"><button data-act="zoom" data-a="-1">Zoom out</button><button data-act="zoom" data-a="0">Reset</button><button data-act="zoom" data-a="1">Zoom in</button></div><p class="small muted">You can also pinch to zoom.</p>
+      <div class="sec">What's new</div><div class="seg"><button data-sheet="changelog">What's new in v${VERSION}</button></div>
       <div class="sec">Move your save between devices</div><p class="small muted" style="margin:0 0 6px">Copy this code on one device and paste it on the other, then tap Load.</p><textarea id="saveCode">${esc(exportSave())}</textarea>
       <div class="seg" style="margin-top:6px"><button data-act="copySave">Copy code</button><button data-act="loadSave">Load pasted code</button></div>
       <div class="sec">Danger zone</div><button class="btn alt" data-act="reset" id="resetBtn">Start over</button>

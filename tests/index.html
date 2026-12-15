@@ -113,6 +113,23 @@ async function run() {
     });
   }
 
+  await check("Settings -> What's new lists this version first", () => {
+    G.openSheet('changelog');
+    const d = W.document, ver = d.title.match(/v([\d.]+)/)[1];
+    expect(d.getElementById('shTitle').textContent === "What's new", 'title ' + d.getElementById('shTitle').textContent);
+    const first = d.querySelector('#shBody .card');
+    expect(first && first.textContent.startsWith('v' + ver + ' '), 'first entry is not v' + ver + ': ' + (first && first.textContent.slice(0, 30)));
+    d.getElementById('shClose').click();
+  });
+
+  await check('sw.js caches every file the page loads', async () => {
+    const sw = await (await fetch('../sw.js', { cache: 'no-store' })).text();
+    const files = [...W.document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=manifest],link[rel=icon],link[rel=apple-touch-icon]')]
+      .map(e => e.getAttribute('src') || e.getAttribute('href'));
+    const missing = files.filter(f => !sw.includes("'" + f + "'"));
+    expect(files.length > 10 && !missing.length, 'not in sw.js FILES: ' + missing.join(', '));
+  });
+
   // An old v1 save (shape from v1.0 to v1.3): no strength xp, no beaten map, missing settings, in the
   // Deepwood without the rootway. It must load with its progress kept.
   const OLD = { v: 1, xp: { woodcut: 900, mining: 400, attack: 350, defense: 120 }, bag: { shiny: 7 }, got: { goo: 3, thorn: 1, shiny: 7 },

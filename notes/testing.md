@@ -29,7 +29,10 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - A Focus board ends after 20 moves.
 - Nothing stays in `B.pend` after flights land.
 - The score shown in the board HUD matches `B.score`.
-- An old (v1, pre-migrate) save object loads through `migrate` with its progress kept.
+- Settings → What's new lists the current version first.
+- `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
+- An old (v1, pre-migrate) save object migrates, and loads in the game with its progress kept.
+- No script errors, and the player's save key is never written.
 
 ## Adding a check
 
