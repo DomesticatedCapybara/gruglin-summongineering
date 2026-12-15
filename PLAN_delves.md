@@ -8,7 +8,9 @@
   back.
 - **Fights:** skirmish boards for ordinary monsters; full boards for elites and the boss.
 - **The map's look** is chosen from the D0 mockups (`mockups/delves_d0.html`, built 2026-12-14:
-  A island-style isometric, B flat tokens, C tabletop). Awaiting Andy's pick.
+  A island-style isometric, B flat tokens, C tabletop). **Andy picked C · Tabletop** on 2026-12-14:
+  a square grid for easy taps, raised walls with front faces, standing sprites, and the whole
+  floor on one screen. The shared HUD in the mockup goes with it. D1 builds this look.
 - **Floors:** 3 floors plus the boss at first; 5 floors in later delves.
 - **Monsters:** existing foes plus 2–3 new delve-only monsters, kept as a surprise.
 - **Working name:** "the Deep Burrows" (the first suggestion), until Andy names it.
