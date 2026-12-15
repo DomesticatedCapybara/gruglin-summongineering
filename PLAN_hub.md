@@ -1,0 +1,125 @@
+# Plan: the village hub (from overworld to menus)
+
+**Status:** a draft for Andy (2026-12-14). Nothing is built. The mockups (phase H0) come first.
+
+**The idea, in Andy's words:**
+- "The main screen would show our main Gruglin as well as the selectable skills, clicking the
+  skill would take you to that skills menu. You can choose what you want to train on. This hub
+  area would be the main focus when not in the match 3/combat etc. This is where you would see the
+  upgrades, your summoned Gruglins working etc."
+- "The main menu/hub area could be a mockup of a run-down Gruglin village."
+- "When training you should see the Gruglin in the overworld environment working that skill, a
+  vignette of what would have been seen in our original version."
+
+**Why:** the game now centres on its match-3 boards. Walking across islands to reach a tree is
+travel with no decisions in it, and it costs taps on a phone.
+- A hub gets you from "I want to chop" to training, or to a board, in two taps.
+- Progress reads better as lists ("next unlock at level 8").
+- New content becomes a row in a table instead of something placed on a map.
+- The delves (PLAN_delves.md) become the one place where you move through space, which makes them
+  feel special.
+
+The structure borrows the menu-driven idle genre: a skill list, a page per skill and actions you
+choose. Original art and names only.
+
+## The hub: Hollowburrow, run down
+
+Phone portrait, top to bottom:
+
+1. **The top bar,** as today: name, level, HP, Spirit Surge and Settings.
+2. **The village scene** (about half the screen): an isometric scene of Hollowburrow in ruins,
+   drawn with the island art that exists today.
+   - **Your Gruglin** stands in the middle by the Summoning Circle. While training, a small
+     "now training" chip shows the skill icon and a progress ring.
+   - **Each summoned spirit works at its own spot,** using the same working animations as the
+     overworld: Chopsy hacks at a stump, Clonk chips at a rock, Gloop fishes the well, Mendle tends
+     a garden patch, and Sparkwick fires the smelter. The village fills up as you summon more.
+   - **Stations are buildings:** the Grub Smelter, the Sawbench, the Cookpot, the Tinker Bench
+     and the Summoning Circle. Tapping one opens its page.
+   - **Upgrades show in the scene:** a better tool, a built station, a repaired roof.
+3. **The skill buttons,** in their groups: Gathering (Woodcutting, Mining, Fishing, Foraging),
+   Refining (Smelting, Carpentry, Cooking, Tinkering), Combat and Summoning. Each button shows the
+   skill's icon, its level and a thin XP bar.
+4. **The bottom bar:** Bag, Gruglins (the spirits), Hunt (fights), Map (places), and Play, which
+   jumps to a board.
+
+### Rebuilding the village is the progress you can see
+- The village starts as rubble: broken roofs, empty workshops, a cold Summoning Circle.
+- As you level up, summon spirits and finish goals, buildings get repaired. A repair is a short
+  moment of building dust, a chime and the spirit moving in.
+- **This is the story told in pictures:** the last Gruglin brings the warren back to life.
+- **Surprise reveals still apply.** Rubble is just rubble: it never shows what will be built
+  there. A new building's purpose is shown only when it's rebuilt. The delve door appears only
+  when delves unlock (PLAN_delves.md D3).
+
+## Skill pages
+
+Tapping a skill, or that skill's spot in the village, opens its page:
+
+1. **The vignette** at the top: your Gruglin working that skill in the overworld setting where it
+   used to happen, such as chopping a Twiggle Tree in the grove or casting into Murky Ripples. It
+   reuses the island art, the node art and the working animations. When you're training something
+   else, the vignette shows the chosen node waiting.
+2. **The level,** XP to the next level, and the next unlock ("Mossy Oak at Woodcutting 8").
+3. **The list of things to train** (nodes for gathering, recipes for refining), grouped by place
+   (the home grove, the Rootway, the Deepwood). Each row shows the item, the level needed, the time
+   and the XP, with two buttons:
+   - **Train:** works it idly, as tapping a node does today. Only one thing trains at a time, as
+     now.
+   - **Focus:** plays that node's match-3 board for a burst.
+   - A locked row shows its level as a padlock and a number. A place that hasn't been found yet
+     isn't listed at all.
+4. **The spirit for this skill,** if summoned: its portrait, its passive and its bond level.
+
+## Other pages
+- **Hunt:** foes listed by place, each with its vignette (the foe in its habitat), level, drops
+  and a Fight button that opens the battle board. Phase 4's intents and weaknesses work unchanged.
+- **Map:** an illustrated map of the places you've found, such as Hollowburrow, the Rootway, the
+  Bogroad and the Deepwood. It replaces walking:
+  - Tapping a place shows what's there: its nodes, foes and stations.
+  - Clearing a way (such as the Rootway: "Woodcutting 10, 10 Mossy Oak Logs and 2 Thorns") is a
+    button on the map.
+  - Places you haven't discovered stay hidden.
+- **Gruglins, Bag and Settings** stay as today's sheets.
+
+## What changes in the code
+- **Kept as they are:** saves, skills, items, recipes, the idle timer and offline catch-up, goals,
+  spirits, every board and the delves.
+- **Retired:** free walking on the islands (tap-to-walk, pathing, island travel). Walking now
+  happens only in delves.
+- **Reused:**
+  - the island and node art (`js/render.js`) for the vignettes and the village;
+  - the working animations for the Gruglin and the spirits;
+  - the sheets in `js/ui.js`.
+- **Saves:** the position and island fields stop being used. A `migrate` step keeps old saves
+  loading (notes/saves.md).
+- **Tips and goals** that say "tap the tree" or "walk to" are rewritten for the hub.
+
+## Build phases (one fresh session each)
+
+| Phase | Builds | Done when |
+| --- | --- | --- |
+| **H0 Mockups** | Mockups on real game frames, beside today's island screen: the village hub (run-down and half-rebuilt), a skill page with its vignette (Woodcutting), and Hunt. Two styles of village: a dense diorama, and a sparse scene with more room for buttons | Andy picks a style |
+| **H1 Hub and skill pages** | The hub screen and skill pages, wired to the actions that exist today; Train and Focus; the bottom bar; walking retired; save migrate; tips rewritten | The whole game plays from the hub with no walking. Tests cover training, Focus, a fight and an old save loading |
+| **H2 Living village** | Vignettes on skill and Hunt pages; spirits working in the village; the now-training chip | Every skill has a vignette, and every summoned spirit is visibly at work |
+| **H3 Rebuilding and the map** | Rubble to rebuilt buildings as progress; the repair moment; the Map page with places and clearing ways; reveals | A new save starts in ruins and rebuilds through play. Nothing hints at what's locked |
+| **H4 Polish** | Feel and sound pass, balance, removing dead overworld code (a dead-code sweep), What's new | The test page prints TEST OK. Old code is gone |
+
+**Order with the delves:** delves D2 (encounters) doesn't touch the world and can go any time.
+D3 places the delve door on the home island, so do H1 before D3 and put the door in the village.
+
+**Size:** about the same as the delves. H1 is the big switch; H2 and H3 are mostly art.
+
+## Open questions for Andy (suggested default first)
+
+1. **Rebuilding as progress:**
+   - (default) Yes: the village starts in ruins and buildings come back as you play.
+   - Or it stays a static run-down backdrop.
+2. **Walking:**
+   - (default) No free walking on the hub at all; tap the village to open things.
+   - Or keep walking inside the village only.
+3. **The Map page:**
+   - (default) An illustrated map of the places you've found.
+   - Or a simple list of places.
+4. **Timing:** the new player is testing the island version now. Their feedback (is walking fun
+   or a chore?) should go into H0. Default: wait for it before H1, but H0 mockups can start now.
