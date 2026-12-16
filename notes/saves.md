@@ -53,6 +53,10 @@ tutorial), `tips` (empty), `coach` (null), `coachT` (0) and `bossSeen` (1 if the
 the boss's horn doesn't play again). Monsters keep the kinds they were saved with, so a run made before the D5 floor
 pools carries on unchanged.
 
+**v7 -> v8 (C1, PLAN_character.md):** `me` (your Gruglin: `{name,look,st,skin}`, notes/ui.md "Your Gruglin's look")
+starts `null`, which draws today's look in Moss, so old saves look the same. A save that had begun (`intro`) gets
+`meAsk=1`: the "Who are you?" card (C2) shows once, with Keep as is. `setMe()` clears `meAsk`.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

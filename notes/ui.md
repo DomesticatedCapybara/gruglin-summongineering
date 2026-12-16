@@ -220,3 +220,18 @@ left off every page, the tray's unlock notes and level-up banners. Pages: skill 
 
 Andy is deutan. Tile elements differ by shape as well as colour (`bShape`, themed art); bars carry
 numbers; stars use filled and hollow shapes. Keep it so for anything new.
+
+## Your Gruglin's look (PLAN_character.md C1)
+
+`S.me={name,look,st,skin}` (notes/saves.md). `PLOOKS` (`js/ui.js`) lists the styles for each look, the default first:
+Girl `g` (Braids, Bow, Flower hood), Boy `b` (Bushy brow, Floppy hat, Chunky) and Either `t` (today's cone-hat look).
+`PSKINS` holds Moss (today's), Fern (lighter), Bog (darker) and Lichen (greyer). `meOf()` reads `S.me` with every field
+checked (null or a bad value falls back to today's look in Moss). **Every place you are drawn uses `meLook(extra)`**:
+the village sprite (`js/hub.js`), skill scenes (`js/vignette.js`), the delve map (`js/delve.js`) and `portrait('player')`
+(`js/ui.js`). Never build the player's look by hand. `setMe(m)` changes it (the C2 card, test mode), saves and clears
+the portrait cache, as `wear()` does for robes. The app icon (`js/main.js`) keeps today's look.
+
+In `drawGruglin` the player branch reads `o.pres` and `o.st`; spirits ignore them. Each style has a **signature
+outline** (bow, braids, hood with frilled hem, raised goggles, drooping hat tip, wide brim and build), so they differ
+by silhouette, not colour; the test compares their outlines. The hood is robe cloth and takes the robe colour; hair
+(dark brown), bow and flower (cream) and gold trim keep fixed colours that stand apart from every robe by brightness.

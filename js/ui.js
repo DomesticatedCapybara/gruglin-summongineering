@@ -11,7 +11,7 @@ function showModal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true}
 const portraits={};
 function portrait(g,size=96){const key=g+size;if(portraits[key])return portraits[key];const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');const s=size/52;
-  const look=g==='player'?{skin:'#7fbf4d',body:robeCol(),player:1}:GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
+  const look=g==='player'?meLook():GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
 const itemChip=(id,sm)=>`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
 const reqHTML=(cost)=>Object.entries(cost).map(([k,n])=>`<span class="${has(k,n)?'ok':'no'}">${itemChip(k,1)} ${S.bag[k]||0}/${n} ${ITEMS[k].n}</span>`).join('');
 function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='delve')tip('delve');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
@@ -79,6 +79,16 @@ const ROBES={violet:['Royal Violet','#5b3f8c'],moss:['Moss Green','#3f6b34'],emb
 const AURAS={pale:['Pale Blue','170,230,255'],gold:['Warm Gold','255,215,120'],rose:['Rose','255,160,200'],verdant:['Verdant','160,255,150'],violet:['Starlight','200,170,255']};
 const robeCol=()=>(ROBES[S.cos.robe]||ROBES.violet)[1];
 const auraRGB=()=>(AURAS[S.cos.aura]||AURAS.pale)[1];
+// Your Gruglin's look (C1, PLAN_character.md): S.me={name,look,st,skin}. look g (she), b (he) or t (they, today's look);
+// st is the style inside the look, the first one listed is its default. Each style has its own signature outline.
+const PSKINS={moss:['Moss','#7fbf4d'],fern:['Fern','#a8d66c'],bog:['Bog','#5b8c38'],lichen:['Lichen','#8fa87a']};
+const PLOOKS={g:{braids:'Braids',bow:'Bow',hood:'Flower hood'},b:{brow:'Bushy brow',floppy:'Floppy hat',chunky:'Chunky'},t:{cone:"Today's look"}};
+// the look to draw: S.me with every field checked, today's look while S.me is null
+function meOf(){const m=S.me||{},look=PLOOKS[m.look]?m.look:'t',st=PLOOKS[look][m.st]?m.st:Object.keys(PLOOKS[look])[0];return{name:m.name||'',look,st,skin:PSKINS[m.skin]?m.skin:'moss'}}
+// the drawGruglin options for you, used by every place you are drawn (village, skill scenes, delve map, portraits)
+function meLook(extra){const m=meOf();return{skin:PSKINS[m.skin][1],body:robeCol(),player:1,pres:m.look,st:m.st,...extra}}
+// change your look (the C2 card and test mode): redraws every portrait
+function setMe(m){S.me=Object.assign({},S.me,m);S.me=meOf();S.meAsk=0;for(const key in portraits)delete portraits[key];actKey='';dirtyUI=true;save()}
 const SHOP=[
   {sec:'Boosts',id:'tonic',n:'Focus Tonic',i:'🧪',p:10,d:'+5 moves on your next Focus or Workshop board.',kind:'boost'},
   {sec:'Boosts',id:'brew',n:'Battle Brew',i:'🍺',p:12,d:'Your next battle starts with spirits 50% charged and 20 block.',kind:'boost'},

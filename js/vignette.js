@@ -198,7 +198,6 @@ function sceneLive(g,sk,deep,bt,t,calm){if(S.set.lite)return;const sc=sceneOf(sk
   if(sc==='grove'&&!deep){const n=calm?2:5;for(let k=0;k<n;k++){const p=(t*.08+k/n)%1;const x=(k*83+40)%VW+Math.sin(t*1.2+k)*10,y=p*(VH+10)-6;g.save();g.translate(x,y);g.rotate(Math.sin(t*2+k)*.8);g.fillStyle=k%2?'#c79a5a':'#9fd46a';g.beginPath();g.ellipse(0,0,3,1.5,0,0,7);g.fill();g.restore()}return}
   if(INDOOR.has(sc)){if(!bt)return;const wx=sc==='sawmill'||sc==='tinkery'?92:286;const n=calm?4:9;for(let k=0;k<n;k++){const p=(t*.05+k/n)%1;const y=40+p*100,x=wx-8+(y-36)*.35+Math.sin(t*.7+k*2)*8+vh(k,3)*24;g.fillStyle=`rgba(255,230,170,${.5*Math.sin(p*Math.PI)})`;g.fillRect(x,y,1.4,1.4)}return}
   vigFlies(g,t,calm?3:6,VW,VH)}
-const meLook=work=>({skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0});
 function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&nodePlace(pick)==='deep';const work=vigWorking(sk),t=time,calm=calmFx();
   const bt=skBuild(sk);g.drawImage(vigLayer('sk|'+sk+'|'+deep+'|'+bt+(sk==='summon'?'|'+S.grubs.length:''),VW,VH,d,b=>skillScene(b,sk,deep,bt)),0,0,VW,VH);
   sceneLive(g,sk,deep,bt,t,calm);
@@ -234,7 +233,7 @@ function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&node
         // what's being made pops out once a cycle
         if(work&&rec){const p=(task.prog/rec.t)%1;if(p>.75)vigEmoji(g,ITEMS[Object.keys(rec.out)[0]].i,x,y-40-(p-.75)*40,14,1-(p-.75)*3)}})}}
   // your Gruglin, working (or waiting beside the chosen node)
-  at(me[0],me[1],(x,y)=>drawGruglin(g,x,y,1.05,meLook(work&&sk!=='fishing'),work?t:t*.4));
+  at(me[0],me[1],(x,y)=>drawGruglin(g,x,y,1.05,meLook({dir:-1,moving:false,work:work&&sk!=='fishing',seed:0}),work?t:t*.4));
   const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp))at(sk==='fishing'?262:284,sk==='fishing'?96:84,(x,y)=>vigSpirit(g,sp,x,y,t,-1));
   L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // the caption: what this page is doing, with a progress ring (the ring and the words carry it, not a colour)

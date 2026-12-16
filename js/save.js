@@ -29,6 +29,9 @@ function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // v6 -> v7 (v1.12, D5): a delve run saves whether it is the first-delve tutorial (with its coach notes) and whether the
   // boss has been met. A waiting run was never a tutorial, and one already on the boss floor has met the boss.
   if(v<7&&s.delve)s.delve=Object.assign({tut:0,tips:[],coach:null,coachT:0,bossSeen:s.delve.floor>DFLOORS?1:0},s.delve);
+  // v7 -> v8 (C1, PLAN_character.md): your Gruglin's name and look (S.me). null means not chosen yet, which draws today's
+  // look (Moss skin). A save that had begun is asked once (meAsk) by the "Who are you?" card (C2), with Keep as is.
+  if(v<8){s.me=null;s.meAsk=d.intro?1:0}
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

@@ -561,7 +561,7 @@ function dArrow(g,S,m,later){const[dx,dy]=m.next;const mx=m.rx+.5+dx*.5,my=m.ry+
   else{g.strokeStyle=DOUT;g.lineWidth=4;g.stroke();g.fillStyle='#f1ead2';g.fill()}g.restore()}
 function dStayRing(g,S,m,L){const[x,y]=S(m.rx+.5,m.ry+.5);g.save();g.strokeStyle='rgba(241,234,210,.75)';g.setLineDash([3,3]);g.lineWidth=1.5;g.beginPath();g.ellipse(x,y,L.cw*.43,L.ch*.3,0,0,7);g.stroke();g.restore()}
 function dPlayer(g,x,y,sc,t){const moving=Math.abs(D.px-D.prx)+Math.abs(D.py-D.pry)>.05;
-  drawGruglin(g,x,y,sc,{skin:'#7fbf4d',body:robeCol(),player:1,dir:D.pdir||1,moving,seed:0},t);
+  drawGruglin(g,x,y,sc,meLook({dir:D.pdir||1,moving,seed:0}),t);
   const f=D.pdir===-1?-1:1;g.save();g.strokeStyle='#3a2a1a';g.lineWidth=1.4*sc;g.beginPath();g.moveTo(x+12*sc*f,y-16*sc);g.lineTo(x+15*sc*f,y-10*sc);g.stroke();
   g.fillStyle='#4a3a28';g.strokeStyle=DOUT;dRR(g,x+(f>0?11:-19)*sc,y-10*sc,8*sc,10*sc,2*sc);g.fill();g.stroke();g.restore();dFlame(g,x+15*sc*f,y-2*sc,.42*sc*(D.lamp>0?.55+.45*Math.min(1,D.lamp/(D.lmax||DLAMP)):.3)*dFlick(),calmFx()?0:t)}
 // D5: a low lantern gutters (it flickers; Calm keeps it steady)

@@ -17,46 +17,76 @@ const TOP={deepmoss:'#3f7552',deepforest:'#2f5d43',ridge:'#727b74',arena:'#6a5a4
 function shadeHex(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f<0?0:255,a=Math.abs(f);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return`rgb(${r},${g},${b})`}
 /* ---- sprite drawing ---- */
 function ell(g,x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
-const OUT='#1b1a14';
+// a filled ellipse with an outline, optionally turned by rot
+function ellS(g,x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill();g.stroke()}
+const OUT='#1b1a14',PHAIR='#3b2a1c',PCREAM='#f6e7c1'; // your Gruglin's hair (dark brown) and bow/flower cream
 function drawGruglin(g,x,y,s,o,t){
-  // o: {skin,body,hat,acc,dir,moving,work,seed,player,big,jump}
+  // o: {skin,body,hat,acc,dir,moving,work,seed,player,big,jump}; the player also has pres (g, b or t) and st (PLOOKS, js/ui.js)
   const sc=s*(o.big?1.25:1);g.save();g.translate(x,y);
-  if(!o.spirit)ell(g,0,0,13*sc,5.5*sc,'rgba(0,0,0,.28)');
+  const pl=o.player&&!o.spirit,girl=pl&&o.pres==='g',boy=pl&&o.pres==='b',St=pl?o.st:'',chunky=boy&&St==='chunky',bw=chunky?1.2:1;
+  if(!o.spirit)ell(g,0,0,13*sc*bw,5.5*sc,'rgba(0,0,0,.28)');
   const bob=o.spirit?0:o.moving?Math.abs(Math.sin(t*11+o.seed))*3.2:Math.sin(t*2.2+o.seed)*.9;const jy=o.jump?-Math.sin(o.jump*Math.PI*2)*8:0;
   g.translate(0,-(bob+jy)*sc);g.scale(o.dir*sc,sc);g.lineWidth=1.6;g.strokeStyle=OUT;
   const sk=o.skin,sd=shadeHex(sk,-.25);
   // feet
   if(o.spirit){const w=Math.sin(t*5+o.seed)*3;g.fillStyle='rgba(170,230,255,.75)';g.beginPath();g.moveTo(-8,-4);g.quadraticCurveTo(-6,7,-10+w,11);g.quadraticCurveTo(0,6,8,-4);g.closePath();g.fill()}
-  else{const fw=o.moving?Math.sin(t*11+o.seed)*3:0;ell(g,-5+fw,-1,4,2.6,sd);ell(g,5-fw,-1,4,2.6,sd)}
-  // body/robe
+  else{const fw=o.moving?Math.sin(t*11+o.seed)*3:0;ell(g,(-5+fw)*bw,-1,4,2.6,sd);ell(g,(5-fw)*bw,-1,4,2.6,sd)}
+  // body/robe (wider for the chunky build; a frilled hem under the flower hood)
+  g.save();g.scale(bw,1);
+  if(girl&&St==='hood'){g.fillStyle=o.body;for(let i=0;i<4;i++){g.beginPath();g.arc(-7.5+i*5,-2.2,3,0,Math.PI);g.fill();g.stroke()}}
   g.fillStyle=o.body;g.beginPath();g.moveTo(-9,-2);g.quadraticCurveTo(-11,-16,-6,-19);g.lineTo(6,-19);g.quadraticCurveTo(11,-16,9,-2);g.quadraticCurveTo(0,1,-9,-2);g.closePath();g.fill();g.stroke();
   if(o.player){g.strokeStyle='#f2c14e';g.lineWidth=1.4;g.beginPath();g.moveTo(-8.5,-4);g.quadraticCurveTo(0,-1.5,8.5,-4);g.stroke();
     g.fillStyle='#6b4a2a';g.fillRect(-8,-11,16,3);g.fillStyle='#f2c14e';g.fillRect(-1.5,-11.3,3,3.6);g.lineWidth=1.6;g.strokeStyle=OUT}
+  g.restore();
   if(o.hat==='bandana'){g.fillStyle='#e8d9b0';g.beginPath();g.arc(0,-10,3,0,7);g.fill()}
   // arms
   const sw=o.work?Math.sin(t*9)*.6:0;
-  g.save();g.translate(7,-14);g.rotate(.5+sw);ell(g,3,0,4,2.6,sk);g.restore();
+  g.save();g.translate(7*bw,-14);g.rotate(.5+sw);ell(g,3,0,chunky?4.8:4,chunky?3:2.6,sk);g.restore();
   // head
   const hy=-27;
   // ears
   g.fillStyle=sk;g.beginPath();g.moveTo(-7,hy-2);g.quadraticCurveTo(-19,hy-8,-21,hy-1);g.quadraticCurveTo(-14,hy+2,-7,hy+3);g.closePath();g.fill();g.stroke();
   g.beginPath();g.moveTo(7,hy-2);g.quadraticCurveTo(19,hy-8,21,hy-1);g.quadraticCurveTo(14,hy+2,7,hy+3);g.closePath();g.fill();g.stroke();
   g.fillStyle='rgba(255,150,150,.35)';g.beginPath();g.moveTo(-9,hy-1);g.quadraticCurveTo(-16,hy-4,-18,hy-1);g.quadraticCurveTo(-13,hy+1,-9,hy+1.5);g.fill();g.beginPath();g.moveTo(9,hy-1);g.quadraticCurveTo(16,hy-4,18,hy-1);g.quadraticCurveTo(13,hy+1,9,hy+1.5);g.fill();
-  g.fillStyle=sk;g.beginPath();g.ellipse(0,hy,10.5,9.5,0,0,7);g.fill();g.stroke();
+  if(boy&&St==='floppy'){g.strokeStyle=PHAIR;g.lineWidth=1.5;g.beginPath();for(const sx of[-1,1]){g.moveTo(sx*19.5,hy-3);g.lineTo(sx*22.5,hy-7);g.moveTo(sx*17.5,hy-3.5);g.lineTo(sx*18.5,hy-8);g.moveTo(sx*21,hy-1.5);g.lineTo(sx*24.5,hy-3)}g.stroke();g.strokeStyle=OUT;g.lineWidth=1.6}
+  // braids hang from under the hat, behind the head
+  if(girl&&St==='braids'){for(const sx of[-1,1]){const sway=Math.sin(t*2.2+sx)*.5;for(let i=0;i<4;i++)ellS(g,sx*(12+i*1.3)+sway*i,hy+4+i*4.4,3.4-i*.2,2.8,PHAIR);
+      ellS(g,sx*16+sway*4,hy+21.4,2,2,PCREAM);g.fillStyle=PHAIR;g.beginPath();g.moveTo(sx*14.4+sway*4,hy+23);g.lineTo(sx*17.6+sway*4,hy+23);g.lineTo(sx*16+sway*4,hy+27.5);g.closePath();g.fill();g.stroke()}}
+  g.fillStyle=sk;g.beginPath();g.ellipse(0,hy,chunky?11.3:10.5,9.5,0,0,7);g.fill();g.stroke();
   ell(g,0,hy+5,6,2.5,shadeHex(sk,.12));
   // eyes
   const blink=(Math.sin(t*.9+o.seed*3)>.985)?.2:1;
   ell(g,-3.6+2,hy,2.8,3.2*blink,'#fffbe8');ell(g,3.6+2,hy,2.8,3.2*blink,'#fffbe8');
   ell(g,-3+2.6,hy+.4,1.4,1.8*blink,'#1b1a14');ell(g,4.2+2.6,hy+.4,1.4,1.8*blink,'#1b1a14');
-  // mouth & tooth
+  if(girl&&blink>.5){g.lineWidth=1.3;g.beginPath();g.moveTo(8,hy-1.6);g.lineTo(10.8,hy-3.6);g.moveTo(8.3,hy-.4);g.lineTo(11.2,hy-1.2);g.moveTo(-4,hy-1.6);g.lineTo(-6.8,hy-3.6);g.moveTo(-4.3,hy-.4);g.lineTo(-7.2,hy-1.2);g.stroke();g.lineWidth=1.6}
+  if(girl){ell(g,-5,hy+3.6,2.1,1.3,'rgba(255,140,150,.5)');ell(g,10,hy+3.2,1.6,1.2,'rgba(255,140,150,.5)')}
+  // mouth & tooth (two little tusks for the bushy brow, stubble for the floppy hat, a chin tuft for chunky)
   g.strokeStyle=OUT;g.lineWidth=1.3;g.beginPath();g.moveTo(-1,hy+5);g.quadraticCurveTo(3,hy+7.5,7,hy+4.5);g.stroke();
-  g.fillStyle='#fffbe8';g.fillRect(4.2,hy+4.6,1.8,2.2);
+  if(boy&&St==='brow'){g.lineWidth=.9;g.fillStyle='#fffbe8';for(const tx of[.6,4.6]){g.beginPath();g.moveTo(tx,hy+6.6);g.lineTo(tx+1,hy+3.2);g.lineTo(tx+2.2,hy+6.4);g.closePath();g.fill();g.stroke()}}
+  else{g.fillStyle='#fffbe8';g.fillRect(4.2,hy+4.6,1.8,2.2)}
+  if(boy&&St==='floppy'){g.fillStyle=shadeHex(sk,-.5);for(const[a,b]of[[-2,7],[0,8.2],[2.2,8.8],[4.4,8.6],[6.4,7.8],[8,6.6],[1,9.8],[3.4,10],[5.6,9.6]]){g.beginPath();g.arc(a,hy+b,.62,0,7);g.fill()}}
+  if(chunky){g.lineWidth=1;g.fillStyle=PHAIR;g.beginPath();g.moveTo(1,hy+7.4);g.lineTo(6.2,hy+7);g.lineTo(3.8,hy+12.4);g.closePath();g.fill();g.stroke()}
   g.lineWidth=1.6;
   // hats
-  if(o.player){g.fillStyle='#4a3375';g.beginPath();g.moveTo(-10,hy-5);g.quadraticCurveTo(-2,hy-22,8,hy-24);g.quadraticCurveTo(6,hy-14,10,hy-5);g.quadraticCurveTo(0,hy-8,-10,hy-5);g.fill();g.stroke();
-    ell(g,9,hy-24,2.4,2.4,'#f2c14e');
-    // goggles on brow
-    g.fillStyle='#8a6a3a';g.fillRect(-9,hy-6.5,18,3);ell(g,-3,hy-5,3.6,3.2,'#c9a04a');ell(g,4.5,hy-5,3.6,3.2,'#c9a04a');ell(g,-3,hy-5,2.2,2,'#7fd3ff');ell(g,4.5,hy-5,2.2,2,'#7fd3ff')}
+  if(o.player){const gy=boy&&St==='brow'?-3.6:0;
+    if(girl&&St==='hood'){ // soft hood of robe cloth, with a cream flower
+      g.fillStyle=o.body;g.beginPath();g.moveTo(-12,hy+3);g.quadraticCurveTo(-14,hy-15,0,hy-17);g.quadraticCurveTo(14,hy-15,12,hy+3);g.quadraticCurveTo(10,hy-8,0,hy-9);g.quadraticCurveTo(-10,hy-8,-12,hy+3);g.closePath();g.fill();g.stroke();
+      g.save();g.translate(7,hy-13);g.lineWidth=1.1;for(let i=0;i<5;i++){g.rotate(Math.PI*2/5);ellS(g,0,-3.6,2.4,3.4,PCREAM)}ellS(g,0,0,2,2,'#f2c14e');g.restore()}
+    else if(boy&&St==='floppy'){ // the cone's tip droops forward
+      g.fillStyle='#4a3375';g.beginPath();g.moveTo(-10,hy-5);g.quadraticCurveTo(-6,hy-21,4,hy-21);g.quadraticCurveTo(13,hy-20,14,hy-11);g.quadraticCurveTo(10,hy-14,6,hy-14);g.quadraticCurveTo(8,hy-9,10,hy-5);g.quadraticCurveTo(0,hy-8,-10,hy-5);g.closePath();g.fill();g.stroke();
+      ellS(g,14,hy-10,2.6,2.6,'#f2c14e')}
+    else if(chunky){ // wide brim, short crown
+      ellS(g,0,hy-5.5,16,3.6,'#4a3375');g.fillStyle='#4a3375';g.beginPath();g.moveTo(-8,hy-6);g.lineTo(-6,hy-17);g.quadraticCurveTo(0,hy-19.5,6,hy-17);g.lineTo(8,hy-6);g.quadraticCurveTo(0,hy-4,-8,hy-6);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#f2c14e';g.fillRect(-7.4,hy-10,14.8,2.6)}
+    else{g.fillStyle='#4a3375';g.beginPath();g.moveTo(-10,hy-5);g.quadraticCurveTo(-2,hy-22,8,hy-24);g.quadraticCurveTo(6,hy-14,10,hy-5);g.quadraticCurveTo(0,hy-8,-10,hy-5);g.fill();g.stroke();
+      ell(g,9,hy-24,2.4,2.4,'#f2c14e')}
+    if(girl&&St==='bow'){ // big ribbon bow at the back of the hat
+      g.lineWidth=1.3;g.fillStyle=PCREAM;g.beginPath();g.moveTo(-7,hy-9);g.lineTo(-10,hy-1);g.lineTo(-8,hy-2.5);g.lineTo(-6.5,hy-.5);g.closePath();g.fill();g.stroke();
+      ellS(g,-11.5,hy-14,5,3,PCREAM,.55);ellS(g,-12,hy-6.5,5,3,PCREAM,-.55);ellS(g,-7,hy-9.8,2.4,2.4,PCREAM);g.lineWidth=1.6}
+    // goggles on brow (pushed up onto the hat for the bushy brow, with thick brows under them)
+    g.fillStyle='#8a6a3a';g.fillRect(-9,hy-6.5+gy,18,3);ell(g,-3,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,4.5,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,-3,hy-5+gy,2.2,2,'#7fd3ff');ell(g,4.5,hy-5+gy,2.2,2,'#7fd3ff');
+    if(boy&&St==='brow'){g.fillStyle=PHAIR;g.lineWidth=1;g.beginPath();g.moveTo(.6,hy-2);g.quadraticCurveTo(4,hy-6.2,9.8,hy-3.6);g.lineTo(9.4,hy-1.4);g.quadraticCurveTo(4,hy-3.4,.8,hy-.2);g.closePath();g.fill();g.stroke();
+      g.beginPath();g.moveTo(-5.4,hy-3);g.quadraticCurveTo(-3,hy-5.4,-.4,hy-3.4);g.lineTo(-.6,hy-1.2);g.quadraticCurveTo(-3,hy-2.8,-5.2,hy-1);g.closePath();g.fill();g.stroke();g.lineWidth=1.6}}
   else if(o.hat==='lumber'){g.fillStyle='#c0392b';g.beginPath();g.ellipse(0,hy-6,10,5,0,Math.PI,0);g.fill();g.stroke();g.fillStyle='#7a2418';g.fillRect(-11,hy-6.5,22,2.5)}
   else if(o.hat==='helmet'){g.fillStyle='#d9a72e';g.beginPath();g.ellipse(0,hy-4,11,8,0,Math.PI,0);g.fill();g.stroke();g.fillStyle='#fff3a0';g.beginPath();g.arc(0,hy-9,2.6,0,7);g.fill();g.stroke()}
   else if(o.hat==='snorkel'){g.strokeStyle='#ff9a3a';g.lineWidth=2.6;g.beginPath();g.moveTo(9,hy-2);g.lineTo(11,hy-14);g.stroke();g.lineWidth=1.6;g.strokeStyle=OUT;ell(g,4,hy-1,6,4,'rgba(160,230,255,.35)');g.beginPath();g.ellipse(4,hy-1,6,4,0,0,7);g.stroke()}
@@ -67,7 +97,7 @@ function drawGruglin(g,x,y,s,o,t){
   else if(o.hat==='goggles'){g.fillStyle='#5a3a1a';g.fillRect(-10,hy-2,20,3);ell(g,-1,hy-.5,4,3.6,'#c9a04a');ell(g,6,hy-.5,4,3.6,'#c9a04a');ell(g,-1,hy-.5,2.6,2.3,'#ffb24a');ell(g,6,hy-.5,2.6,2.3,'#ffb24a')}
   // accessories
   if(o.player){ // staff wrench with crystal
-    const a=-.15+sw*.6;g.save();g.translate(11,-12);g.rotate(a);g.strokeStyle='#6b4a2a';g.lineWidth=2.6;g.beginPath();g.moveTo(0,10);g.lineTo(0,-24);g.stroke();
+    const a=-.15+sw*.6;g.save();g.translate(11*bw,-12);g.rotate(a);g.strokeStyle='#6b4a2a';g.lineWidth=2.6;g.beginPath();g.moveTo(0,10);g.lineTo(0,-24);g.stroke();
     g.strokeStyle='#9aa3ad';g.lineWidth=2.4;g.beginPath();g.arc(0,-27,4.5,.6,Math.PI*2-.6+Math.PI);g.stroke();
     const gl=.6+.4*Math.sin(t*4);g.fillStyle=`rgba(185,140,255,${.35*gl})`;g.beginPath();g.arc(0,-27,8,0,7);g.fill();ell(g,0,-27,2.6,3.4,'#d9c2ff');g.restore()}
   else if(o.acc==='axe'){g.save();g.translate(11,-12);g.rotate(.2+sw);g.strokeStyle='#6b4a2a';g.lineWidth=2;g.beginPath();g.moveTo(0,4);g.lineTo(0,-10);g.stroke();g.fillStyle='#c0c7cf';g.beginPath();g.moveTo(0,-10);g.lineTo(5,-12);g.lineTo(5,-5);g.lineTo(0,-6);g.fill();g.stroke();g.restore()}

@@ -1150,7 +1150,7 @@ async function run() {
     G.openDelve(77); G.delveAct(0, 0); const old = JSON.parse(JSON.stringify(G.S.delve)); G.closeDelve();
     for (const k of ['tut', 'tips', 'coach', 'coachT', 'bossSeen']) delete old[k];
     const m = G.migrate({ v: 6, xp: {}, seen: {}, set: {}, built: { door: 1 }, delve: old });
-    expect(m.v === G.SAVE_V && G.SAVE_V === 7 && m.delve.tut === 0 && m.delve.tips.length === 0 && m.delve.bossSeen === 0, 'migrate v6: ' + JSON.stringify(m.delve).slice(0, 160));
+    expect(m.v === G.SAVE_V && G.SAVE_V >= 7 && m.delve.tut === 0 && m.delve.tips.length === 0 && m.delve.bossSeen === 0, 'migrate v6: ' + JSON.stringify(m.delve).slice(0, 160));
     G.delveResume(m.delve); expect(G.D && !G.D.tut && G.D.turn === old.turn, 'a v1.11 run did not resume'); G.closeDelve();
     const bossRun = Object.assign({}, old, { floor: G.DFLOORS + 1 }); expect(G.migrate({ v: 6, xp: {}, seen: {}, set: {}, delve: bossRun }).delve.bossSeen === 1, 'a boss-floor run would hear the horn again');
   });
@@ -1344,6 +1344,43 @@ async function run() {
       W.toast('tactile test'); expect(W.getComputedStyle(d.querySelector('#toasts .toast:last-child')).animationName === 'tspring', 'the toast does not spring');
       G.openSheet('settings'); const on = d.querySelector('#shBody .seg button.on'); expect(on && W.getComputedStyle(on, '::before').content.includes('●'), 'no dot on the chosen choice');
     } finally { G.closeSheet(); G.S.tips = JSON.parse(tips0); G.S.set.tips = on0; W.eval('tipQ=[];curTip=null'); t.hidden = true; }
+  });
+  // --- your Gruglin's look (PLAN_character.md C1) ---
+  await check('character C1: save version 8; old saves keep today\'s look and Moss skin, and begun saves are asked once', () => {
+    expect(G.SAVE_V === 8 && W.eval('fresh()').me === null, 'fresh: ' + G.SAVE_V);
+    const begun = G.migrate({ v: 7, intro: true, xp: {}, set: {} }), unbegun = G.migrate({ v: 7, xp: {}, set: {} });
+    expect(begun.v === 8 && begun.me === null && begun.meAsk === 1 && unbegun.me === null && !unbegun.meAsk, 'migrate: ' + JSON.stringify([begun.me, begun.meAsk, unbegun.meAsk]));
+    const kept = G.migrate({ v: 8, xp: {}, set: {}, me: { name: 'Snibwick', look: 'g', st: 'bow', skin: 'bog' } }); expect(kept.me.st === 'bow' && kept.me.skin === 'bog', 'a v8 look was lost');
+    const me0 = G.S.me; G.S.me = null; const o = W.eval('meLook()'); G.S.me = me0;
+    expect(o.player && o.pres === 't' && o.st === 'cone' && o.skin === '#7fbf4d', 'no look should draw today\'s look: ' + JSON.stringify(o));
+  });
+  await check('character C1: every look and skin draws in the village, skill scenes, delve map and portraits', () => {
+    const me0 = G.S.me, keep = { d: G.S.delves, dl: G.S.delve, b: Object.assign({}, G.S.beaten) };
+    const L = W.eval('PLOOKS'), SK = Object.keys(W.eval('PSKINS')), c = W.document.createElement('canvas'); c.width = 80; c.height = 80; const g = c.getContext('2d');
+    expect(Object.keys(L.g).length === 3 && Object.keys(L.b).length === 3 && L.g.braids && L.b.brow && SK.length === 4, 'looks: ' + JSON.stringify(L));
+    W.eval('setMe({look:"g"})'); expect(G.S.me.st === 'braids', 'girl does not default to Braids: ' + G.S.me.st);
+    W.eval('setMe({look:"b"})'); expect(G.S.me.st === 'brow', 'boy does not default to Bushy brow: ' + G.S.me.st);
+    const shapes = {};
+    try {
+      for (const look of Object.keys(L)) for (const st of Object.keys(L[look])) for (const skin of SK) {
+        const before = W.eval('portrait("player",96)'); W.eval('setMe(' + JSON.stringify({ look, st, skin }) + ')');
+        expect(G.S.me.look === look && G.S.me.st === st && G.S.me.skin === skin && JSON.parse(localStorage.getItem(TEST_KEY)).me.st === st, 'not set or saved: ' + JSON.stringify(G.S.me));
+        const after = W.eval('portrait("player",96)'); expect(after.startsWith('data:image') && (after !== before || look + st === 't' + 'cone' && skin === 'moss'), look + '/' + st + '/' + skin + ': the portrait did not redraw');
+        g.clearRect(0, 0, 80, 80); W.drawGruglin(g, 40, 74, 1.2, W.meLook({ dir: 1, moving: false, seed: 0 }), 0);
+        const px = g.getImageData(0, 0, 80, 80).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 128) n++; expect(n > 400, look + '/' + st + ' drew almost nothing');
+        if (skin === 'moss') { let mask = ''; for (let i = 3; i < px.length; i += 4) mask += px[i] > 128 ? 1 : 0; shapes[look + '/' + st] = mask; }
+      }
+      // every style differs in outline, not just colour (Andy is deutan)
+      let least = 1e9; const ms = Object.entries(shapes); for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { let d = 0; for (let k = 0; k < ms[i][1].length; k++) if (ms[i][1][k] !== ms[j][1][k]) d++; least = Math.min(least, d); expect(d > 8, ms[i][0] + ' and ' + ms[j][0] + ' have nearly the same outline (' + d + ')'); }
+      log('        (the closest two outlines differ by ' + least + ' pixels)');
+      // the four places you are drawn, with a style from each look
+      for (const m of [{ look: 'g', st: 'hood' }, { look: 'b', st: 'chunky' }, { look: 'g', st: 'bow' }, { look: 'b', st: 'floppy' }]) {
+        W.eval('setMe(' + JSON.stringify(m) + ')'); G.closeSheet(); G.hubRender();
+        G.openSkill('woodcut'); expect(G.vigTick(true) >= 1, m.st + ': the skill scene did not draw'); G.closeSheet();
+        G.S.beaten.thornback = 1; G.S.delves = { runs: 1 }; G.S.delve = null; G.enterDelve(); expect(G.D, 'no delve'); G.delveRender(); G.closeDelve();
+      }
+    } finally { W.eval('closeModal()'); G.S.delves = keep.d; G.S.delve = keep.dl; G.S.beaten = keep.b; G.S.me = me0; W.eval('for(const k in portraits)delete portraits[k]'); }
+    expect(!errs.length, errs.join(' | '));
   });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
