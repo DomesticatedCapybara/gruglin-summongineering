@@ -4,6 +4,10 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.13',d:'2026-12-15',t:'Music in Hollowburrow',n:[
+    'Hollowburrow has a tune: "Hollowburrow Hearth", a cozy chiptune that starts the first time you tap.',
+    'Settings has Music on or off and a volume slider, apart from Sound effects. Sound effects dip the music for a moment so you still hear them.',
+    'Lite graphics also plays the music with fewer voices.']},
   {v:'1.12',d:'2026-12-15',t:'Little fixes',td:'The Deep Burrows, tuned',n:[
     'Small fixes and tidying behind the scenes.',
     {delve:1,t:'Delves have their own sounds: footsteps, a clash when you bump a monster, the stairs, chests, springs, shrines, each trap, a lantern that sputters when it runs low, and a horn when something big notices you.'},

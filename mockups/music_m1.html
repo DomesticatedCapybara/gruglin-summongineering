@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gruglin music M1: Hollowburrow Hearth</title>
+<style>
+body{background:#14201a;color:#e8e4d0;font:16px/1.5 system-ui,sans-serif;margin:0;display:flex;justify-content:center}
+main{max-width:420px;padding:28px 20px;text-align:center}
+h1{font-size:22px;margin:0 0 4px}small{color:#a9a68f}
+button{font:700 20px system-ui;border:2px solid #b98cff;background:#2a2140;color:#f3eaff;border-radius:16px;padding:14px 26px;margin:18px 0 10px;min-width:180px}
+button.on{background:#b98cff;color:#1d0d3a}
+label{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;text-align:left}label input[type=range]{flex:1;accent-color:#b98cff}
+#pos{font:15px/1.6 monospace;min-height:3.2em;color:#f2c14e}p{font-size:14px;color:#c8c4ad;text-align:left}
+</style>
+</head>
+<body>
+<main>
+<h1>Hollowburrow Hearth</h1>
+<small>Gruglin Summongineering, village theme (music phase M1)</small>
+<div><button id="play">▶ Play</button></div>
+<div id="pos">Tap Play to listen.</div>
+<label>Volume <input type="range" id="vol" min="0" max="100" step="5" value="70"> <b id="volT">70%</b></label>
+<label><input type="checkbox" id="lite"> Lite (fewer voices, no vibrato)</label>
+<p>F major, swung, 100 beats a minute. 32 bars, about 77 seconds a loop; every second loop changes who plays what,
+so it repeats exactly only after about 2½ minutes. Sections: A (the tune), A again (ends at home),
+B (tiptoeing in D minor) and C (a warm, slow bridge).</p>
+<p>Voices: a pulse lead (thin, medium or round), a second pulse for harmony, echo, arpeggios or soft chord stabs,
+a triangle bass (oom-pah or walking) and a noise drum kit. All made in code; no audio files.</p>
+</main>
+<script src="../js/core.js"></script>
+<script>let S={set:{sound:false,music:false,mvol:.7,lite:false}},OFF=false;</script>
+<script src="../js/audio.js"></script>
+<script src="../js/music.js"></script>
+<script>
+'use strict';
+const pb=document.getElementById('play'),pos=document.getElementById('pos');
+pb.addEventListener('click',()=>{S.set.music=!S.set.music;musicSync();pb.textContent=S.set.music?'■ Stop':'▶ Play';pb.classList.toggle('on',S.set.music);if(!S.set.music)pos.textContent='Stopped.'});
+document.getElementById('vol').addEventListener('input',e=>{S.set.mvol=e.target.value/100;document.getElementById('volT').textContent=e.target.value+'%';musicSync()});
+document.getElementById('lite').addEventListener('change',e=>{S.set.lite=e.target.checked});
+setInterval(()=>{const p=musicPos();if(p)pos.innerHTML=`Section ${p.sec} · bar ${((p.bar-1)%32)+1} of 32<br>${Math.floor(p.t)} s of ${Math.round(p.len)} s · loop ${p.loop}`},200);
+</script>
+</body>
+</html>

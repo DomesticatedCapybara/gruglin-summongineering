@@ -140,6 +140,7 @@ body.calm .chip.ping,body.calm #bdial.wind,body.calm .bsp.full>img{animation:non
 .tag.p{background:#2f4d73;color:#bfe0ff}.tag.a{background:#5a3a1d;color:#ffd7a3}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700}
+.mvol{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}.mvol input{flex:1;accent-color:var(--violet);min-height:28px}.mvol b{min-width:40px;text-align:right}
 .seg button.on{background:var(--violet);color:#1d0d3a;border-color:var(--violet)}
 textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:11px;padding:8px;font-family:ui-monospace,monospace}
 #toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));display:flex;flex-direction:column-reverse;align-items:center;gap:4px;pointer-events:none;z-index:30;width:90%}

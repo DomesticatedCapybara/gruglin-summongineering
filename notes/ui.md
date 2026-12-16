@@ -19,7 +19,7 @@ is marked `on`: a border and a ▲ notch, not just colour). The old `station`, `
 
 ## Settings
 
-Sound, tips, vibration, board speed, board effects (Full / Calm, notes/board.md), install help, graphics (Lite), preview frame (phone frames for
+Sound effects, Music (On / Off and a volume slider, `#mvol`, with its percent in text: notes/audio.md), tips, vibration, board speed, board effects (Full / Calm, notes/board.md), install help, graphics (Lite), preview frame (phone frames for
 testing on a computer), camera zoom, What's new, move your save, start over. Values live in `S.set`.
 
 ## Changelog

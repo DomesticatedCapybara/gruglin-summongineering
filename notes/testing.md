@@ -87,6 +87,11 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   that are saved and resumed, floor 2 after it is a normal floor and a second delve is not a tutorial; the D5 balance
   numbers (no Grubcrab before floor 3 over 300 seeds, never the stairs guard, 60% HP, the boss's HP and attack, the
   70-step lantern, skill walls 6/10/14); a v6 run migrates to v7 and resumes.
+- Music (M1): nothing is armed or plays before the first tap (checked first; an untrusted tap doesn't count); the
+  village theme parses (8 eighths a bar), lasts 60 to 90 s, uses all four voices, varies on odd loops, and the pump
+  schedules only a little ahead, loops round and plays fewer notes with Lite; Music On/Off and the volume slider save,
+  and an old save gets the defaults; with Music off a tap plays nothing, with it on the village theme plays, effects
+  duck it, a hidden tab stops the scheduler and showing it starts it again. Volume is 0 during the check.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,
