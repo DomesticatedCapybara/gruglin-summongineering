@@ -170,7 +170,9 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'bAgainF':{const k=B.node;bClose();openFocus(k);break}
     case'bAuto':{const k=B.kind;bClose();huntFoe(k);break}
     case'bDone':bClose();break;
-    case'devDelve':openDelve();break; // test mode only (D1); the real way in is D3
+    case'devDelve':openDelve();break; // test mode only; players come in through the door (D3)
+    case'delveGo':enterDelve();break;case'delveDrop':dropDelve();break;
+    case'dDeeper':dDeeper();break;case'dHome':dHome();break;case'dOut':dStepOut();break;case'dGiveUp':closeModal();if(D)dEnd('leave');break;
     case'buy':buyShop(a);renderSheet();break;
     case'wear':wear(a);renderSheet();break;
     case'openShop':openSheet('shop');break;
@@ -268,7 +270,8 @@ const TIPS={
 let tipQ=[],curTip=null;
 function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
 const BOARD_TIPS=new Set(['combo','foeread','rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
-function pumpTips(){if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;sfx('tip')}
+function pumpTips(){if(D&&!B){if(curTip&&!$('#tip').hidden){tipQ.unshift(curTip);curTip=null;$('#tip').hidden=true}return} // held while the delve map is up (D3)
+  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
   const mh=maxHP();$('#hpFill').style.width=clamp(S.hp/mh,0,1)*100+'%';$('#hpTxt').textContent=`${Math.ceil(S.hp)} / ${mh}`;$('#cmb').textContent='Cb '+combatLvl();

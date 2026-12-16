@@ -151,6 +151,7 @@ function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-3
 function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
   if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
   V.Z=clamp(V.Z,.55,1.9);
+  if(V.pan){const p=clamp((time-V.pan.t0)/1.4,0,1),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;V.x=V.pan.x0+(V.pan.x1-V.pan.x0)*e;V.y=V.pan.y0+(V.pan.y1-V.pan.y0)*e;if(p>=1)V.pan=null} // the door's reveal (D3)
   g.fillStyle='#14241a';g.fillRect(0,0,cv.width,cv.height);
   const sx=shake>0?rnd(-4,4)*shake:0,sy=shake>0?rnd(-4,4)*shake:0;
   const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';
@@ -158,15 +159,15 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   vGround(g);const[ccx,ccy]=VP(0,0);vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon'});VDRAWN=new Set();VSPOT={};vLabs=[];
   const L=[];const at=(i,j,fn,lab)=>{const[x,y]=VP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
   const vis=(x,y)=>{const[a,b]=scr(x,y);return a>-60&&a<W+60&&b>-20&&b<H+120};
-  for(const[i,j,k]of vTrees()){const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:0},x,y,time)})}
+  for(const[i,j,k]of vTrees()){if(Math.hypot(i+8,j+.8)<1.6)continue;const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:0},x,y,time)})}
   const wob=(x,y,o,fn)=>{g.save();g.translate(x,y);g.rotate(o.r||0);g.transform(1,0,o.sk||0,1,0,0);g.scale(o.s||1,o.s||1);fn();g.restore()};
   // the buildings (H3, js/rebuild.js): rubble, rebuilt or upgraded; only what is on screen is drawn. Rubble has no name.
   const vis2=(x,y)=>{const[a,b]=scr(x,y);return a>-110&&a<W+110&&b>-40&&b<H+140};
   for(const b of BUILDS){const t=b.tier(S);if(b.hidden0&&!t)continue;const[i,j]=b.at;const[x0,y0]=VP(i,j);if(!vis2(x0,y0))continue;
     const lab=b.kind==='shop'?[SKILLS[b.sk].i,STATIONS[b.st].n]:t?[bIcon(b),bName(b)]:null;
     at(i,j,(x,y)=>{VDRAWN.add(b.id);vBuilding(g,b,x,y,t,wob);
-      const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};
-      hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)?26:6)},lab)}
+      const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};
+      hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?24:6)},lab)}
   // the shop upgrades show in the village
   if(S.up.lantern)at(1.9,-1.4,(x,y)=>{VDRAWN.add('lantern');vLantern(g,x,y)});
   const jobs=S.grubs.filter(q=>!inParty(q)&&HOME[q]);const homed=q=>jobs.includes(q)&&homeOf(q);const busy=k=>(k==='twigtree'&&homed('chopsy'))||(k==='copperrock'&&homed('clonk'));
@@ -274,7 +275,7 @@ function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filte
   let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Tap a place on the map, or anything below to open its page.</p>`;
   // Hollowburrow: what's there (spots, foes, stations) and what has been rebuilt; rubble is never named or counted, so
   // the Map never gives away how much is left to rebuild (H4)
-  const built=BUILDS.filter(b=>b.tier(S)),rubble=BUILDS.filter(b=>!b.tier(S)&&!b.hidden0).length;
+  const built=BUILDS.filter(b=>b.tier(S)&&!b.reveal),rubble=BUILDS.filter(b=>!b.tier(S)&&!b.hidden0).length;
   const bAct=b=>b.kind==='burrow'?`data-act="burrow" data-a="${b.rid}"`:b.kind==='camp'?`data-act="mapGo" data-a="root"`:`data-act="openSk" data-a="${b.sk}"`;
   h+=`<div class="card" id="mp-hub"><div class="mt">🏡 Hollowburrow <small>Home, such as it is.</small></div><div class="small muted">The old warren: the grove, the quarry, the pond, the meadow and Gloom Hollow, with the workshops and the Summoning Circle.</div>${chipsOf('hub')}
     <div class="mh">🔨 Rebuilt <small>${built.length}</small></div><div class="mchips">${built.length?built.map(b=>`<button class="mc bd" ${bAct(b)}><span class="bi">${bIcon(b)}</span>${esc(bName(b))}${b.tier(S)>=2?' <span class="upg" aria-label="upgraded">▲ upgraded</span>':''}</button>`).join(''):'<span class="small muted">Nothing yet. Train your skills and the village comes back.</span>'}</div>
@@ -284,6 +285,7 @@ function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filte
   if(S.rootway)h+=`<div class="small">The roots have pulled back from the burned sigils. The path north is open.${BUILD_BY.camp.tier(S)?' A scout\'s camp stands at the gate.':''}</div></div>`;
   else{const lok=lv('woodcut')>=10,can=lok&&has('mosslog',10)&&has('thornsigil',2);h+=`<div class="small muted">A tangle of living roots seals the path north. The Gruglin scrolls say it leads to the Deepwood.</div>
     <div class="req"><span class="${lok?'ok':'no'}">🪓 Woodcutting ${lv('woodcut')}/10</span>${reqHTML({mosslog:10,thornsigil:2})}</div><div style="margin-top:8px"><button class="btn" data-act="clearRoot" ${can?'':'disabled'}>Clear the roots</button></div></div>`}
+  if(bTier('door'))h+=`<div class="card" id="mp-door"><div class="mt">🕳️ The Deep Burrows <small>Open</small></div><div class="small muted">A door in the hillside west of the village. The old burrows run deep below it.</div><div style="margin-top:8px"><button class="btn alt" data-sheet="delve">Look inside</button></div></div>`;
   if(deepFound())h+=`<div class="card" id="mp-deep"><div class="mt">🌲 The Deepwood <small>Old trees, older things.</small></div><div class="small muted">Past the Rootway. The creatures here hit hard, so bring food.</div>${chipsOf('deep')}<div style="margin-top:8px"><button class="btn alt" data-act="lore" data-a="waystation">🛖 Fernwhisk's waystation</button></div></div>`;
   return['🗺️ Map',h]}
 const HUB_SHEETS={skill:a=>skillPageHTML(a),hunt:()=>huntPageHTML(),map:()=>mapPageHTML()};

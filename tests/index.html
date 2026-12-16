@@ -304,7 +304,7 @@ async function run() {
     for (const m of ['hunt', 'map', 'play', 'bag', 'gruglins']) { G.openSheet(m); pages.push(sheetText()); }
     G.closeSheet(); pages.push(doc().getElementById('trayB').textContent, doc().getElementById('goalTxt').textContent);
     const all = pages.join(' | ');
-    for (const w of ['Deepwood ·', 'Bramblewolf', 'Rotstump', 'Elderroot', 'Moonstone Boulder', 'Gloomtrout', 'Wispbloom Patch', 'delve', 'Delve'])
+    for (const w of ['Deepwood ·', 'Bramblewolf', 'Rotstump', 'Elderroot', 'Moonstone Boulder', 'Gloomtrout', 'Wispbloom Patch', 'delve', 'Delve', 'Deep Burrows'])
       expect(!all.includes(w), 'shows "' + w + '" before it is found');
   });
   await check('hub: training from a skill page, with no walking', () => {
@@ -431,7 +431,7 @@ async function run() {
     G.openSheet('map'); const mt = sheetText(); expect(/Woodcutter's Lean-to/.test(mt) && /upgraded/.test(mt) && /Chopsy: Woodcutter's Lean-to/.test(mt), 'the Map does not list what was rebuilt: ' + mt.slice(0, 300));
     const c = doc().querySelector('#shBody canvas.mapc'); expect(c, 'no drawn map'); G.vigTick(true); expect(c._d && ink(c).lit > 50, 'the map did not draw');
     const n = G.vigDraws; W.eval('time += 1'); G.vigTick(true); expect(G.vigDraws === n, 'the still map redraws every frame');
-    expect(G.mapPins().map(p => p.id).join() === 'hub,root', 'the map pins the Deepwood before it is found');
+    expect(!G.mapPins().some(p => p.id === 'deep'), 'the map pins the Deepwood before it is found');
     G.mapGo('root'); expect(doc().getElementById('mp-root').classList.contains('flash'), 'a map pin does not lead to its card');
     G.S.rootway = true; G.checkBuilds(); expect(G.S.built.camp === 1, 'no camp after the Rootway');
     G.closeSheet(); } finally { back(s0); }
@@ -661,7 +661,8 @@ async function run() {
   await check('delves: the stairs lead to the next floor', () => {
     G.openDelve(1);
     G.delveLoad(at(ROOM, 9, 7, '@'), []);
-    expect(G.delveAct(0, 1) === 'stairs' && G.D.floor === 2, 'floor ' + G.D.floor);
+    expect(G.delveAct(0, 1) === 'stairs' && G.D.wait === 'stairs', 'no staircase stop'); G.dDeeper(); W.eval('closeModal()');
+    expect(G.D.floor === 2, 'floor ' + G.D.floor);
     expect(G.D.mons.length >= 4 && G.D.turn === 0, 'floor 2 not set up');
     G.closeDelve();
   });
@@ -732,6 +733,7 @@ async function run() {
     // fainting ends the delve (D3 banks the loot first)
     B().php = 0; G.bClose();
     expect(!G.D && W.document.getElementById('dwrap').hidden, 'fainting did not end the delve');
+    W.eval('closeModal()');
   });
   await check('delves: an Ambush takes fewer hits in a skirmish than a head-on fight', () => {
     const hits = enc => { G.openDelve(1); G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', kind: 'mudslug', x: 4, y: 4 }]);
@@ -741,11 +743,133 @@ async function run() {
     const a = hits('ambush'), e = hits('even');
     expect(a < e, 'ambush ' + a + ' hits, even ' + e);
   });
-  await check('delves are hidden from players', () => {
+  await check('delves stay hidden until unlocked', () => {
     expect(W.document.getElementById('dwrap').hidden, 'delve screen open');
     G.openSheet('settings'); const txt = W.document.getElementById('shBody').textContent;
     expect(/Open a delve/.test(txt), 'no test-mode button in test mode');
     W.eval("closeSheet()");
+    // locked: Thornback beaten but only one spirit called
+    G.S.beaten.thornback = 1; G.S.grubs = ['chopsy']; G.S.party = []; delete G.S.built.door; G.S.delve = null;
+    expect(!G.delveOpen() && !G.bTier('door'), 'unlocked with one spirit');
+    G.checkBuilds(); G.hubRender();
+    expect(!G.S.built.door && !G.HIT.some(h => h.act.sheet === 'delve') && !G.vLabs.includes('The Deep Burrows'), 'the door shows before it opens');
+    expect(!G.mapPins().some(p => p.id === 'door'), 'a Map pin before it opens');
+    const pages = []; for (const m of ['map', 'hunt', 'play', 'bag', 'gruglins', 'changelog']) { G.openSheet(m); pages.push(doc().getElementById('shBody').textContent); }
+    G.closeSheet(); const all = pages.join(' | ');
+    for (const w of ['Deep Burrows', 'delve', 'Delve', 'burrow door', 'hillside']) expect(!all.includes(w), 'shows "' + w + '" before it opens');
+  });
+  await check('delves D3: the door opens after Thornback and two spirits, as a moment', () => {
+    G.S.grubs = ['chopsy', 'clonk']; G.S.set.fx = 'full';
+    expect(G.delveOpen(), 'not unlocked with Thornback beaten and two spirits');
+    // a reveal waits while a page covers the village
+    G.openSheet('map'); G.checkBuilds(); expect(!G.S.built.door, 'revealed under a page'); G.closeSheet();
+    G.checkBuilds();
+    expect(G.S.built.door === 1, 'the door was not revealed');
+    expect(/A door in the hillside/.test(doc().getElementById('banner').textContent), 'no banner');
+    expect(G.V.pan, 'the view did not swing to the door');
+    G.V.pan = null; const [x, y] = W.eval('VP(-8,-.8)'); G.V.x = x; G.V.y = y - 30; G.hubRender();
+    const h = G.HIT.find(h => h.act.sheet === 'delve'); expect(h, 'nothing to tap at the door');
+    expect(G.vLabs.includes('The Deep Burrows'), 'the door has no name');
+    G.hubTap(h.x, h.y); expect(G.sheetMode === 'delve' && /Go down/.test(sheetText()), 'the door page did not open');
+    G.openSheet('map'); expect(/The Deep Burrows/.test(sheetText()) && G.mapPins().some(p => p.id === 'door'), 'no Map entry once open');
+    expect(!/Rebuilt[^·]*The Deep Burrows/.test(doc().querySelector('#mp-hub').textContent), 'the door is listed as a rebuilt building');
+    G.closeSheet();
+    // Calm: no swing, the view jumps there
+    G.S.built.door = 0; G.S.set.fx = 'calm'; G.checkBuilds(); expect(!G.V.pan && G.S.built.door === 1, 'Calm still swings the view'); G.S.set.fx = 'full';
+    // an old save that already qualifies gets the moment once: migrate never marks the door
+    const m = G.migrate({ v: 3, xp: { woodcut: 1e4 }, beaten: { thornback: 1 }, grubs: ['chopsy', 'clonk'], party: [], seen: {}, set: {} });
+    expect(m.v === 5 && G.SAVE_V === 5 && !m.built.door && m.delve === null && m.delves.runs === 0, 'migrate: ' + JSON.stringify([m.v, m.built, m.delves]));
+    const m4 = G.migrate({ v: 4, xp: {}, built: { lean: 1 }, seen: {}, set: {} }); expect(m4.v === 5 && m4.delve === null && m4.delves && !m4.built.door, 'v4 save not migrated');
+  });
+  await check('delves D3: the stairs bank the haul and ask: deeper or home; then the boss floor', () => {
+    G.openDelve(5); expect(G.D.floor === 1 && G.D.lamp === G.DLAMP && W.document.getElementById('dfloor').textContent === 'Floor 1 of 3', 'start: ' + W.document.getElementById('dfloor').textContent);
+    const t0 = G.S.bag.thorn || 0, s0 = G.S.bag.shiny || 0;
+    G.D.haul = { thorn: 3 }; G.delveLoad(at(ROOM, 9, 7, '@'), []);
+    expect(G.delveAct(0, 1) === 'stairs' && G.D.wait === 'stairs', 'no staircase stop');
+    expect(G.S.bag.thorn === t0 + 3 && G.S.bag.shiny > s0 && !Object.keys(G.D.haul).length, 'haul not banked: ' + G.S.bag.thorn);
+    expect(/A staircase down/.test(doc().getElementById('mBox').textContent) && !doc().getElementById('modal').hidden, 'no deeper-or-home box');
+    expect(G.delveAct(1, 0) === 'busy', 'moved while the box was up');
+    for (const f of [2, 3]) { G.dDeeper(); expect(G.D.floor === f && !G.D.wait && G.D.lamp === G.DLAMP, 'floor ' + G.D.floor); G.delveLoad(at(ROOM, 9, 7, '@'), []); expect(G.delveAct(0, 1) === 'stairs', 'stairs on ' + f); }
+    G.dDeeper(); expect(G.D.floor === 4 && W.document.getElementById('dfloor').textContent === 'Boss floor', 'no boss floor');
+    const boss = G.D.mons.filter(m => m.type === 'boss'); expect(boss.length === 1 && boss[0].kind === 'thornback', 'boss: ' + JSON.stringify(boss));
+    expect(G.D.mons.length <= 3, 'boss floor crowded: ' + G.D.mons.length);
+    G.closeDelve(); W.eval('closeModal()');
+    // generated boss floors: the boss stands beside the hoard and never cuts the way to it
+    const bad = []; for (let s = 1; s <= 300; s++) { const f = G.delveGen(s, 4), b = f.mons.find(m => m.type === 'boss');
+      const d = G.dBfs(f.g, f.start.x, f.start.y, (x, y) => b && b.x === x && b.y === y);
+      if (!b || Math.abs(b.x - f.stairs.x) + Math.abs(b.y - f.stairs.y) !== 1 || d[f.stairs.x + f.stairs.y * G.DCOLS] < 1) bad.push(s); }
+    expect(bad.length < 6, 'boss floors without a boss by the hoard or a way in: ' + bad.slice(0, 8));
+  });
+  await check('delves D3: the hoard stays sealed until the boss falls; claiming it ends the delve', () => {
+    G.openDelve(6); G.D.floor = 4; G.delveLoad(at(ROOM, 9, 7, '@'), [{ type: 'boss', kind: 'thornback', x: 8, y: 8 }]); G.D.hand = 0;
+    expect(G.delveAct(0, 1) === 'sealed' && G.D.py === 7 && G.D.turn === 0, 'walked onto a sealed hoard');
+    G.D.px = 7; G.D.py = 8; G.D.prx = 7; G.D.pry = 8; bump(1, 0);
+    expect(B() && B().F.n === G.DBOSS.n && !B().skirm && B().ehp === Math.round(28 * G.DBOSS.hp * 3.5), 'boss board: ' + (B() && [B().F.n, B().skirm, B().ehp]));
+    B().won = true; G.bClose(); expect(G.D.bossDown && !G.D.mons.length, 'boss still standing');
+    const s0 = G.S.bag.shiny || 0, c0 = G.S.delves.clears || 0;
+    G.delveAct(1, 0); expect(G.delveAct(1, 0) === 'clear', 'hoard not claimed');
+    expect(!G.D && !G.S.delve && G.S.delves.clears === c0 + 1 && G.S.delves.trophy, 'delve not ended: ' + JSON.stringify(G.S.delves));
+    expect(G.S.bag.shiny >= s0 + (c0 ? 20 : 50), 'no hoard (first clear bonus) ' + (G.S.bag.shiny - s0));
+    expect(/cleared/.test(doc().getElementById('mBox').textContent), 'no clear box'); W.eval('closeModal()');
+  });
+  await check('delves D3: fight loot waits in the haul; fainting keeps the bank and loses only this floor', () => {
+    strong(); G.openDelve(7); G.D.haul = { goo: 2 }; G.delveLoad(at(ROOM, 9, 7, '@'), []); G.delveAct(0, 1); G.dDeeper();
+    const goo0 = G.S.bag.goo || 0, runs0 = G.S.delves.runs || 0;
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', kind: 'mudslug', x: 4, y: 4 }]); bump(1, 0); settle(); play(40); settle(); flush();
+    expect(B().done && B().won, 'the mudslug fight was not won'); G.bClose();
+    expect((G.S.bag.goo || 0) === goo0 && G.D.haul.goo > 0, 'fight loot went to the bag: haul ' + JSON.stringify(G.D.haul));
+    G.D.haul.thorn = 4; const th0 = G.S.bag.thorn || 0;
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', x: 4, y: 4 }]); bump(1, 0); B().php = 0; G.bClose();
+    expect(!G.D && doc().getElementById('dwrap').hidden && !G.S.delve, 'fainting did not end the delve');
+    expect((G.S.bag.goo || 0) === goo0 && (G.S.bag.thorn || 0) === th0, 'this floor\'s haul came home');
+    expect(G.S.delves.runs === runs0 + 1, 'run not counted');
+    const box = doc().getElementById('mBox').textContent; expect(/fainted/.test(box) && /safe/.test(box) && /Left behind/.test(box) && /Slug Goo/.test(box), 'faint box: ' + box);
+    W.eval('closeModal()');
+  });
+  await check('delves D3: the lantern burns down, and when it is out the dark stirs', () => {
+    G.openDelve(8); G.delveLoad(at(ROOM, 1, 1, '@'), [{ type: 'sleeper', x: 8, y: 8 }, { type: 'wanderer', x: 8, y: 1 }]);
+    const l0 = G.D.lamp; G.delveAct(-1, 0); expect(G.D.lamp === l0, 'bumping a wall burned the lantern');
+    G.delveAct(0, 0); expect(G.D.lamp === l0 - 1, 'a turn did not burn the lantern');
+    G.D.lamp = 1; G.delveAct(0, 0);
+    expect(G.D.lamp === 0 && G.D.stirred && G.D.mons[0].awake && G.D.mons[1].type === 'chaser', 'the dark did not stir: ' + JSON.stringify(G.D.mons.map(m => [m.type, m.awake])));
+    expect(/Out/.test(doc().getElementById('dlampt').textContent) && doc().getElementById('dlamp').classList.contains('out'), 'the HUD does not say the lantern is out');
+    G.closeDelve();
+  });
+  await check('delves D3: saved every turn; resuming gives the same turns', () => {
+    const moves = [[0, 1], [1, 0], [0, 1], [0, 0], [-1, 0], [0, -1], [1, 0], [0, 1], [0, 0], [1, 0], [0, 1], [-1, 0]];
+    const go = ms => { const k = []; for (const [dx, dy] of ms) { if (G.D.pend || G.D.wait) break; G.delveAct(dx, dy); k.push(dKey() + G.D.lamp + '/' + G.D.hp); } return k; };
+    G.openDelve(31337); const a = go(moves).join('|'); G.closeDelve();
+    G.openDelve(31337); const b1 = go(moves.slice(0, 6));
+    expect(G.S.delve && G.S.delve.turn === G.D.turn && G.S.delve.seed === 31337, 'not saved after a turn');
+    const snap = JSON.parse(JSON.stringify(G.S.delve)); G.closeDelve(); G.delveResume(snap);
+    expect(b1[b1.length - 1].startsWith(dKey()), 'resumed on a different turn');
+    const b = b1.concat(go(moves.slice(6))).join('|');
+    expect(a === b, 'resumed turns differ');
+    // step out: the run waits at the door, and the door page offers to carry on
+    G.dStepOut(); expect(!G.D && G.S.delve && G.S.delve.out && doc().getElementById('dwrap').hidden, 'step out lost the run');
+    G.openSheet('delve'); expect(/A delve is waiting/.test(sheetText()) && /Carry on/.test(sheetText()), 'door page does not offer to carry on');
+    G.closeSheet(); G.enterDelve(); expect(G.D && G.D.seed === 31337 && !doc().getElementById('dwrap').hidden, 'carry on did not resume');
+    G.closeDelve();
+  });
+  await check('delves D3: closing the app mid-floor resumes on the same turn', async () => {
+    G.S.intro = true; G.openDelve(4711); G.delveAct(0, 0); G.delveAct(0, 0); G.D.hp = 9; G.delveAct(0, 0);
+    const key = dKey(), hp = G.D.hp;
+    frame.src = 'about:blank'; expect(await waitFor(() => !frame.contentWindow.__G), 'the game did not unload');
+    frame.src = '../index.html?test';
+    expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot again');
+    W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message)); G.S.set.haptic = false; G.S.set.sound = false;
+    expect(G.D && dKey() === key && G.D.hp === hp && !W.document.getElementById('dwrap').hidden, 'not resumed: ' + (G.D ? dKey() : 'no delve'));
+    G.closeDelve(); W.eval('closeModal()');
+  });
+  await check('delves D3: island tips wait while the delve map is up', () => {
+    G.S.set.tips = true; delete G.S.tips.lucky; W.eval('if(curTip)dismissTip();tipQ.length=0');
+    G.openDelve(12); G.tip('lucky'); G.pumpTips();
+    expect(!G.curTip && doc().getElementById('tip').hidden, 'a tip popped over the map');
+    // one showing when a board closes back onto the map is put back too
+    W.eval("curTip='lucky';tipQ.length=0;document.getElementById('tip').hidden=false"); G.pumpTips();
+    expect(!G.curTip && doc().getElementById('tip').hidden && G.tipQ[0] === 'lucky', 'a showing tip stayed over the map');
+    G.closeDelve(); G.pumpTips(); expect(G.curTip === 'lucky' && !doc().getElementById('tip').hidden, 'the tip never came back after the delve');
+    W.eval('dismissTip()');
   });
 
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));

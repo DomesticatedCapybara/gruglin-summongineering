@@ -44,13 +44,22 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
 - Delves: 1,000 seeds connect the start to the stairs; no monster starts next to you and every
   kind turns up; the same seed and moves give the same turns; each kind moves by its rule; walking
   stops when a monster comes into view; a bump (yours or theirs) opens the battle board and a win
-  clears the monster; a far monster's card shows; the stairs build the next floor; the delve
-  screen is hidden and its Settings button shows only in test mode.
+  clears the monster; a far monster's card shows; the stairs lead to the next floor.
 - Delves D2: Ambush (asleep, groggy, from behind), Even and Jumped set the dial (+2 / 0 / −1);
   ordinary monsters get a 6-move skirmish and the guard a full board; a skirmish that runs out
   keeps the monster's HP and dial and it jumps you next (stepping away is safe); HP and charge
   carry between fights, block resets, the HUD bar shows it; fainting ends the delve; an Ambush
   takes fewer hits in a skirmish than Even.
+- Delves D3: delves stay hidden until unlocked (no door, tap spot, name, Map pin or page text, changelog
+  included, with Thornback beaten but one spirit); the door opens with two spirits as a moment (held under a
+  page, banner, the view swings, a jump with Calm), its page opens, the Map lists it; migrate v3/v4 to v5 never
+  marks the door; the stairs bank the haul and ask deeper or home (input locked meanwhile), floors 1–3 then the
+  boss floor; 300 generated boss floors have the boss beside a reachable hoard; the hoard is sealed until the
+  boss (full board, the Elder) falls, and claiming it ends the delve with the hoard and first-clear bonus; fight
+  loot waits in the haul; fainting keeps the bank and loses only the floor's haul; the lantern burns per turn
+  (not on walls) and the dark stirs at 0; the run is saved every turn and resuming gives the same turns; step
+  out and carry on from the door; reloading the game mid-floor resumes on the same turn; island tips wait while
+  the delve map is up.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,

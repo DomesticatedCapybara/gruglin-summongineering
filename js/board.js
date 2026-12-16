@@ -470,12 +470,13 @@ function bUseSpirit(g){if(!B||B.done||B.rushing||(B.charge[g]||0)<1||B.phase!=='
   bHUD()}
 function bWin(){if(B.done)return;B.done=true;const F=B.F,k=B.kind;const pct=Math.max(0,B.php)/B.pmax;const stars=pct>=.7?3:pct>=.35?2:1;
   const first=!S.beaten[k];S.beaten[k]=1;S.foeStars[k]=Math.max(S.foeStars[k]||0,stars);
-  const mult=1+(stars-1)*.5;const loot={};const add=(id,n)=>{if(n>0){give(id,n,null,null,true);loot[id]=(loot[id]||0)+n}};
+  // in a delve the drops go to the floor's haul (banked at the stairs), not straight to the bag (D3)
+  const mult=1+(stars-1)*.5;const loot={};const add=(id,n)=>{if(n>0){if(B.delve)dLoot(id,n);else give(id,n,null,null,true);loot[id]=(loot[id]||0)+n}};
   add(F.drop[0],Math.round(ri(F.drop[1],F.drop[2])*mult)+(stars===3?1:0));if(Math.random()<F.ember*1.5)add('ember',1);if(F.shiny&&Math.random()<Math.min(1,F.shiny[0]*1.5))add('shiny',ri(F.shiny[1],F.shiny[2])+stars-1);
   const sk=(STYLES[S.style]||STYLES.stab)[2],xp=Math.round(F.xp*1.5*mult);addXP(sk,xp);addXP('vitality',Math.round(xp/3));S.kills++;for(let i=0;i<2;i++)partyBond('combat');
   if(F.boss){S.gnarl=(S.gnarl||0)+1}
   bountyEvent('board',{stat:B.stat,mode:'battle',won:true,kind:k,stars,tookDmg:B.tookDmg});
-  sfx('level');bResult(true,stars,loot,`+${xp} ${SKILLS[sk].n} xp`,first);if(first)tip('autohunt')}
+  sfx('level');bResult(true,stars,loot,`+${xp} ${SKILLS[sk].n} xp`+(B.delve?' · Your finds are banked at the next staircase.':''),first&&!B.delve);if(first&&!B.delve)tip('autohunt')}
 function bLose(){if(B.done)return;B.done=true;bountyEvent('board',{stat:B.stat,mode:'battle',won:false});sfx('kill');bResult(false,0,{},'',false)}
 const ORD_EL=['water','moss','wood','stone','junk'];
 function newOrder(){const k=ri(2,3),types=[...ORD_EL].sort(()=>Math.random()-.5).slice(0,k);const need={};for(const e of types)need[e]=e==='water'?ri(4,6):ri(2,4);return{need,left:5}}

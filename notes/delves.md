@@ -1,8 +1,9 @@
 # Delves
 
-The turn-based dungeon floors from `PLAN_delves.md`. All in `js/delve.js`. **Hidden from
-players:** delves are reachable only through `__G.openDelve(seed)` and the Settings button "Open a
-delve", which shows only in test mode (`?test`). The real unlock and its reveal are D3.
+The turn-based dungeon floors from `PLAN_delves.md` ("the Deep Burrows"). All in `js/delve.js`, except the
+door's building and art (`js/rebuild.js`). **Hidden until unlocked:** players reach delves through the burrow
+door in Hollowburrow, which appears only after Thornback is beaten and two spirits are called (`delveOpen`).
+Test mode also has the Settings button "Open a delve" and `__G.openDelve(seed)`.
 
 ## Status
 
@@ -11,21 +12,24 @@ delve", which shows only in test mode (`?test`). The real unlock and its reveal 
   monster kinds, stairs, and a bump opens the full battle board.
 - **D2** encounters: built 2026-12-15 (not pushed). Ambush / Even / Jumped, skirmish boards, HP and
   charge carry-over, wounded monsters keep HP and dial, jump-after-fight.
-- Not built yet: D3 (floor count,
-  boss, cash-out, lantern, saving, the unlock), D4 floor things, D5 feel and balance.
+- **D3** the delve loop: built 2026-12-15 (v1.10, not pushed). The door and its reveal, 3 floors and a boss
+  floor, the haul and the bank, the staircase choice, fainting, the lantern, rewards, saving every turn.
+- Not built yet: D4 floor things, D5 feel and balance.
 
 ## State `D`
 
 `D` is `null` when no delve is open. `openDelve(seed)` builds it and shows `#dwrap`;
 `closeDelve()` clears it. Fields: `seed`, `floor`, `turn`, `g` (rows of `1` wall / `0` floor,
-`DCOLS`×`DROWS` = 11×17), `stairs`, `px`/`py`, `mons`, `hp` and `charge` (yours, carried between fights), `seen` and `lit` (one byte per tile), `rs`
+`DCOLS`×`DROWS` = 11×17), `stairs`, `px`/`py`, `mons`, `hp` and `charge` (yours, carried between fights), `haul`
+(this floor's finds), `bank` (everything banked this run), `lamp` (steps of light left), `stirred`, `bossDown`,
+`wait` (`'stairs'` while the staircase question is up), `hand` (a test floor, never saved), `seen` and `lit` (one byte per tile), `rs`
 (the monster random state), `path` (steps still to walk), `pend` (a fight about to open), `info`
 (the monster whose card is showing), `L` (layout from `delveRender`), `fx` (pops).
 
-Monsters: `{id,type,kind,x,y,dir,ph}` plus `awake`, `groggy` (a sleeper woken this turn), `next`
+Monsters: `{id,type,kind,x,y,dir,ph}` (`type` is a kind from `DKINDS`, including `boss`) plus `awake`, `groggy` (a sleeper woken this turn), `next`
 (its planned step), `stun`, `jump`, and once wounded `hp` and `until` (its attack dial).
 
-Nothing about a delve is saved yet (D3 saves the seed, positions and HP each turn).
+Saving is under "The delve loop (D3)" below.
 
 ## Floor generation
 
@@ -34,7 +38,8 @@ wall between any two), sorted top to bottom and each dug to the next with an L c
 sometimes one loop. The start is in a random room; the stairs are the room tile farthest from it.
 A guard stands on a tile beside the stairs that doesn't cut the only way in; the others start at
 least 6 steps (relaxed to 4, then 3) and 3 tiles from you, never beside each other. Floor 1 has
-guard, wanderer, sleeper, chaser; floor 2 adds a slowpoke; floor 3+ another wanderer. Foes are
+guard, wanderer, sleeper, chaser; floor 2 adds a slowpoke; floor 3 another wanderer. Floor 4 (`DFLOORS`+1) is
+the boss floor: the guard's place goes to the boss (type `boss`, a Thornback), plus a sleeper and a wanderer. Foes are
 existing ones only (mudslug, thornback, grubcrab by floor); delve-only monsters wait for D3+.
 
 `delveLoad(rows, mons)` builds a hand-made floor for tests (`#` wall, `.` floor, `>` stairs, `@`
@@ -93,14 +98,48 @@ Island idle work keeps running underneath, as on any board.
 - **Skirmish** (`DSKIRM` = 6 moves): every kind but the guard (`dSkirms`). When the moves run out
   with both standing, the battle's `onTurn` calls `dSkirmEnd`: a "Skirmish over" box; the monster
   keeps `hp` and `until`. A wounded monster shows a small HP bar under its badge.
-- **Full board:** the guard by the stairs (the elite). The boss is D3.
+- **Full board:** the guard by the stairs (the elite) and the boss (`dStill` covers both: they never move).
 - **After a board** (`delveAfterBoard`): `D.hp` and `D.charge` take the board's values (block
   resets). A win removes the monster (a puff). Fleeing (✕) keeps its HP and dial and stuns it for
   one step. Then every lit monster beside you (4 neighbours, not stunned) gets `jump`: its arrow
   points at you, and next turn it walks into you (Jumped) if you're still beside it. Step away and
   it carries on as usual.
-- **Fainting** (`D.hp` 0) ends the delve with a toast; D3 banks the loot first.
+- **Fainting** (`D.hp` 0): `dEnd('faint')` (below).
 - HP never regenerates on the map; healing is Moss matches and Mendle (springs and food are D4).
+
+## The delve loop (D3)
+
+- **The door.** `BUILDS` entry `door` (`kind:'door'`, `reveal:1`, `hidden0`) at (−8, −0.8), tier from
+  `delveOpen(s)`: Thornback beaten and two spirits, or `S.built.door` already set. Before that nothing is drawn
+  (forest-ring trees there are always skipped, so the spot never changes). `vDoor` draws a grassy mound, a stone
+  arch, the plank door ajar on dark steps, a lantern (its glow skipped with Lite) and, after a clear, the Elder's
+  spine on a board. Tap: the door page (`HUB_SHEETS.delve`, `delvePageHTML`): the story, the party, Go down /
+  Carry on / Give it up, and stats. The Map gets an arch pin and a card once it's open; it isn't listed as rebuilt.
+- **The reveal** (`doorMoment`, from `checkBuilds`): held while a page covers the village or a box is open; then
+  `V.pan` swings the view there over 1.4 s (a jump with Calm), dust (`VFXB`), `sfx('door')`, a banner and a toast.
+  `builtNow` never marks the door, so an old save that qualifies gets the moment once.
+- **Floors.** `DFLOORS` = 3, then the boss floor (`dBossFloor()`). Its stairs tile is the **hoard** (`dHoard`:
+  a chest, chained with a padlock while `!D.bossDown`, open and glowing after). Stepping on it sealed returns
+  `'sealed'` (no turn); open, `dEnd('clear')`. The boss: `DBOSS`/`dBossF()` (Thornback, 2× HP, +2 attack, 3× xp),
+  set as `B.F` in `dOpenFight`; drawn 1.3×, badge ♛.
+- **Haul and bank.** `bWin` sends a delve fight's drops to `dLoot` (the haul) instead of the bag. The stairs
+  (`dStairs`): `dBank(dCache(floor))` gives the haul and the stairs cache to the bag, +3 bond per party spirit,
+  `D.wait='stairs'` and the question box (`dStairsAsk`: ⬇ Go down / ⌂ Head home). `delveTick` asks again if
+  the box was closed some other way.
+- **Ending** (`dEnd(why)`: `home`, `clear`, `faint`, `leave`): a clear banks the hoard (20 shinies, 2 Embers; the
+  first clear +30 shinies, +3 Embers, `S.delves.trophy`), counts `S.delves` (`runs`, `best` floor, `clears`),
+  closes the delve and shows `dSummary` (brought home; left behind). ✕ on the map asks (`dQuitAsk`): Step out
+  (`dStepOut`, the run waits in `S.delve` with `out:1`), Give up, Keep going. `dropDelve` gives up a waiting run
+  from the door page.
+- **The lantern.** `D.lamp` starts at `DLAMP` (80) each floor; every turn (not a wall bump) burns one
+  (`dLampTick`). A toast at a quarter; at 0 `dStir`: sleepers wake, wanderers become chasers, `!` pops. HUD row
+  `#dlamp`: a flame icon, a bar and words ("N steps of light", "Out: the dark stirs"); on the map the player's
+  glow and flame shrink with it.
+- **Saving.** `dSave()` after every turn, fight, board and floor: `S.delve = dSer()` (seed, floor, turn, position,
+  HP, charge, haul, bank, lamp, the random state, `seen` as a string of 0/1, and every monster's state). The map
+  itself is rebuilt from the seed. `delveResume(o)` rebuilds `D`; boot calls it when `S.delve` exists and wasn't
+  stepped out of. A fight that was open when the app closed is dropped: you're back beside the monster.
+- **Tips** never show over the map: `pumpTips` holds the queue while `D && !B` and puts back one that was showing.
 
 ## Drawing (look C · Tabletop)
 
@@ -113,5 +152,4 @@ next turn (on top, so a sprite never hides them), kind badges, pops. Sprites bor
 
 ## Known gaps (for later phases)
 
-- Island tips (bag, battle follow-ups) can pop over the map after a fight (D3 should hold them).
 - Grubcrab on floor 2+ is too strong for a new player; balance is D5.

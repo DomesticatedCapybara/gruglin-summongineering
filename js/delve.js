@@ -2,9 +2,10 @@
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 // D1 (map core): seeded floors, fog, moving, the turn lock, five monster kinds, stairs.
 // D2 (encounters): Ambush / Even / Jumped, skirmish boards, HP and charge carry-over, jump-after-fight.
-// Not reachable by players yet: only __G.openDelve() and a test-mode button.
+// D3 (the delve loop): 3 floors and a boss floor, haul banked at each staircase, fainting, the lantern,
+// rewards, saving every turn, and the burrow door in Hollowburrow that opens after Thornback and two spirits.
 'use strict';
-const DCOLS=11,DROWS=17,DSIGHT=4.5,DSTEP=.13,DSKIRM=6,DEVERY=2;
+const DCOLS=11,DROWS=17,DSIGHT=4.5,DSTEP=.13,DSKIRM=6,DEVERY=2,DFLOORS=3,DLAMP=80;
 const DDIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 // Each kind is told apart by its icon (a shape), never by colour.
 const DKINDS={
@@ -12,7 +13,17 @@ const DKINDS={
   chaser:{ic:'‼︎',n:'Chaser',d:'comes straight at you once it sees you'},
   sleeper:{ic:'Zz',n:'Sleeper',d:"doesn't move until you end a turn next to it"},
   guard:{ic:'⚓︎',n:'Guard',d:'never leaves the stairs, and hits anyone who stops beside it'},
-  slowpoke:{ic:'⏳︎',n:'Slowpoke',d:'moves every other turn'}};
+  slowpoke:{ic:'⏳︎',n:'Slowpoke',d:'moves every other turn'},
+  boss:{ic:'♛',n:'Boss',d:'guards the hoard and never leaves it; beat it to open the hoard'}};
+// guards and the boss never move; they hit anyone who stops beside them
+const dStill=m=>m.type==='guard'||m.type==='boss';
+const dBossFloor=()=>!!D&&D.floor>DFLOORS;
+// the delve door opens after Thornback is beaten and two spirits are called back (PLAN_delves.md "Unlock")
+const delveOpen=(s=S)=>!!(((s.beaten||{}).thornback&&(s.grubs||[]).length>=2)||((s.built||{}).door));
+// the boss: a bigger, older Thornback (D5 may bring delve-only monsters)
+const DBOSS={n:'Thornback Elder',hp:2,atk:2,xp:3};
+const dBossF=()=>{const F=FOES.thornback;return Object.assign({},F,{n:DBOSS.n,hp:Math.round(F.hp*DBOSS.hp),atk:F.atk+DBOSS.atk,xp:F.xp*DBOSS.xp})};
+const dFullHP=m=>{const F=m.type==='boss'?dBossF():FOES[m.kind];return Math.round(F.hp*(F.boss?2.2:3.5))};
 // How a fight starts (PLAN_delves.md "Meeting a monster"). The word and its mark carry the meaning.
 const DENC={ambush:{ic:'▲',n:'Ambush',d:'its attack comes 2 moves later'},even:{ic:'●',n:'Even',d:'a normal start'},jumped:{ic:'▼',n:'Jumped',d:'its first attack comes 1 move sooner'}};
 let D=null;
@@ -46,10 +57,11 @@ function delveGen(seed,floor){const r={rs:(Math.imul(seed|0,7919)+floor*104729)|
   const dist=dBfs(g,start.x,start.y);let stairs=null,best=-1;
   for(const o of rooms)for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++){const d=dist[x+y*DCOLS];if(d>best){best=d;stairs={x,y}}}
   // monsters: a guard beside the stairs, the rest far from the start and never next to each other
-  const pool=floor<=1?['mudslug','mudslug','thornback']:floor===2?['mudslug','thornback','thornback','grubcrab']:['thornback','grubcrab','grubcrab'];
-  const kinds=['guard','wanderer','sleeper','chaser'];if(floor>=2)kinds.push('slowpoke');if(floor>=3)kinds.push('wanderer');
+  const boss=floor>DFLOORS;// the boss floor: the boss by the hoard, and only two others
+  const pool=boss?['mudslug','thornback']:floor<=1?['mudslug','mudslug','thornback']:floor===2?['mudslug','thornback','thornback','grubcrab']:['thornback','grubcrab','grubcrab'];
+  const kinds=boss?['guard','sleeper','wanderer']:['guard','wanderer','sleeper','chaser'];if(!boss&&floor>=2)kinds.push('slowpoke');if(!boss&&floor>=3)kinds.push('wanderer');
   const mons=[];const taken=(x,y)=>(x===stairs.x&&y===stairs.y)||(x===start.x&&y===start.y)||mons.some(m=>dCheb(m.x,m.y,x,y)<=1);
-  const add=(type,x,y)=>mons.push({id:mons.length,type,kind:type==='guard'?pool[pool.length-1]:pool[Math.floor(R()*pool.length)],x,y,dir:-1,ph:0});
+  const add=(type,x,y)=>mons.push({id:mons.length,type:type==='guard'&&boss?'boss':type,kind:type==='guard'?(boss?'thornback':pool[pool.length-1]):pool[Math.floor(R()*pool.length)],x,y,dir:-1,ph:0});
   for(const[dx,dy]of shuffle(DDIRS.slice())){const x=stairs.x+dx,y=stairs.y+dy;if(!dIn(x,y)||g[y][x]||dCheb(x,y,start.x,start.y)<3)continue;
     if(dBfs(g,start.x,start.y,(bx,by)=>bx===x&&by===y)[stairs.x+stairs.y*DCOLS]<0)continue;add('guard',x,y);break}
   const cand=[];for(let y=0;y<DROWS;y++)for(let x=0;x<DCOLS;x++)if(!g[y][x])cand.push([x,y,dist[x+y*DCOLS]]);shuffle(cand);
@@ -57,15 +69,17 @@ function delveGen(seed,floor){const r={rs:(Math.imul(seed|0,7919)+floor*104729)|
   return{seed,floor,g,start,stairs,mons,rooms}}
 
 /* =================== OPEN, FLOORS, FOG =================== */
+const dNew=o=>Object.assign({seed:1,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{},haul:{},bank:{},lamp:DLAMP},o);
 function openDelve(seed){if(B)return;closeSheet();seed=seed==null?Math.floor(Math.random()*1e9):seed;
-  D={seed,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{}};delveFloor(1);$('#dwrap').hidden=false;dHUD();return D}
-function closeDelve(){D=null;$('#dwrap').hidden=true;dirtyUI=true}
+  D=dNew({seed});delveFloor(1);$('#dwrap').hidden=false;dHUD();dSave();return D}
+// closing gives the run up (tests, and the end of a delve); stepping out keeps it (dStepOut)
+function closeDelve(){D=null;S.delve=null;$('#dwrap').hidden=true;dirtyUI=true}
 function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,
   seen:new Uint8Array(DCOLS*DROWS),lit:new Uint8Array(DCOLS*DROWS),rs:(Math.imul(f.seed|0,31)+f.floor*977+12345)|0});
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dFov();dPlan();D.vis=dVisIds()}
-function delveFloor(n){D.floor=n;dSetFloor(delveGen(D.seed,n))}
+function delveFloor(n){D.floor=n;D.haul={};D.lamp=DLAMP;D.stirred=0;D.bossDown=0;D.wait=null;dSetFloor(delveGen(D.seed,n))}
 // a hand-made floor for tests: rows of '#' wall, '.' floor, '>' stairs, '@' you; mons [{type,kind,x,y}]
-function delveLoad(rows,mons){if(!D)D={seed:1,floor:1,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{}};
+function delveLoad(rows,mons){if(!D)D=dNew({floor:1});D.hand=1;D.wait=null;
   const g=[],st={x:0,y:0},pl={x:1,y:1};for(let y=0;y<DROWS;y++){g.push([]);for(let x=0;x<DCOLS;x++){const c=(rows[y]||'')[x]||'#';g[y].push(c==='#'?1:0);if(c==='>'){st.x=x;st.y=y}if(c==='@'){pl.x=x;pl.y=y}}}
   dSetFloor({seed:1,floor:1,g,start:pl,stairs:st,mons:mons.map((m,i)=>Object.assign({id:i,kind:'mudslug',dir:-1,ph:0},m))});return D}
 // line of sight: a wall between you and a tile hides it
@@ -90,7 +104,7 @@ function dPlan(){for(const m of D.mons){
     if(m.type==='chaser'||m.type==='slowpoke'){if(dLit(m.x,m.y))m.awake=true}
     if(m.type==='sleeper'&&!m.awake&&dCheb(m.x,m.y,D.px,D.py)<=1){m.awake=true;m.groggy=1;dPop(m,'!')} // groggy until its first step: still an Ambush
     if(m.jump){if(dOrth(m.x,m.y,D.px,D.py)){m.next=[D.px-m.x,D.py-m.y];continue}m.jump=0}
-    if(m.type==='guard')m.next=dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:null;
+    if(dStill(m))m.next=dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:null;
     else if(dChasing(m))m.next=dChaseStep(m);
     else if(m.type==='wanderer'||m.type==='slowpoke'){if(m.next===undefined)m.next=dWanderPick(m)}
     else m.next=null}}
@@ -100,29 +114,32 @@ function dMonsters(){let hit=null;for(const m of D.mons){
     if(dRests(m)){m.ph++;continue}
     m.groggy=0;
     // jump-after-fight: a monster that was next to you when a fight ended goes for you, if you're still there
-    const s=m.jump?(dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:dChasing(m)?dChaseStep(m):null):m.type==='guard'?m.next:dChasing(m)?dChaseStep(m):m.next;m.jump=0;
+    const s=m.jump?(dOrth(m.x,m.y,D.px,D.py)?[D.px-m.x,D.py-m.y]:dChasing(m)?dChaseStep(m):null):dStill(m)?m.next:dChasing(m)?dChaseStep(m):m.next;m.jump=0;
     if(m.type==='wanderer'||m.type==='slowpoke')m.next=undefined;
     if(m.type==='slowpoke')m.ph++;
     if(!s)continue;const nx=m.x+s[0],ny=m.y+s[1];if(s[0])m.dir=s[0]>0?1:-1;
     if(nx===D.px&&ny===D.py){if(!hit)hit=m;continue}
-    if(m.type!=='guard'&&dFreeFor(m,nx,ny)){m.x=nx;m.y=ny}}
+    if(!dStill(m)&&dFreeFor(m,nx,ny)){m.x=nx;m.y=ny}}
   return hit}
 
 /* =================== YOUR TURN =================== */
 // One step (or a wait when dx=dy=0). A wall costs no turn. Returns what happened.
-function delveAct(dx,dy){if(!D||D.pend||B)return'busy';const tx=D.px+dx,ty=D.py+dy;D.info=null;
+function delveAct(dx,dy){if(!D||D.pend||D.wait||B)return'busy';const tx=D.px+dx,ty=D.py+dy;D.info=null;
   if(dx||dy){if(!dIn(tx,ty)||D.g[ty][tx]){sfx('bonk');dShake(dx,dy);D.path=[];return'wall'}
-    const m=dMonAt(tx,ty);if(m){if(dx)D.pdir=dx;D.bump={dx,dy,t:.18};D.turn++;D.path=[];dFight(m,'you',.18);return'fight'}
+    const m=dMonAt(tx,ty);if(m){if(dx)D.pdir=dx;D.bump={dx,dy,t:.18};D.turn++;D.path=[];dFight(m,'you',.18);dSave();return'fight'}
+    const onSt=tx===D.stairs.x&&ty===D.stairs.y;
+    // the hoard on the boss floor stays shut while the boss stands (no turn taken)
+    if(onSt&&dBossFloor()&&!D.bossDown){sfx('bonk');dShake(dx,dy);D.path=[];D.fx.push({x:tx+.5,y:ty,txt:'🔒',t:0,life:.9});dToast(`The hoard is sealed while the ${DBOSS.n} stands guard.`);return'sealed'}
     D.px=tx;D.py=ty;if(dx)D.pdir=dx;sfx('land');
-    if(tx===D.stairs.x&&ty===D.stairs.y){D.path=[];sfx('level');delveFloor(D.floor+1);dToast(`Floor ${D.floor}`);dHUD();return'stairs'}}
+    if(onSt){D.path=[];if(dBossFloor()){dEnd('clear');return'clear'}dStairs();return'stairs'}}
   else sfx('swap');
-  const before=D.vis||[];const hit=dMonsters();D.turn++;dFov();dPlan();D.vis=dVisIds();
-  if(hit){D.path=[];hit.bumpT=.18;dFight(hit,'it',.3);dHUD();return'jumped'}
+  const before=D.vis||[];const hit=dMonsters();D.turn++;dFov();dLampTick();dPlan();D.vis=dVisIds();
+  if(hit){D.path=[];hit.bumpT=.18;dFight(hit,'it',.3);dHUD();dSave();return'jumped'}
   // walking stops when a monster comes into view or next to you
   if(D.path.length&&(D.vis.some(id=>!before.includes(id))||D.mons.some(m=>dLit(m.x,m.y)&&dCheb(m.x,m.y,D.px,D.py)<=1))){D.path=[];for(const id of D.vis)if(!before.includes(id))dPop(D.mons.find(m=>m.id===id),'!')}
-  dHUD();return dx||dy?'step':'wait'}
+  dHUD();dSave();return dx||dy?'step':'wait'}
 // walk to a seen tile along the shortest known path (monsters you can see are walked around)
-function delveWalkTo(x,y){if(!D||D.pend||B)return false;if(!dIn(x,y)||!D.seen[x+y*DCOLS]||D.g[y][x])return false;
+function delveWalkTo(x,y){if(!D||D.pend||D.wait||B)return false;if(!dIn(x,y)||!D.seen[x+y*DCOLS]||D.g[y][x])return false;
   const known=(bx,by)=>!D.seen[bx+by*DCOLS]||(dLit(bx,by)&&!!dMonAt(bx,by));const dist=dBfs(D.g,x,y,(bx,by)=>known(bx,by)&&!(bx===D.px&&by===D.py));
   if(dist[D.px+D.py*DCOLS]<0)return false;const path=[];let cx=D.px,cy=D.py;
   while(cx!==x||cy!==y){let mv=null;for(const[dx,dy]of DDIRS){const nx=cx+dx,ny=cy+dy;if(dIn(nx,ny)&&dist[nx+ny*DCOLS]>=0&&dist[nx+ny*DCOLS]<dist[cx+cy*DCOLS]){mv=[dx,dy];break}}if(!mv)break;path.push(mv);cx+=mv[0];cy+=mv[1]}
@@ -132,7 +149,7 @@ function delveWalkTo(x,y){if(!D||D.pend||B)return false;if(!dIn(x,y)||!D.seen[x+
 // Ordinary monsters get a skirmish board (DSKIRM moves); the guard at the stairs is an elite and
 // gets the full board (the boss is D3). Your HP and spirit charge carry from fight to fight; a
 // monster that survives keeps its HP and its attack dial.
-const dSkirms=m=>m.type!=='guard';
+const dSkirms=m=>!dStill(m);
 // what bumping m from where you stand starts as: asleep (or just woken), or its arrow points away
 // from you (you come at its back), is an Ambush; anything else is Even. It walking into you is Jumped.
 function dEnc(m,who){if(who==='it')return'jumped';if(m.type==='sleeper'&&(!m.awake||m.groggy))return'ambush';
@@ -140,6 +157,7 @@ function dEnc(m,who){if(who==='it')return'jumped';if(m.type==='sleeper'&&(!m.awa
 function dFight(m,who,delay){D.pend={id:m.id,who,enc:dEnc(m,who),t:delay||0};if(!delay)dOpenFight()}
 function dOpenFight(){const p=D.pend,m=D.mons.find(o=>o.id===p.id);if(!m){D.pend=null;return}openBattle(m.kind);if(!B)return;
   const base=m.until||DEVERY;B.delve={id:m.id,who:p.who,enc:p.enc};B.until=p.enc==='ambush'?base+2:p.enc==='jumped'?Math.max(1,base-1):base;
+  if(m.type==='boss'){B.F=dBossF();B.ehp=dFullHP(m);B.dboss=1}
   B.php=Math.max(1,Math.min(B.pmax,D.hp));if(m.hp)B.ehp=m.hp;B.charge=Object.assign({},D.charge);B.skirm=dSkirms(m)?DSKIRM:0;
   const E=DENC[p.enc];bFloat(`${E.ic} ${E.n.toUpperCase()}!`,3,BN/2-1,p.enc==='ambush'?'#ffe08a':p.enc==='jumped'?'#ffb0a0':'#f1ead2',1);bHUD(true)}
 // the skirmish's moves ran out with both sides standing (called from the battle's onTurn)
@@ -151,21 +169,101 @@ function dSkirmEnd(){if(!B||B.done)return;B.done=true;B.skirmEnd=1;sfx('whoosh')
 function dBattleSub(){const E=DENC[B.delve.enc];return`${E.ic} ${E.n}`+(B.skirm?` · Skirmish: ${Math.max(0,B.skirm-B.moves)} of ${B.skirm} moves left`:' · Full fight')}
 // called by bClose() in board.js when a delve battle closes
 function delveAfterBoard(was){if(!D)return;D.pend=null;D.hp=Math.max(0,Math.min(maxHP(),Math.ceil(was.php)));D.charge=Object.assign({},was.charge);
-  if(D.hp<=0){closeDelve();toast('You fainted. Your spirits carry you home.');return} // D3 banks the loot first
+  if(D.hp<=0){dEnd('faint');return} // the haul banked at the last staircase is kept; this floor's finds stay behind
   const m=D.mons.find(o=>o.id===was.delve.id);
-  if(m){if(was.won){D.mons=D.mons.filter(o=>o!==m);dPuff(m)}
+  if(m){if(was.won){D.mons=D.mons.filter(o=>o!==m);dPuff(m);if(m.type==='boss'){D.bossDown=1;D.fx.push({x:D.stairs.x+.5,y:D.stairs.y,txt:'🔓',t:0,life:1.2});dToast('The hoard is open. Step on it to claim it.')}}
     else{m.hp=Math.max(1,Math.ceil(was.ehp));m.until=Math.max(1,was.until);if(was.skirmEnd)dPop(m,`${m.hp} HP`);else{m.stun=1;dPop(m,'…')}}} // a monster you flee from loses its next step
   dFov();dPlan();
   for(const o of D.mons)if(!o.stun&&dLit(o.x,o.y)&&dOrth(o.x,o.y,D.px,D.py)){o.jump=1;o.next=[D.px-o.x,D.py-o.y]} // next to you now: it jumps you next
-  D.vis=dVisIds();dHUD()}
+  D.vis=dVisIds();dHUD();dSave()}
+
+/* =================== THE DELVE LOOP (D3) =================== */
+// Finds on a floor go to its haul (D.haul). Reaching the stairs banks the haul into your bag, adds the
+// stairs cache, and asks: deeper, or home. Fainting loses only the haul; the bank is already in your bag.
+const dSum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+const dList=(o,plus='+')=>Object.entries(o||{}).filter(([k,v])=>v>0&&ITEMS[k]).map(([k,v])=>`<div>${itemChip(k,1)} ${plus}${v} ${ITEMS[k].n}</div>`).join('');
+function dLoot(id,n){if(!D||!n)return;D.haul[id]=(D.haul[id]||0)+n}
+function dBank(extra){const got={};const put=(k,n)=>{if(n>0){give(k,n,null,null,true);D.bank[k]=(D.bank[k]||0)+n;got[k]=(got[k]||0)+n}};
+  for(const[k,n]of Object.entries(D.haul))put(k,n);D.haul={};for(const[k,n]of Object.entries(extra||{}))put(k,n);return got}
+// the cache by each staircase grows with the floor; every spirit in the party gains bond
+function dCache(f){const c={shiny:2+f*2+Math.floor(dRand(D)*3)};if(f>=2)c.ember=1;return c}
+function dStairs(){sfx('level');const got=dBank(dCache(D.floor));for(const g of S.party)addBond(g,3);
+  D.wait='stairs';D.last=got;dHUD();dSave();dStairsAsk()}
+function dStairsAsk(){const nxt=D.floor+1>DFLOORS?'the boss floor':`floor ${D.floor+1}`;
+  showModal(`<h1><small>Floor ${D.floor} of ${DFLOORS}</small>A staircase down</h1>
+    <p>Everything you found up there is banked: it's in your bag now, and it stays yours whatever happens below.</p>
+    ${dSum(D.last)?`<div class="gains">${dList(D.last)}</div>`:''}
+    <p class="small muted">Your HP (${D.hp} / ${maxHP()}) goes down with you. The lantern is refilled on every floor.${S.party.length?' Your spirits grow closer.':''}</p>
+    <button class="btn" data-act="dDeeper">⬇ Go down to ${nxt}</button><br><button class="btn alt" data-act="dHome">⌂ Head home with the haul</button>`)}
+function dDeeper(){if(!D||D.wait!=='stairs')return;closeModal();D.wait=null;D.last=null;delveFloor(D.floor+1);S.delves.best=Math.max(S.delves.best||0,D.floor);sfx('whoosh');dToast(dBossFloor()?'The boss floor. Something big guards a hoard down here.':`Floor ${D.floor}`);dHUD();dSave()}
+// the end of a delve: 'home' (at the stairs), 'clear' (the hoard), 'faint', or 'leave' (given up mid-floor)
+function dEnd(why){if(!D)return;const lost=why==='faint'||why==='leave'?D.haul:{};const st=S.delves;let extra='';
+  if(why==='clear'){const first=!st.clears;const hoard={shiny:20,ember:2};if(first){hoard.shiny+=30;hoard.ember+=3}dBank(hoard);for(const g of S.party)addBond(g,6);
+    st.clears=(st.clears||0)+1;st.trophy=1;extra=first?`<p class="small" style="color:var(--gold)">First clear! A bonus in the hoard, and the ${DBOSS.n}'s spine now hangs over the door at home.</p>`:''}
+  st.runs=(st.runs||0)+1;st.best=Math.max(st.best||0,D.floor);const bank=D.bank;
+  const T={home:['Back home','You climb out with your haul.'],clear:['The Deep Burrows, cleared!',`The ${DBOSS.n} is beaten and the hoard is yours.`],
+    faint:['You fainted','Your spirits carry you home. Everything you banked at the stairs is safe.'],leave:['Back home','You head home. Everything you banked at the stairs is safe.']}[why];
+  sfx(why==='faint'?'kill':'level');closeModal();closeDelve();save();dSummary(why,T,bank,lost,extra);return why}
+function dSummary(why,T,bank,lost,extra=''){showModal(`<h1><small>${why==='clear'?'Delve complete':'Delve over'}</small>${T[0]}</h1><p>${T[1]}</p>${extra}
+    ${dSum(bank)?`<p class="small muted">Brought home</p><div class="gains">${dList(bank)}</div>`:'<p class="small muted">Nothing banked this time.</p>'}
+    ${dSum(lost)?`<p class="small muted">Left behind on that floor</p><div class="gains">${dList(lost,'')}</div>`:''}
+    <button class="btn" data-act="closeModal">${why==='faint'?'Rest up':'Collect'}</button>`)}
+function dHome(){if(!D||D.wait!=='stairs')return;dEnd('home')}
+// ✕ on the map: step out (the run waits at the door), give up (this floor's finds stay behind), or carry on
+function dQuitAsk(){const n=dSum(D.haul);showModal(`<h1><small>The Deep Burrows</small>Leave for now?</h1>
+    <p><b>Step out:</b> the delve waits at the door, just as you left it.</p><button class="btn" data-act="dOut">Step out</button>
+    <p class="small muted">${n?`Or give up: you keep what you banked, but the ${n} thing${n===1?'':'s'} found on this floor stay${n===1?'s':''} behind.`:'Or give up this delve: you keep everything you banked.'}</p><button class="btn alt" data-act="dGiveUp">Give up the delve</button><br>
+    <button class="btn alt" data-act="closeModal">Keep going</button>`)}
+function dStepOut(){if(!D)return;closeModal();if(!D.hand){S.delve=dSer();S.delve.out=1}D=null;$('#dwrap').hidden=true;dirtyUI=true;save();toast('The delve waits for you at the door.')}
+
+/* ---- the lantern ---- */
+// it burns one step of light a turn; at a quarter it warns once, and when it runs out the dark stirs:
+// every sleeper wakes and wanderers turn chaser. Nothing is lost, but lingering gets dangerous.
+function dLampTick(){if(D.lamp<=0)return;D.lamp--;if(D.lamp===Math.floor(DLAMP/4))dToast('Your lantern is burning low.');if(!D.lamp)dStir()}
+function dStir(){D.stirred=1;for(const m of D.mons){if(m.type==='sleeper'&&!m.awake){m.awake=true;dPop(m,'!')}if(m.type==='wanderer'){m.type='chaser';m.awake=true;m.next=undefined;dPop(m,'!')}}
+  sfx('whoosh');D.dark=1;dToast('Your lantern is out. The dark stirs…')}
+
+/* ---- saving and resuming ---- */
+// The run is saved into S.delve after every turn: the seed and floor rebuild the map; the rest is the state.
+function dSer(){return{seed:D.seed,floor:D.floor,turn:D.turn,px:D.px,py:D.py,pdir:D.pdir||1,hp:D.hp,charge:D.charge,haul:D.haul,bank:D.bank,lamp:D.lamp,stirred:D.stirred||0,bossDown:D.bossDown||0,
+  wait:D.wait||null,last:D.last||null,rs:D.rs,seen:Array.from(D.seen).join(''),mons:D.mons.map(m=>({id:m.id,type:m.type,kind:m.kind,x:m.x,y:m.y,dir:m.dir,ph:m.ph,awake:m.awake?1:0,groggy:m.groggy?1:0,next:m.next,stun:m.stun||0,jump:m.jump||0,hp:m.hp||0,until:m.until||0}))}}
+function dSave(){if(!D||D.hand)return;S.delve=dSer();save()}
+function delveResume(o){if(B||!o)return null;closeSheet();const f=delveGen(o.seed,o.floor);
+  D=dNew({seed:o.seed,floor:o.floor,turn:o.turn||0,hp:o.hp??maxHP(),charge:o.charge||{},haul:o.haul||{},bank:o.bank||{},lamp:o.lamp??DLAMP,stirred:o.stirred||0,bossDown:o.bossDown||0,wait:o.wait||null,last:o.last||null,
+    g:f.g,stairs:f.stairs,px:o.px,py:o.py,pdir:o.pdir,rs:o.rs,seen:Uint8Array.from(String(o.seen||'').padEnd(DCOLS*DROWS,'0').slice(0,DCOLS*DROWS),c=>+c),lit:new Uint8Array(DCOLS*DROWS),
+    mons:(o.mons||[]).map(m=>Object.assign({},m,{awake:!!m.awake,groggy:m.groggy||0,hp:m.hp||undefined,until:m.until||undefined}))});
+  D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}
+  D.dark=D.lamp<=0;dFov();dPlan();D.vis=dVisIds();$('#dwrap').hidden=false;S.delve=dSer();dHUD();save();if(D.wait==='stairs'&&$('#modal').hidden)dStairsAsk();return D}
+// the door page's button: resume the waiting delve, or start a new one
+function enterDelve(){if(B||D||!delveOpen())return;sfx('whoosh');if(S.delve)delveResume(S.delve);else{openDelve();dToast(`Floor 1 of ${DFLOORS}. Find the stairs down.`)}}
+// giving up a waiting delve from the door: what was banked is already in the bag; this floor's finds stay behind
+function dropDelve(){const o=S.delve;if(!o||D)return;const st=S.delves;st.runs=(st.runs||0)+1;st.best=Math.max(st.best||0,o.floor);S.delve=null;dirtyUI=true;save();
+  dSummary('leave',['Back home','You give that delve up. Everything you banked at the stairs is safe.'],o.bank,o.haul)}
+
+/* ---- the door page ---- */
+function delvePageHTML(){const st=S.delves||{},o=S.delve;
+  let h=`<div class="card"><div class="mt">🕳️ The Deep Burrows <small>Below Hollowburrow</small></div>
+    <p class="small">The old burrows run deep under the warren. When the King's soldiers emptied Hollowburrow, other things moved in down there. The door in the hillside stands open now, and a lantern hangs ready by it.</p>
+    <p class="small muted">${DFLOORS} floors and a boss. Every step you take, everything down there takes one too. At each staircase your finds are banked: go deeper, or head home. If you faint, your spirits carry you home, and everything banked stays yours.</p></div>`;
+  h+=`<div class="card"><div class="mt">🧌 Your party</div><div class="small">${S.party.length?S.party.map(q=>`${GRUBS[q].n}`).join(' · ')+' <span class="muted">· their charge and abilities come along</span>':'<span class="muted">No spirits with you.</span>'}</div>
+    <div style="margin-top:8px"><button class="btn alt" data-sheet="gruglins">Change the party</button></div></div>`;
+  if(o)h+=`<div class="card"><div class="mt">🏮 A delve is waiting</div><div class="small">${o.floor>DFLOORS?'The boss floor':`Floor ${o.floor} of ${DFLOORS}`}, turn ${o.turn} · HP ${o.hp} / ${maxHP()}${dSum(o.haul)?` · ${dSum(o.haul)} found on this floor`:''}</div>
+    <div style="margin-top:8px"><button class="btn" data-act="delveGo">Carry on</button> <button class="btn alt" data-act="delveDrop">Give it up</button></div></div>`;
+  else h+=`<div style="margin:4px 2px 10px"><button class="btn" data-act="delveGo">⬇ Go down</button></div>`;
+  if(st.runs)h+=`<div class="card small">Delves <b>${st.runs}</b> · Deepest <b>${(st.best||1)>DFLOORS?'the boss floor':'floor '+(st.best||1)}</b> · Cleared <b>${st.clears||0}</b>${st.trophy?` · 🏆 the ${DBOSS.n}'s spine hangs over the door`:''}</div>`;
+  return['🕳️ The Deep Burrows',h]}
+HUB_SHEETS.delve=()=>delvePageHTML();
 
 /* =================== FEEDBACK =================== */
 function dPop(m,txt){if(m)D.fx.push({x:m.x+.5,y:m.y,txt,t:0,life:.9})}
 function dPuff(m){D.fx.push({x:m.x+.5,y:m.y+.5,puff:1,t:0,life:.5})}
 function dShake(dx,dy){D.shake={dx,dy,t:.15}}
 function dToast(t){toast(t)}
-function dHUD(){if(!D)return;$('#dfloor').textContent=`Floor ${D.floor}`;$('#dturn').textContent=`Turn ${D.turn}`;
+function dHUD(){if(!D)return;$('#dfloor').textContent=dBossFloor()?'Boss floor':`Floor ${D.floor} of ${DFLOORS}`;$('#dturn').textContent=`Turn ${D.turn}`;
   const mh=maxHP(),hp=Math.min(mh,D.hp);$('#dhpf').style.width=hp/mh*100+'%';$('#dhpt').textContent=`${hp} / ${mh}`;$('#dhint').hidden=D.turn>8||D.floor>1;
+  // the lantern: a bar and words (the flame on the map shrinks too); out, it says so
+  const lf=Math.max(0,D.lamp)/DLAMP;$('#dlampf').style.width=lf*100+'%';$('#dlampt').textContent=D.lamp>0?`${D.lamp} steps of light`:'Out: the dark stirs';$('#dlamp').classList.toggle('out',D.lamp<=0);$('#dlamp').classList.toggle('low',D.lamp>0&&lf<=.25);
+  const n=Object.values(D.haul).reduce((a,b)=>a+b,0);$('#dhaul').textContent=n?`🎒 ${n} found`:'';$('#dhaul').hidden=!n;
   const i=D.info,el=$('#dinfo');if(i!=null){const m=D.mons.find(o=>o.id===i);if(m&&dLit(m.x,m.y)){const K=DKINDS[m.type];
       const st=m.type==='sleeper'?(m.awake?' It is awake now, and coming for you.':' It is fast asleep.'):m.type==='chaser'?(m.awake?' It has seen you!':''):m.type==='slowpoke'?(dRests(m)?' It rests next turn.':' It moves next turn.'):'';
       const fight=dSkirms(m)?`Skirmish: ${DSKIRM} moves.`:'Full fight: it guards the stairs.',hurt=m.hp?` ${m.hp} HP left.`:'';
@@ -175,7 +273,7 @@ function dHUD(){if(!D)return;$('#dfloor').textContent=`Floor ${D.floor}`;$('#dtu
 
 /* =================== INPUT =================== */
 function dCellAt(cx,cy){const L=D&&D.L;if(!L)return null;const x=Math.floor((cx-L.ox)/L.cw),y=Math.floor((cy-L.oy)/L.ch);return dIn(x,y)?[x,y]:null}
-function delveTap(x,y){if(!D||D.pend||B)return;const m=dMonAt(x,y);
+function delveTap(x,y){if(!D||D.pend||D.wait||B)return;const m=dMonAt(x,y);
   if(m&&dLit(x,y)){if(dOrth(x,y,D.px,D.py)){delveAct(x-D.px,y-D.py);return}D.info=m.id;dHUD();return} // tap a far monster to read it
   if(x===D.px&&y===D.py){D.path=[];return}
   if(delveWalkTo(x,y)){const s=D.path.shift();delveAct(s[0],s[1])}else{sfx('bonk');D.fx.push({x:x+.5,y:y+.5,no:1,t:0,life:.45})}}
@@ -186,13 +284,13 @@ function delveTap(x,y){if(!D||D.pend||B)return;const m=dMonAt(x,y);
     const cell=dCellAt(e.clientX-r.left,e.clientY-r.top);if(cell)delveTap(cell[0],cell[1])});
   c.addEventListener('pointercancel',()=>{down=null});
   $('#dwait').addEventListener('click',()=>{if(D){D.path=[];delveAct(0,0)}});
-  $('#dquit').addEventListener('click',()=>{if(D&&!B)closeDelve()});
-  addEventListener('keydown',e=>{if(!D||B||!$('#modal').hidden)return;const k=e.key;
+  $('#dquit').addEventListener('click',()=>{if(D&&!B&&!D.pend)dQuitAsk()});
+  addEventListener('keydown',e=>{if(!D||B||D.wait||!$('#modal').hidden)return;const k=e.key;
     const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k];
     if(mv){e.preventDefault();D.path=[];delveAct(mv[0],mv[1])}else if(k===' '||k==='.'){e.preventDefault();D.path=[];delveAct(0,0)}})})();
 
 /* =================== TICK =================== */
-function delveTick(dt){if(!D)return;D.t+=dt;
+function delveTick(dt){if(!D)return;D.t+=dt;if(D.wait==='stairs'&&!B&&$('#modal').hidden)dStairsAsk(); // the staircase question stays until it is answered
   if(D.pend&&!B){D.pend.t-=dt;if(D.pend.t<=0)dOpenFight()}
   else if(!B&&D.path.length){D.walkT-=dt;if(D.walkT<=0){D.walkT=DSTEP;const s=D.path.shift();delveAct(s[0],s[1])}}
   const k=Math.min(1,dt*16);D.prx+=(D.px-D.prx)*k;D.pry+=(D.py-D.pry)*k;for(const m of D.mons){m.rx+=(m.x-m.rx)*k;m.ry+=(m.y-m.ry)*k;if(m.bumpT)m.bumpT=Math.max(0,m.bumpT-dt)}
@@ -226,7 +324,15 @@ function dStayRing(g,S,m,L){const[x,y]=S(m.rx+.5,m.ry+.5);g.save();g.strokeStyle
 function dPlayer(g,x,y,sc,t){const moving=Math.abs(D.px-D.prx)+Math.abs(D.py-D.pry)>.05;
   drawGruglin(g,x,y,sc,{skin:'#7fbf4d',body:robeCol(),player:1,dir:D.pdir||1,moving,seed:0},t);
   const f=D.pdir===-1?-1:1;g.save();g.strokeStyle='#3a2a1a';g.lineWidth=1.4*sc;g.beginPath();g.moveTo(x+12*sc*f,y-16*sc);g.lineTo(x+15*sc*f,y-10*sc);g.stroke();
-  g.fillStyle='#4a3a28';g.strokeStyle=DOUT;dRR(g,x+(f>0?11:-19)*sc,y-10*sc,8*sc,10*sc,2*sc);g.fill();g.stroke();g.restore();dFlame(g,x+15*sc*f,y-2*sc,.42*sc,t)}
+  g.fillStyle='#4a3a28';g.strokeStyle=DOUT;dRR(g,x+(f>0?11:-19)*sc,y-10*sc,8*sc,10*sc,2*sc);g.fill();g.stroke();g.restore();dFlame(g,x+15*sc*f,y-2*sc,.42*sc*(D.lamp>0?.55+.45*D.lamp/DLAMP:.3),calmFx()?0:t)}
+// the hoard on the boss floor: a chest on the stairs tile, chained shut with a padlock while the boss stands
+function dHoard(g,x,y,CW,CH,open,t){const cx=x+CW/2,cy=y+CH*.62,w=CW*.62,h=CH*.5;g.save();g.lineWidth=1.6;g.strokeStyle=DOUT;
+  if(open){const f=calmFx()?.8:.7+.3*Math.sin(t*4);const rg=g.createRadialGradient(cx,cy-h*.6,2,cx,cy-h*.6,CW*.7);rg.addColorStop(0,`rgba(255,220,130,${.55*f})`);rg.addColorStop(1,'rgba(255,220,130,0)');g.fillStyle=rg;g.fillRect(x-CW*.3,y-CH*.6,CW*1.6,CH*1.6)}
+  g.fillStyle='#6a4a2a';dRR(g,cx-w/2,cy-h/2,w,h,3);g.fill();g.stroke();g.fillStyle='#8a6038';
+  if(open){g.beginPath();g.moveTo(cx-w/2,cy-h/2);g.lineTo(cx-w/2+3,cy-h*1.15);g.lineTo(cx+w/2-3,cy-h*1.15);g.lineTo(cx+w/2,cy-h/2);g.closePath();g.fill();g.stroke();g.fillStyle='#ffe08a';g.fillRect(cx-w/2+3,cy-h/2-2,w-6,4)}
+  else{dRR(g,cx-w/2,cy-h*.95,w,h*.5,3);g.fill();g.stroke();g.strokeStyle='#c8c2b0';g.lineWidth=2;g.beginPath();g.moveTo(cx-w/2,cy-h*.7);g.lineTo(cx+w/2,cy+h*.3);g.moveTo(cx+w/2,cy-h*.7);g.lineTo(cx-w/2,cy+h*.3);g.stroke();
+    g.fillStyle='#f1ead2';g.strokeStyle=DOUT;g.lineWidth=1.4;dRR(g,cx-4,cy-h*.25,8,7,1.5);g.fill();g.stroke();g.beginPath();g.arc(cx,cy-h*.25,3,Math.PI,0);g.stroke()}
+  g.restore()}
 function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,devicePixelRatio||1);
   if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr)}
   const L=D.L=dLayout(c),g=c.getContext('2d'),t=D.t,{cw:CW,ch:CH,R,ox,oy,sc}=L;g.setTransform(dpr,0,0,dpr,0,0);
@@ -242,9 +348,10 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
   for(let j=0;j<DROWS;j++)for(let i=0;i<DCOLS;i++){if(wall(i,j)||!vis(i,j))continue;const x=ox+i*CW,y=oy+j*CH,n=dHash(i,j);
     g.fillStyle=shadeHex('#7a6550',(n-.5)*.12);g.fillRect(x,y,CW,CH);g.strokeStyle='rgba(30,20,10,.3)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,CW-1,CH-1);
     for(let s=0;s<2;s++)ell(g,x+CW*.2+dHash(i+s,j)*CW*.6,y+CH*.2+dHash(i,j+s)*CH*.6,2.2,1.2,'rgba(40,28,16,.3)');
-    if(i===D.stairs.x&&j===D.stairs.y){const p=CW*.1;g.fillStyle='#120d09';g.fillRect(x+p,y+p,CW-2*p,CH-2*p);const sh=(CH-2*p)/4;for(let s=0;s<3;s++){g.fillStyle=shadeHex('#6a5640',-s*.3);g.fillRect(x+p,y+p+s*sh,CW-2*p,sh)}g.strokeStyle=DOUT;g.lineWidth=1.6;g.strokeRect(x+p,y+p,CW-2*p,CH-2*p)}
+    if(i===D.stairs.x&&j===D.stairs.y&&dBossFloor())dHoard(g,x,y,CW,CH,D.bossDown,t);
+    else if(i===D.stairs.x&&j===D.stairs.y){const p=CW*.1;g.fillStyle='#120d09';g.fillRect(x+p,y+p,CW-2*p,CH-2*p);const sh=(CH-2*p)/4;for(let s=0;s<3;s++){g.fillStyle=shadeHex('#6a5640',-s*.3);g.fillRect(x+p,y+p+s*sh,CW-2*p,sh)}g.strokeStyle=DOUT;g.lineWidth=1.6;g.strokeRect(x+p,y+p,CW-2*p,CH-2*p)}
     const a=dark(i,j);if(a){g.fillStyle=`rgba(4,7,8,${a})`;g.fillRect(x,y,CW,CH)}}
-  const[px,py]=S(D.prx+.5,D.pry+.5);g.globalCompositeOperation='lighter';const lg=g.createRadialGradient(px,py,4,px,py,CW*4.2);lg.addColorStop(0,'rgba(255,190,110,.2)');lg.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=lg;g.fillRect(0,0,L.W,L.H);g.globalCompositeOperation='source-over';
+  const[px,py]=S(D.prx+.5,D.pry+.5);g.globalCompositeOperation='lighter';const lf=.35+.65*Math.max(0,D.lamp)/DLAMP,lg=g.createRadialGradient(px,py,4,px,py,CW*4.2*lf);lg.addColorStop(0,'rgba(255,190,110,.2)');lg.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=lg;g.fillRect(0,0,L.W,L.H);g.globalCompositeOperation='source-over';
   if(D.path.length){let x=D.px,y=D.py;g.fillStyle='rgba(241,234,210,.55)';for(const[dx,dy]of D.path){x+=dx;y+=dy;const[cx,cy]=S(x+.5,y+.5);g.beginPath();g.arc(cx,cy,2.6,0,7);g.fill()}
     const[dx2,dy2]=S(D.dest.x+.5,D.dest.y+.5);g.strokeStyle='#f1ead2';g.lineWidth=2;g.beginPath();g.ellipse(dx2,dy2,CW*.32,CH*.26,0,0,7);g.stroke()}
   // next-step arrows on the ground (solid: next turn; hollow dashed: it rests first); a dashed ring means it stays
@@ -258,14 +365,14 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
       if(dHash(j,i)<.5){g.strokeStyle='rgba(30,22,12,.5)';g.lineWidth=1.6;g.beginPath();g.moveTo(x+CW*.2,y+CH/2);g.quadraticCurveTo(x+CW/2,y+CH/2-6,x+CW*.8,y+CH/2+3);g.stroke()}
       if(a){g.fillStyle=`rgba(4,7,8,${a})`;g.fillRect(x,y,CW,CH)}}
     for(const m of shown)if(Math.round(m.ry)===j){let bx=0,by=0;if(m.bumpT){const k=Math.sin(m.bumpT/.18*Math.PI)*.3;bx=(D.px-m.x)*k;by=(D.py-m.y)*k}
-      const[x,y]=S(m.rx+.5+bx,m.ry+.55+by);g.save();g.translate(x,y);g.scale(sc,sc);drawFoe(g,{kind:m.kind,dir:m.dir,seed:m.id*7+3,bump:0,flash:0,eng:0,cnt:0},0,0,m.type==='sleeper'&&!m.awake?0:t);g.restore()}
+      const[x,y]=S(m.rx+.5+bx,m.ry+.55+by);g.save();g.translate(x,y);g.scale(sc*(m.type==='boss'?1.3:1),sc*(m.type==='boss'?1.3:1));drawFoe(g,{kind:m.kind,dir:m.dir,seed:m.id*7+3,bump:0,flash:0,eng:0,cnt:0},0,0,m.type==='sleeper'&&!m.awake?0:t);g.restore()}
     if(Math.round(D.pry)===j){let bx=0,by=0;if(D.bump){const k=Math.sin(D.bump.t/.18*Math.PI)*.3;bx=D.bump.dx*k;by=D.bump.dy*k}
       const hop=Math.abs(Math.sin((Math.abs(D.px-D.prx)+Math.abs(D.py-D.pry))*Math.PI))*CH*.25;const[x,y]=S(D.prx+.5+bx,D.pry+.55+by);dPlayer(g,x,y-hop,sc,t)}}
   // an arrow that will hit you next turn is drawn over the sprites, so it is never hidden
   for(const m of shown)if(atYou(m))dArrow(g,S,m,dRests(m)||m.stun);
   // kind icons over every monster you can see
-  for(const m of shown){const[x,y]=S(m.rx+.5,m.ry+.55);const ic=m.type==='sleeper'&&m.awake?'!':DKINDS[m.type].ic,by=y-(DTOPH[m.kind]||26)*sc-14;dBadge(g,x,by,ic,CW/42);
-    if(m.hp){const F=FOES[m.kind],full=Math.round(F.hp*(F.boss?2.2:3.5)),w=CW*.7,h=Math.max(4,CW*.11),bx=x-w/2,yy=by+Math.max(9,10.5*CW/42)+3; // a wounded monster's HP
+  for(const m of shown){const[x,y]=S(m.rx+.5,m.ry+.55);const ic=m.type==='sleeper'&&m.awake?'!':DKINDS[m.type].ic,by=y-(DTOPH[m.kind]||26)*sc*(m.type==='boss'?1.3:1)-14;dBadge(g,x,by,ic,CW/42);
+    if(m.hp){const full=dFullHP(m),w=CW*.7,h=Math.max(4,CW*.11),bx=x-w/2,yy=by+Math.max(9,10.5*CW/42)+3; // a wounded monster's HP
       g.fillStyle='rgba(16,23,15,.92)';g.fillRect(bx-1,yy-1,w+2,h+2);g.fillStyle='#f1ead2';g.fillRect(bx,yy,w*Math.max(0,Math.min(1,m.hp/full)),h)}
     if(!D.pend&&dOrth(m.x,m.y,D.px,D.py))dTag(g,x,y+CH*.42,DENC[dEnc(m,'you')],m,CW/42);if(D.info===m.id){g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y-CH*.1,CW*.5,CH*.38,0,0,7);g.stroke();g.restore()}}
   // pops: '!' when a monster is spotted or wakes, a puff when one is beaten, a cross on a tap you can't reach

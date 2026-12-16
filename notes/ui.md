@@ -111,6 +111,9 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you at
   a slow ring round the Circle with no tools, and its finds still pop up over it (`vJobPop`). Jobs pay the same
   either way. Its skill page says "Drifting by the Circle until it has a home again."
 - **The dusk tint** lifts as the village is rebuilt (`rebuiltFrac()`).
+- **The delve door** (PLAN_delves.md D3) is a `BUILDS` entry with `reveal:1`: nothing at all is drawn at its spot
+  until delves unlock, then it gets its own moment (`doorMoment`: the view swings there via `V.pan`, dust, a
+  sound, a banner) instead of a repair banner, and a tap opens the door page. Details: notes/delves.md.
 - **Only what is on screen is drawn:** buildings, props and spirits off screen are skipped (`VDRAWN` lists what
   the last frame drew; `VSPOT` where each spirit is; `vLabs` the names shown).
 - **The Map** opens on a drawn parchment map (`canvas.mapc`, `data-vig="map:"`, drawn once: `vigTick` skips a

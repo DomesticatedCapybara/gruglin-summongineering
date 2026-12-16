@@ -3,6 +3,10 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.10',d:'2026-12-15',t:'Little fixes',n:[
+    'Tips wait for a quiet moment instead of popping up at awkward times.',
+    'Small fixes and tidying behind the scenes.',
+  ]},
   {v:'1.9.1',d:'2026-12-15',t:'Behind the scenes',n:[
     'Groundwork for things to come. Nothing changes in your game yet.',
   ]},

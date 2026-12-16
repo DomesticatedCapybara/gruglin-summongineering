@@ -30,6 +30,9 @@ function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
     [392,494,587,784].forEach((f,i)=>tone(f,.7,'triangle',.05,null,.52+i*.07));tone(1568,.5,'sine',.02,null,.8);break;
   case'upgrade':for(let i=0;i<2;i++){tone(260,.06,'square',.04,140,i*.12);tone(100,.09,'triangle',.05,65,i*.12)}
     [523,659,784,1046,1318].forEach((f,i)=>tone(f,.45,'triangle',.05,null,.3+i*.06));tone(400,.5,'sine',.035,1600,.3);break;
+  // the delve door's reveal (D3): a low rumble, a long wooden creak sliding down, then two dark low notes
+  case'door':tone(55,.9,'sine',.1,40);tone(80,.6,'triangle',.05,50,.1);tone(190,.9,'sawtooth',.025,120,.35);tone(150,.5,'square',.02,95,.9);
+    [196,147].forEach((f,i)=>tone(f,.8,'triangle',.05,null,1.2+i*.25));break;
   case'summon':[392,523,659,784,1046].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.09));break;
   case'hit':tone(140,.1,'square',.06,70);break;case'miss':tone(500,.06,'sine',.03,400);break;case'hurt':tone(110,.18,'sawtooth',.06,60);break;
   case'kill':tone(300,.25,'triangle',.07,80);break;case'level':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,null,i*.08));break;

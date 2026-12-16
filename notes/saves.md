@@ -37,6 +37,10 @@ with no burst of repair moments.
 **Upgrade threshold (v1.9, no version step):** skill buildings upgrade at level 20 instead of 15. A building's tier
 never drops below what `built` holds, so a v1.8 save upgraded at 15 to 19 keeps its upgrades.
 
+**v4 -> v5 (v1.9.1 and older, PLAN_delves.md D3):** `delve` (a run in progress, saved every turn: notes/delves.md
+"The delve loop") starts `null`, and `delves` (`runs`, `best`, `clears`, `trophy`) gets its defaults (also merged on
+every load). `built` never gets `door` from migrate, so a save that already meets the unlock gets the reveal once.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

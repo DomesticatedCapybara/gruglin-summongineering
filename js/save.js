@@ -9,7 +9,7 @@ function save(){if(skipSave)return;S.pos={x:P.x,y:P.y};S.task=serialTask();S.t=D
 function loadSave(raw){if(!raw)return null;let d=null;try{d=JSON.parse(raw)}catch(e){return null}return d&&typeof d==='object'&&d.xp?d:null}
 function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // every load: new fields get defaults (nested settings and buffs too)
-  s.set=Object.assign(fresh().set,d.set||{});s.buff=Object.assign(fresh().buff,d.buff||{});
+  s.set=Object.assign(fresh().set,d.set||{});s.buff=Object.assign(fresh().buff,d.buff||{});s.delves=Object.assign(fresh().delves,d.delves||{});
   for(const k of['beaten','foeStars','mastery','insp','bond','restored','seen','tick','cd','built'])s[k]=s[k]||{};
   // v1 -> v2 (v1.0 to v1.3 saves): beaten foes from the items they dropped, Strength xp from Attack
   if(v<2){if(!d.beaten){const m={goo:'mudslug',thorn:'thornback',chitin:'grubcrab',pelt:'bramblewolf',heartwood:'rotstump',gnarlheart:'oldgnarl'};for(const[i,k]of Object.entries(m))if((s.got||{})[i])s.beaten[k]=1}
@@ -20,6 +20,9 @@ function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // v3 -> v4 (v1.6 and v1.7 saves): the village rebuilds as you progress (PLAN_hub.md H3). What your progress has
   // already earned stands rebuilt at once, quietly: no repair moments for old progress.
   if(v<4)s.built=builtNow(s);
+  // v4 -> v5 (v1.9.1 and older): a delve run in progress (S.delve: its seed, floor, turn, positions and HP, saved every
+  // turn) and delve stats. None existed before; a save that already meets the unlock gets the reveal once (no 'door' in built).
+  if(v<5){s.delve=null;s.delves=Object.assign(fresh().delves,d.delves||{})}
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

@@ -1,7 +1,8 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0, D1 and D2 are built (D1 on
-2026-12-14, D2 on 2026-12-15, both hidden behind a test-mode button; notes/delves.md).
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 to D3 are built (D1 on
+2026-12-14, D2 and D3 on 2026-12-15; notes/delves.md). D3 (v1.10) opens delves to players through the
+burrow door; not pushed until Andy OKs it.
 
 **Decisions** (the defaults from the questions at the end):
 - **Fainting** keeps everything banked at the last staircase.
@@ -170,6 +171,45 @@ Before you bump, the monster's tag shows what the start of the fight will be:
 - **For D3:** save `D.hp`, `D.charge` and each monster's `hp`, `until`, `jump`, `groggy` along
   with the seed and positions. Fight loot still goes straight to the bag (`bWin`); D3 must route it
   to the floor's haul so a faint can drop it. Island tips still pop over the map (known gap).
+
+### D3 done (2026-12-15, v1.10): what it settled, and notes for D4
+
+- **The door** stands in a quiet clearing on the west edge of Hollowburrow (`BUILDS` id `door`, at −8, −0.8).
+  Nothing is drawn there before the unlock: no pin, label, tip, Map entry or changelog line. The unlock is
+  Thornback beaten **and** two spirits called; once seen it stays (`S.built.door`).
+- **The reveal moment** waits until the village is in view (no page over it, no box open), then the view swings
+  to the hillside (a jump with Calm), building dust, a rumble and creak (`sfx('door')`), a banner and a
+  "Tap the door" toast. An old save that already qualifies gets the moment once on load.
+- **3 floors and a boss floor.** The boss floor has the boss (♛) beside a **hoard** on the stairs tile and two
+  ordinary monsters. The hoard is chained shut (no turn spent) until the boss falls; stepping on it ends the
+  delve as a clear. The boss is the **Thornback Elder**: a Thornback with 2× HP, +2 attack and 3× xp, drawn
+  1.3× bigger, full board. A careful player with two spirits should be able to beat it; balance is D5.
+- **Haul and bank.** Fight drops go to the floor's haul (`D.haul`, shown as "🎒 N found"). Each staircase banks
+  the haul into the bag, adds a stairs cache (shinies growing with the floor, plus an Ember from floor 2) and
+  +3 bond for each party spirit, then asks: go down, or head home. XP is given at once (it isn't loot).
+- **The hoard:** 20 shinies and 2 Embers, plus +6 bond; the **first clear** adds 30 shinies, 3 Embers and the
+  trophy (the Elder's spine on a board over the door at home).
+- **Fainting** keeps the bank (already in the bag) and loses only the floor's haul; a box lists both.
+- **Leaving mid-floor** (✕): "Step out" keeps the run waiting at the door, unchanged; "Give up" is like a faint
+  without the fall. The door page offers "Carry on" or "Give it up" for a waiting run.
+- **The lantern:** 80 steps of light a floor (`DLAMP`), refilled on each floor. Walls cost nothing. A warning
+  at a quarter; at 0 the dark stirs (sleepers wake, wanderers turn chaser) and the light shrinks. Shown as a
+  bar with words, a flame icon, and a shrinking flame and glow on the map.
+- **Saving:** `S.delve` after every turn (save version 5). An open delve resumes on boot on the same turn; the
+  staircase question is asked again if it was waiting.
+- **Rewards left for later (decided here):** the plan's delve-only *material* and its new gear tier move to D4,
+  with chests, since a material with no recipe would be dead weight in the bag. D3's rewards are the haul,
+  stairs caches, bond, the hoard, the first-clear bonus and the trophy.
+- **Island tips** are held while the delve map is up (a showing one is put back), and come back afterwards.
+
+**For D4:** chests, springs, shrines, traps, obstacles and map powers sit on top of the haul (`dLoot`) and the
+bank (`dBank`); a chest's loot should go to `dLoot` so a faint can drop it. Add the delve material and its gear
+tier there. Obstacles must not block the hoard on the boss floor either (the boss-floor seed check in the tests
+is the model). Keep the save shape in `dSer`/`delveResume` in step with any new floor state (opened chests,
+used springs): save which ones, not the map.
+
+**For D5:** Grubcrab on floor 2+ and the Thornback Elder need balancing with bot runs; the boss's badge sits
+over a Gruglin standing just above it (small, but D5 can lift it). A first-delve tutorial floor.
 
 **Size:** about the same as feel plan Phases 1–4 together. D1 is the riskiest: if moving on the
 grid doesn't feel good on a phone, stop and rethink before D2.
