@@ -274,7 +274,7 @@ function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatL
   h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock 🔁 Auto: your Summongineer then hunts it on their own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
   return['⚔️ Hunt',h]}
 function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl);return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
-  let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Tap a place on the map, or anything below to open its page.</p>`;
+  let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Pinch or drag the map to look closer; tap a place on it, or anything below, to open its page.</p>`;
   // Hollowburrow: what's there (spots, foes, stations) and what has been rebuilt; rubble is never named or counted, so
   // the Map never gives away how much is left to rebuild (H4)
   const built=BUILDS.filter(b=>b.tier(S)&&!b.reveal),rubble=BUILDS.filter(b=>!b.tier(S)&&!b.hidden0).length;

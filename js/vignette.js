@@ -31,44 +31,179 @@ function drawVig(c){const[kind,arg]=c.dataset.vig.split(':');const w=kind==='foe
   if(kind==='map'){mapVig(g);c._static=1}else if(kind==='foe')foeVig(g,arg,d);else skillVig(g,arg,d);c._d=1}
 // the cached still layer of a vignette (sky, backdrop, ground), drawn once per scene
 function vigLayer(key,w,h,d,fn){const k=key+'|'+d;if(vigBG[k])return vigBG[k];const c=document.createElement('canvas');c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);g.lineJoin='round';fn(g);return vigBG[k]=c}
-// screen point of a ground-cell corner in the 5x3 block that skill vignettes stand on
-const vip=(i,j)=>[187+((i-2.5)-(j-1.5))*32,66+((i-2.5)+(j-1.5))*16];
 const swingHit=t=>{const ph=(t*9/(Math.PI*2))%1;return ph<.2?.25*(1-ph/.2):0};
 function vigSpray(g,x,y,col,t,n,sz,up){for(let k=0;k<n;k++){const p=(t*1.4+k/n)%1;const a=k*1.7+.4;g.globalAlpha=1-p;g.fillStyle=col;g.fillRect(x+Math.cos(a)*18*p-sz/2,y-Math.sin(a*.7+1)*(up||16)*p+p*p*18,sz,sz)}g.globalAlpha=1}
 function vigPuffs(g,x,y,t,n,col,rise){for(let k=0;k<n;k++){const p=(t*.45+k/n)%1;g.fillStyle=`rgba(${col},${.35*(1-p)})`;g.beginPath();g.arc(x+Math.sin(p*5+k)*4+p*6,y-p*(rise||30),2.5+p*6,0,7);g.fill()}}
 function vigEmoji(g,ch,x,y,sz,a){g.save();g.globalAlpha=a==null?1:a;g.font=sz+'px "Segoe UI Emoji","Apple Color Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,x,y);g.restore()}
 function vigFlies(g,t,n,w,h){if(S.set.lite)return;for(let k=0;k<n;k++){const x=(k*71+t*7*(k%2?1:-1)+w*4)%w,y=14+(k*37)%(h*.5)+Math.sin(t*1.3+k)*5;g.fillStyle=`rgba(255,240,160,${.35+.3*Math.sin(t*3+k*2)})`;g.beginPath();g.arc(x,y,1.3,0,7);g.fill()}}
-const SCENE={woodcut:{tile:'forest',alt:'grass',back:'trees'},mining:{tile:'stone',alt:'dirt',back:'rocks'},fishing:{tile:'meadow',alt:'grass',back:'reeds'},forage:{tile:'meadow',alt:'grass',back:'bushes'}};
 const ORE_COL={copperrock:'#e0823f',ironrock:'#c9d3df',glimrock:'#b48cff',moonrock:'#bcd6ff'};
 // the skill's building in the backdrop: a broken hut, a rebuilt one with a lit window, or upgraded with a flag (H3)
 const skBuild=sk=>{const b=BUILDS.find(b=>b.sk===sk);return b?b.tier(S):0};
-function skillBack(g,sk,deep,bt=0){const s=g.createLinearGradient(0,0,0,VH);s.addColorStop(0,deep?'#1c2c33':REFINE.has(sk)?'#3a3326':'#2b4d4a');s.addColorStop(1,deep?'#0b1214':'#11201b');g.fillStyle=s;g.fillRect(0,0,VW,VH);
-  const sc=SCENE[sk],back=sc?sc.back:sk==='summon'?'stones':'huts';g.fillStyle=deep?'rgba(6,14,12,.75)':'rgba(10,22,16,.6)';
-  for(let k=0;k<14;k++){const x=k*29-6+vh(k,3)*10,y=58+vh(k,8)*10;g.beginPath();
-    if(back==='trees'||deep){const hh=34+vh(k,1)*26;g.moveTo(x-12,y);g.lineTo(x,y-hh);g.lineTo(x+12,y)}
-    else if(back==='rocks'){g.ellipse(x,y,14+vh(k,2)*8,10+vh(k,5)*8,0,Math.PI,0)}
-    else if(back==='reeds'){for(let r=0;r<3;r++){g.rect(x+r*4,y-14-vh(k,r)*14,1.6,30)}}
-    else if(back==='bushes'){g.arc(x,y,9+vh(k,4)*7,Math.PI,0)}
-    else if(back==='stones'){g.rect(x-3,y-14-vh(k,6)*10,7,30)}
-    else{if(k%3)continue;g.moveTo(x-18,y+4);g.lineTo(x-18,y-12);g.lineTo(x,y-30);g.lineTo(x+18,y-12);g.lineTo(x+18,y+4)}
-    g.closePath();g.fill()}
-  if(deep||sk==='summon')return;const hx=sc?40:58,hy=62;g.fillStyle='rgba(10,22,16,.85)';g.beginPath();g.moveTo(hx-20,hy+4);g.lineTo(hx-20,hy-12);g.lineTo(hx,hy-32);g.lineTo(hx+20,hy-12);g.lineTo(hx+20,hy+4);g.closePath();g.fill();
+/* ---- per-skill scenery (after H4): each skill page has its own place, running past every edge ---- */
+// Gathering skills stand outdoors (the grove, the quarry, the pond, the meadow; darker and mossier in the Deepwood),
+// the workshops are interiors and Summoning is the stone ring at dusk. The still layer is drawn once per scene and
+// cached (vigBG); a few live touches (falling leaves, dust in the window light) skip Lite and thin out with Calm.
+// The skill's H3 building shows in every scene: a broken, rebuilt (lit window, brightness) or upgraded (flag) hut
+// on the skyline outdoors; indoors, a hole in the wall, a lit window, or a hanging banner with the skill's icon.
+const VSCENE={woodcut:'grove',mining:'quarry',fishing:'pond',forage:'meadow',smelt:'forge',carpentry:'sawmill',cooking:'kitchen',tinker:'tinkery',summon:'ring'};
+const sceneOf=sk=>VSCENE[sk]||'forge';
+const INDOOR=new Set(['forge','sawmill','kitchen','tinkery']);
+// where the skill's hut stands on the skyline (outdoors)
+const VHUTAT={grove:[44,58],quarry:[40,62],pond:[336,40],meadow:[46,58]};
+function vSky(g,a,b,h){const s=g.createLinearGradient(0,0,0,h||VH);s.addColorStop(0,a);s.addColorStop(1,b);g.fillStyle=s;g.fillRect(0,0,VW,VH)}
+// the ground from y0 to the bottom edge: a gradient, then speckles so it reads as a surface, not a fill
+function vFloor(g,y0,a,b,dots,dc){const s=g.createLinearGradient(0,y0,0,VH);s.addColorStop(0,a);s.addColorStop(1,b);g.fillStyle=s;g.fillRect(0,y0,VW,VH-y0);
+  for(let k=0;k<(dots||0);k++){const y=y0+4+vh(k,31)*(VH-y0-4),x=vh(31,k)*VW,r=.6+vh(k,k+2)*1.6*(.6+(y-y0)/(VH-y0));g.fillStyle=dc[k%dc.length];g.beginPath();g.ellipse(x,y,r*1.6,r,0,0,7);g.fill()}}
+// a soft band where the ground meets the backdrop, so the land fades into the distance
+function vHaze(g,y,h,col){const s=g.createLinearGradient(0,y-h,0,y+h);s.addColorStop(0,`rgba(${col},0)`);s.addColorStop(.5,`rgba(${col},.35)`);s.addColorStop(1,`rgba(${col},0)`);g.fillStyle=s;g.fillRect(0,y-h,VW,h*2)}
+// the skill's building on the skyline: broken, rebuilt with a lit window, or upgraded with a flag (H3)
+function vigHut(g,hx,hy,bt){g.fillStyle='rgba(10,22,16,.85)';g.beginPath();g.moveTo(hx-20,hy+4);g.lineTo(hx-20,hy-12);g.lineTo(hx,hy-32);g.lineTo(hx+20,hy-12);g.lineTo(hx+20,hy+4);g.closePath();g.fill();
   if(!bt){g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.moveTo(hx+2,hy-28);g.lineTo(hx+14,hy-16);g.lineTo(hx+6,hy-12);g.closePath();g.fill();return}
   g.fillStyle='rgba(255,207,122,.8)';g.fillRect(hx-5,hy-10,10,9);g.fillStyle='rgba(10,22,16,.9)';g.fillRect(hx-.6,hy-10,1.2,9);
   if(bt>=2){g.fillStyle='rgba(10,22,16,.9)';g.fillRect(hx+12,hy-44,2,26);g.fillStyle='rgba(241,234,210,.75)';g.beginPath();g.moveTo(hx+14,hy-44);g.lineTo(hx+26,hy-40);g.lineTo(hx+14,hy-36);g.closePath();g.fill()}}
-function skillGround(g,sk,deep){const sc=SCENE[sk];const base=sc?sc.tile:'dirt',alt=deep?'deepforest':sc?sc.alt:'stone';
-  for(let j=0;j<3;j++)for(let i=0;i<5;i++){const wet=sk==='fishing'&&(i<=1||(i===2&&j>=1));const k=wet?'water':vh(i+3,j+7)<.3?alt:(deep&&base!=='stone'?'deepmoss':base);
-    const A=vip(i,j),Bp=vip(i+1,j),C=vip(i+1,j+1),D_=vip(i,j+1);
-    if(j===2)vPoly(g,[D_,C,[C[0],C[1]+24],[D_[0],D_[1]+24]],'#5f4a32');if(i===4)vPoly(g,[C,Bp,[Bp[0],Bp[1]+24],[C[0],C[1]+24]],'#4a3a28');
-    vPoly(g,[A,Bp,C,D_],wet?(deep?'#1f4455':'#2f6f88'):shadeHex(TOP[k]||'#5f9a46',(vh(i,j)-.5)*.12))}
-  if(sk==='fishing'){g.strokeStyle='rgba(230,250,255,.18)';g.lineWidth=1;for(let k=0;k<6;k++){const[x,y]=vip(.4+vh(k,1)*2,.3+vh(1,k)*2.4);g.beginPath();g.moveTo(x-6,y);g.lineTo(x+6,y);g.stroke()}}
-  for(let k=0;k<10;k++){if(sk==='fishing'&&k%2)continue;const[x,y]=vip(.3+vh(k,4)*4.4,.3+vh(4,k)*2.4);if(sk==='fishing'&&x<190)continue;g.strokeStyle='rgba(30,60,25,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y-5);g.moveTo(x,y);g.lineTo(x+2,y-6);g.stroke()}}
+function vRock(g,x,y,r,col){g.fillStyle=col;g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x-r*.8,y-r*.55);g.lineTo(x-r*.2,y-r*.8);g.lineTo(x+r*.6,y-r*.6);g.lineTo(x+r,y);g.closePath();g.fill();g.stroke();
+  g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(x-r*.6,y-r*.5);g.lineTo(x-r*.15,y-r*.72);g.lineTo(x,y-r*.3);g.closePath();g.fill()}
+function vTuft(g,x,y,s,col){g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();for(const a of[-.5,-.15,.2,.5]){g.moveTo(x,y);g.quadraticCurveTo(x+a*6*s,y-5*s,x+a*10*s,y-9*s*(1-Math.abs(a)*.6))}g.stroke()}
+function vFern(g,x,y,s,col){g.strokeStyle=col;g.lineWidth=1.3;for(const a of[-1,-.45,.1,.6,1.05]){g.beginPath();g.moveTo(x,y);const ex=x+Math.sin(a)*18*s,ey=y-Math.cos(a)*14*s;g.quadraticCurveTo(x+Math.sin(a)*6*s,y-12*s,ex,ey);g.stroke();
+  for(let k=1;k<4;k++){const p=k/4,px=x+(ex-x)*p,py=y+(ey-y)*p-4*s*Math.sin(p*Math.PI);g.beginPath();g.moveTo(px,py);g.lineTo(px-3*s,py-2.5*s);g.moveTo(px,py);g.lineTo(px+3*s,py-2*s);g.stroke()}}}
+function vStump(g,x,y,r){g.lineWidth=1.3;g.strokeStyle=OUT;g.fillStyle='#6b4a2a';g.beginPath();g.moveTo(x-r,y-r*.9);g.lineTo(x-r*1.15,y);g.lineTo(x+r*1.15,y);g.lineTo(x+r,y-r*.9);g.closePath();g.fill();g.stroke();
+  ell(g,x,y-r*.9,r,r*.4,'#c79a5a');g.beginPath();g.ellipse(x,y-r*.9,r,r*.4,0,0,7);g.stroke();g.strokeStyle='rgba(90,60,30,.7)';g.lineWidth=.8;g.beginPath();g.ellipse(x,y-r*.9,r*.55,r*.22,0,0,7);g.stroke()}
+function vLogDown(g,x,y,len,r){g.lineWidth=1.3;g.strokeStyle=OUT;g.fillStyle='#6b4a2a';g.beginPath();g.roundRect(x,y-r*2,len,r*2,r);g.fill();g.stroke();g.strokeStyle='rgba(30,20,10,.45)';g.lineWidth=.8;
+  for(let k=1;k<4;k++){g.beginPath();g.moveTo(x+len*k/4-6,y-r*1.6);g.lineTo(x+len*k/4+6,y-r*1.4);g.stroke()}ell(g,x+len,y-r,r*.55,r,'#c79a5a');g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.ellipse(x+len,y-r,r*.55,r,0,0,7);g.stroke()}
+function vFlower(g,x,y,col){g.strokeStyle='rgba(40,70,30,.8)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-6);g.stroke();g.fillStyle=col;for(let k=0;k<5;k++){const a=k/5*Math.PI*2;g.beginPath();g.arc(x+Math.cos(a)*2,y-6+Math.sin(a)*2,1.4,0,7);g.fill()}ell(g,x,y-6,1,1,'#ffd24a')}
+
+function sceneGrove(g,deep,bt){vSky(g,deep?'#14232a':'#2b4d4a',deep?'#0b1214':'#16302a',70);
+  // far canopy, then trunks whose crowns run off the top edge
+  for(let k=0;k<16;k++){const x=k*25-8+vh(k,3)*10,h=26+vh(k,1)*22;g.fillStyle=deep?'rgba(8,18,16,.8)':'rgba(16,36,26,.75)';g.beginPath();if(deep){g.moveTo(x-11,56);g.lineTo(x,56-h-10);g.lineTo(x+11,56)}else g.arc(x,50-h*.4,12+vh(k,2)*7,0,7);g.fill()}
+  for(let k=0;k<9;k++){const x=k*44+vh(k,6)*20-10,w=7+vh(k,7)*6;g.fillStyle=deep?'#1d2620':'#3a2e20';g.fillRect(x-w/2,0,w,60+vh(k,8)*6);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+w*.15,0,w*.35,60);
+    g.fillStyle=deep?'#173a2c':'#2f5a34';g.beginPath();g.arc(x,-4,22+vh(k,9)*10,0,7);g.fill()}
+  if(!deep&&bt!=null)vigHut(g,...VHUTAT.grove,bt);
+  vFloor(g,54,deep?'#2c4a38':'#466e36',deep?'#172a20':'#2c4524',140,deep?['rgba(90,140,120,.25)','rgba(10,20,14,.35)']:['rgba(150,110,60,.35)','rgba(20,40,16,.3)','rgba(190,140,70,.25)']);
+  vHaze(g,56,8,deep?'120,170,160':'190,210,160');
+  // light falling through the canopy
+  if(!deep){g.fillStyle='rgba(255,240,180,.06)';for(const x of[120,250]){g.beginPath();g.moveTo(x,0);g.lineTo(x+18,0);g.lineTo(x+60,VH);g.lineTo(x+20,VH);g.closePath();g.fill()}}
+  // a worn patch where you work, ferns, a stump and a fallen log at the edges
+  ell(g,200,100,70,16,deep?'rgba(40,30,20,.35)':'rgba(120,90,50,.35)');
+  for(const[x,y,s]of[[14,84,1],[350,72,.8],[330,140,1.2],[96,146,1]])vFern(g,x,y,s,deep?'#3f8a6a':'#5f9a46');
+  vStump(g,40,124,10);vLogDown(g,250,146,110,6);
+  if(deep)for(const[x,y]of[[60,100],[66,104],[300,118],[150,132]]){ell(g,x,y-3,3,2,'#bfe8ff');g.fillStyle='#d8eadf';g.fillRect(x-.6,y-3,1.2,3)}
+  for(let k=0;k<12;k++)vTuft(g,vh(k,51)*VW,60+vh(51,k)*86,.8,deep?'rgba(60,120,100,.7)':'rgba(30,60,25,.6)')}
+
+function sceneQuarry(g,deep,bt){vSky(g,deep?'#162026':'#2f4a4e',deep?'#0b1214':'#1b2a26',60);
+  // the quarry face: a jagged cliff with layers and cracks, running off both edges
+  const top=x=>14+vh(Math.floor(x/18),2)*14;g.fillStyle=deep?'#3c4450':'#6d665a';g.beginPath();g.moveTo(-4,66);for(let x=-4;x<=VW+18;x+=18)g.lineTo(x,top(x));g.lineTo(VW+4,66);g.closePath();g.fill();
+  g.strokeStyle=OUT;g.lineWidth=1.3;g.beginPath();for(let x=-4;x<=VW+18;x+=18)x<0?g.moveTo(x,top(x)):g.lineTo(x,top(x));g.stroke();
+  for(let b=0;b<4;b++){g.fillStyle=b%2?'rgba(0,0,0,.12)':'rgba(255,255,255,.06)';g.beginPath();g.moveTo(0,30+b*9);for(let x=0;x<=VW;x+=24)g.lineTo(x,30+b*9+Math.sin(x*.05+b)*2.5);g.lineTo(VW,36+b*9);g.lineTo(0,36+b*9);g.closePath();g.fill()}
+  g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;for(let k=0;k<9;k++){const x=vh(k,4)*VW,y=26+vh(4,k)*20;g.beginPath();g.moveTo(x,y);g.lineTo(x+4,y+8);g.lineTo(x+1,y+15);g.stroke()}
+  // pick scars, a ladder and a rope on the face
+  g.strokeStyle='rgba(255,255,255,.18)';for(let k=0;k<7;k++){const x=60+vh(k,9)*260,y=34+vh(9,k)*24;g.beginPath();g.moveTo(x,y);g.lineTo(x+5,y-2);g.stroke()}
+  g.strokeStyle='#6b4a2a';g.lineWidth=2;g.beginPath();g.moveTo(318,64);g.lineTo(326,20);g.moveTo(330,64);g.lineTo(338,20);g.stroke();g.lineWidth=1.4;for(let k=0;k<6;k++){const y=58-k*7.5;g.beginPath();g.moveTo(319+k*1.4,y);g.lineTo(331+k*1.4,y);g.stroke()}
+  if(deep)for(const[x,y]of[[90,40],[210,30],[280,46]]){g.fillStyle='#bcd6ff';g.strokeStyle=OUT;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+3,y-8);g.lineTo(x+6,y);g.closePath();g.fill();g.stroke()}
+  if(!deep&&bt!=null)vigHut(g,...VHUTAT.quarry,bt);
+  vFloor(g,62,deep?'#3a3f44':'#8a7c63',deep?'#1c2024':'#4f4636',200,['rgba(40,34,26,.35)','rgba(255,255,255,.12)','rgba(110,100,85,.5)']);
+  vHaze(g,63,5,'40,34,26');
+  // boulders, rubble and chips at the edges, and a wheelbarrow's worth of spoil
+  for(const[x,y,r]of[[22,100,14],[352,92,12],[340,140,18],[70,146,11],[120,70,6],[300,74,7]])vRock(g,x,y,r,deep?'#55606a':'#8b8576');
+  for(let k=0;k<16;k++){const x=vh(k,71)*VW,y=70+vh(71,k)*76;g.fillStyle=deep?'#6a7480':'#a39a86';g.beginPath();g.moveTo(x,y);g.lineTo(x+3,y-2);g.lineTo(x+5,y+1);g.closePath();g.fill()}}
+
+function scenePond(g,deep,bt){vSky(g,deep?'#14222a':'#2b4d4a',deep?'#0b1416':'#1a3a36',50);
+  // the far bank: trees and bushes, then the water out to the left edge, a near bank on the right
+  for(let k=0;k<15;k++){const x=k*26+vh(k,5)*10,h=14+vh(k,2)*16;g.fillStyle=deep?'rgba(8,18,16,.85)':'rgba(16,36,26,.8)';g.beginPath();if(deep){g.moveTo(x-10,40);g.lineTo(x,40-h-8);g.lineTo(x+10,40)}else g.arc(x,38-h*.3,10+vh(k,3)*6,Math.PI,0);g.fill()}
+  if(!deep&&bt!=null)vigHut(g,...VHUTAT.pond,bt);
+  g.fillStyle=deep?'#2c4a38':'#4f7a3c';g.fillRect(0,36,VW,10);
+  vFloor(g,44,deep?'#2c4a38':'#5f9a46',deep?'#172a20':'#335a28',90,['rgba(20,40,16,.3)','rgba(150,190,90,.25)']);
+  const W_=g.createLinearGradient(0,42,0,VH);W_.addColorStop(0,deep?'#2a4e5c':'#4f8fa6');W_.addColorStop(1,deep?'#10242c':'#1f5468');g.fillStyle=W_;
+  g.beginPath();g.moveTo(-4,44);g.bezierCurveTo(120,40,230,44,262,62);g.bezierCurveTo(286,78,240,104,206,112);g.bezierCurveTo(160,124,120,150,90,154);g.lineTo(-4,154);g.closePath();g.fill();
+  g.strokeStyle='rgba(30,40,20,.6)';g.lineWidth=2;g.stroke();
+  // reflections, lily pads (a notch, not just a colour) and reeds with cattails
+  g.strokeStyle='rgba(230,250,255,.16)';g.lineWidth=1;for(let k=0;k<12;k++){const x=10+vh(k,1)*200,y=50+vh(1,k)*80;if(x>230-(y-50)*.4)continue;g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.stroke()}
+  for(const[x,y,r]of[[40,66,6],[56,72,4],[180,108,5],[24,118,7]]){g.fillStyle=deep?'#2f6a4a':'#4f9a46';g.strokeStyle=OUT;g.lineWidth=1;g.beginPath();g.ellipse(x,y,r,r*.45,0,.35,Math.PI*2-.05);g.lineTo(x,y);g.closePath();g.fill();g.stroke()}
+  for(const[x,y,n]of[[246,64,5],[214,108,4],[96,150,6],[8,52,3]])for(let r=0;r<n;r++){const rx=x+r*3-n*1.5,h=18+vh(r,x)*14;g.strokeStyle=deep?'#3f6a4a':'#6a8a3a';g.lineWidth=1.4;g.beginPath();g.moveTo(rx,y);g.quadraticCurveTo(rx+1,y-h*.6,rx+(r%2?2:-1),y-h);g.stroke();if(r%2){g.fillStyle='#6b4a2a';g.beginPath();g.ellipse(rx+1,y-h+4,1.8,4,0,0,7);g.fill()}}
+  // stepping stones out from the bank, and tufts on it
+  for(const[x,y,r]of[[230,124,7],[204,134,6],[176,142,6]])vRock(g,x,y,r,deep?'#55606a':'#8b8576');
+  for(let k=0;k<9;k++)vTuft(g,250+vh(k,61)*120,70+vh(61,k)*76,.8,'rgba(30,60,25,.6)')}
+
+function sceneMeadow(g,deep,bt){vSky(g,deep?'#16242a':'#35605a',deep?'#0b1214':'#1e3a2e',60);
+  // rolling hills, a hedge line, then open grass to every edge
+  for(const[c,y,a]of[[deep?'#16302a':'#2e5236',44,.025],[deep?'#1c3a30':'#3a6a3a',52,.034]]){g.fillStyle=c;g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=8)g.lineTo(x,y-Math.sin(x*a+y)*7);g.lineTo(VW,VH);g.closePath();g.fill()}
+  for(let k=0;k<14;k++){const x=k*28+vh(k,4)*12;g.fillStyle=deep?'rgba(10,24,18,.8)':'rgba(24,50,28,.85)';g.beginPath();g.arc(x,56,8+vh(k,3)*6,Math.PI,0);g.fill()}
+  if(!deep&&bt!=null)vigHut(g,...VHUTAT.meadow,bt);
+  vFloor(g,56,deep?'#2c5040':'#6ea84a',deep?'#16281e':'#3e6e2e',110,['rgba(20,50,16,.3)','rgba(200,230,120,.25)']);
+  vHaze(g,57,6,deep?'120,170,160':'220,235,170');
+  // a mown path, tall grass, flowers (round heads) and berry bushes at the edges
+  g.fillStyle=deep?'rgba(40,30,20,.3)':'rgba(150,120,70,.3)';g.beginPath();g.moveTo(380,80);g.quadraticCurveTo(260,90,200,104);g.quadraticCurveTo(120,124,90,154);g.lineTo(150,154);g.quadraticCurveTo(170,128,214,114);g.quadraticCurveTo(280,98,380,94);g.closePath();g.fill();
+  for(let k=0;k<22;k++)vTuft(g,vh(k,81)*VW,64+vh(81,k)*86,1+vh(k,3)*.4,deep?'rgba(60,120,100,.75)':'rgba(40,80,30,.7)');
+  const fl=deep?['#bfe8ff','#d9c2ff']:['#f1ead2','#ffd24a','#d9c2ff'];for(let k=0;k<18;k++){const x=vh(k,91)*VW,y=66+vh(91,k)*80;if(x>150&&x<300&&y>80&&y<112)continue;vFlower(g,x,y,fl[k%fl.length])}
+  for(const[x,y,r]of[[18,110,16],[356,124,18],[330,74,10]]){g.fillStyle=deep?'#1f4a36':'#3f6a2e';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.arc(x,y,r,Math.PI,0);g.closePath();g.fill();g.stroke();
+    for(let k=0;k<5;k++)ell(g,x-r*.6+vh(k,x)*r*1.2,y-3-vh(x,k)*r*.6,1.8,1.8,deep?'#bfe8ff':'#7a4a8c')}}
+
+// workshops: a back wall with the building's state in it, side posts, a ceiling beam and a floor
+const ROOM={forge:{wall:'brick',wc:'#5a3f30',floor:'flag',fc:'#6a5a48'},sawmill:{wall:'plank',wc:'#6b4a2a',floor:'plank',fc:'#8a6a42'},kitchen:{wall:'stone',wc:'#5f574a',floor:'flag',fc:'#7a6a52'},tinkery:{wall:'plank',wc:'#584434',floor:'plank',fc:'#7a5e40'}};
+function sceneRoom(g,sc,sk,bt){const R=ROOM[sc],WY=60;vSky(g,'#2a2218','#1a140e');
+  g.fillStyle=R.wc;g.fillRect(0,0,VW,WY);
+  if(R.wall==='plank'){g.strokeStyle='rgba(20,14,8,.5)';g.lineWidth=1;for(let x=0;x<VW;x+=17+vh(x,1)*6){g.beginPath();g.moveTo(x,0);g.lineTo(x,WY);g.stroke()}for(let k=0;k<20;k++){ell(g,vh(k,2)*VW,vh(2,k)*WY,1,1,'rgba(20,14,8,.6)')}}
+  else{const bw=R.wall==='brick'?22:28,bh=R.wall==='brick'?9:13;for(let r=0;r*bh<WY;r++)for(let c=-1;c*bw<VW;c++){const x=c*bw+(r%2?bw/2:0),y=r*bh;g.fillStyle=shadeHex(R.wc,(vh(c,r)-.5)*.16);g.fillRect(x+1,y+1,bw-2,bh-2)}}
+  // soot above a forge, a shelf of jars in the kitchen, tools and cogs on the walls
+  if(sc==='forge'){const s=g.createRadialGradient(176,40,4,176,30,60);s.addColorStop(0,'rgba(0,0,0,.5)');s.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=s;g.fillRect(110,0,140,WY)}
+  // the building's state: a broken wall open to the dusk, a lit window, or a banner with the skill's icon
+  const wx=sc==='sawmill'||sc==='tinkery'?92:286,wy=14;
+  if(!bt){g.fillStyle='#1c2c33';g.beginPath();g.moveTo(wx-26,0);g.lineTo(wx+30,0);g.lineTo(wx+20,18);g.lineTo(wx+6,26);g.lineTo(wx-8,20);g.lineTo(wx-20,30);g.closePath();g.fill();g.strokeStyle=OUT;g.lineWidth=1.3;g.stroke();
+    for(const[x,y]of[[wx-8,6],[wx+12,10],[wx+2,16]]){g.fillStyle='#f1ead2';g.fillRect(x,y,1.4,1.4)}
+    g.save();g.translate(wx-34,WY+2);g.rotate(-.5);g.fillStyle='#4a3622';g.strokeStyle=OUT;g.lineWidth=1.2;g.fillRect(0,-4,70,6);g.strokeRect(0,-4,70,6);g.restore()}
+  else{g.fillStyle='rgba(255,207,122,.85)';g.fillRect(wx-14,wy,28,22);g.fillStyle='rgba(255,240,200,.35)';g.fillRect(wx-14,wy,28,8);g.strokeStyle='#3a2a1a';g.lineWidth=3;g.strokeRect(wx-14,wy,28,22);g.lineWidth=1.6;g.beginPath();g.moveTo(wx,wy);g.lineTo(wx,wy+22);g.moveTo(wx-14,wy+11);g.lineTo(wx+14,wy+11);g.stroke();
+    g.fillStyle='rgba(255,207,122,.07)';g.beginPath();g.moveTo(wx-14,wy+22);g.lineTo(wx+14,wy+22);g.lineTo(wx+44,VH);g.lineTo(wx-6,VH);g.closePath();g.fill();
+    if(bt>=2){const bx=wx<187?wx+48:wx-48;g.fillStyle='#2a3a4a';g.strokeStyle=OUT;g.lineWidth=1.2;g.fillRect(bx-12,4,24,2);g.beginPath();g.moveTo(bx-10,6);g.lineTo(bx+10,6);g.lineTo(bx+10,32);g.lineTo(bx,26);g.lineTo(bx-10,32);g.closePath();g.fillStyle='#d8c69a';g.fill();g.stroke();vigEmoji(g,SKILLS[sk].i,bx,16,12)}}
+  const hang=(x,fn)=>{g.save();g.translate(x,8);g.strokeStyle=OUT;g.lineWidth=1.2;fn();g.restore()};
+  if(sc==='forge'){hang(40,()=>{g.fillStyle='#55534e';g.fillRect(-1,0,2,26);g.strokeRect(-1,0,2,26);g.fillRect(-6,22,12,6);g.strokeRect(-6,22,12,6)});hang(56,()=>{g.strokeStyle='#3a3a38';g.lineWidth=2;g.beginPath();g.moveTo(0,0);g.lineTo(-4,30);g.moveTo(0,0);g.lineTo(4,30);g.stroke()})}
+  if(sc==='sawmill')for(const x of[180,214]){hang(x,()=>{g.fillStyle='#9aa3ad';g.beginPath();g.moveTo(-12,6);g.lineTo(14,6);g.lineTo(14,14);for(let k=14;k>=-12;k-=3){g.lineTo(k,16+(k%2?0:2))}g.closePath();g.fill();g.stroke();g.fillStyle='#6b4a2a';g.fillRect(12,2,8,14);g.strokeRect(12,2,8,14)})}
+  if(sc==='kitchen'){g.fillStyle='#6b4a2a';g.fillRect(150,24,90,4);g.strokeStyle=OUT;g.lineWidth=1;g.strokeRect(150,24,90,4);for(let k=0;k<6;k++){g.fillStyle=['#c9d3df','#a39a86','#d8b27a'][k%3];g.beginPath();g.roundRect(154+k*14,12,9,12,3);g.fill();g.stroke()}
+    for(const x of[60,74,328]){g.strokeStyle='#6a8a3a';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,10);g.stroke();for(let k=0;k<4;k++){g.beginPath();g.moveTo(x,10);g.lineTo(x-4+k*2.6,22);g.stroke()}}}
+  if(sc==='tinkery'){g.fillStyle='#8a6a42';g.fillRect(150,6,110,40);g.strokeStyle=OUT;g.lineWidth=1.2;g.strokeRect(150,6,110,40);for(let k=0;k<16;k++)ell(g,156+(k%8)*13,14+Math.floor(k/8)*16,1,1,'rgba(20,14,8,.7)');
+    for(const[x,y,r]of[[170,20,7],[196,30,5],[236,22,8]]){g.fillStyle='#9aa3ad';g.beginPath();for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=k%2?r:r+2.2;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fill();g.stroke();ell(g,x,y,r*.35,r*.35,'#584434')}
+    g.strokeStyle='#c9d3df';g.lineWidth=2.4;g.beginPath();g.moveTo(214,12);g.lineTo(220,40);g.stroke()}
+  // the floor: flagstones or boards, in perspective
+  const s=g.createLinearGradient(0,WY,0,VH);s.addColorStop(0,shadeHex(R.fc,-.25));s.addColorStop(1,R.fc);g.fillStyle=s;g.fillRect(0,WY,VW,VH-WY);
+  g.strokeStyle='rgba(20,14,8,.35)';g.lineWidth=1;
+  if(R.floor==='plank'){for(let k=-8;k<=8;k++){g.beginPath();g.moveTo(187+k*22,WY);g.lineTo(187+k*60,VH);g.stroke()}}
+  else{for(const y of[68,80,96,118,146]){g.beginPath();g.moveTo(0,y);g.lineTo(VW,y);g.stroke()}let r=0;for(const[y0,y1]of[[60,68],[68,80],[80,96],[96,118],[118,146],[146,150]]){const w=20+r*10;for(let x=(r%2?w/2:0)+vh(r,1)*8;x<VW;x+=w){g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke()}r++}}
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,WY,VW,3);
+  // posts and a beam frame the room, so it carries on past the edges
+  g.fillStyle='#3a2a1a';g.strokeStyle=OUT;g.lineWidth=1.3;for(const x of[0,VW-12]){g.fillRect(x,0,12,VH);g.strokeRect(x,0,12,VH)}g.fillRect(0,0,VW,7);g.strokeRect(-2,0,VW+4,7);
+  // the room's clutter: ore bins and a water bucket, a plank stack and sawdust, sacks, a crate of junk
+  if(sc==='forge'){for(const[x,c]of[[30,'#e0823f'],[56,'#c9d3df']]){g.fillStyle='#5a4028';g.strokeStyle=OUT;g.fillRect(x-11,118,22,14);g.strokeRect(x-11,118,22,14);for(let k=0;k<4;k++)ell(g,x-6+k*4,117-(k%2)*2,3.2,2.4,c)}
+    g.fillStyle='#6b4a2a';g.beginPath();g.moveTo(330,128);g.lineTo(350,128);g.lineTo(347,144);g.lineTo(333,144);g.closePath();g.fill();g.stroke();ell(g,340,128,10,3,'#4f8fa6')}
+  if(sc==='sawmill'){for(let k=0;k<5;k++){g.save();g.translate(340+k*3,140);g.rotate(-.18);g.fillStyle=shadeHex('#d8b27a',-k*.05);g.strokeStyle=OUT;g.lineWidth=1;g.fillRect(-4,-70,7,70);g.strokeRect(-4,-70,7,70);g.restore()}
+    for(const[x,y]of[[60,130],[150,112],[290,138]])ell(g,x,y,14,4,'rgba(225,190,130,.55)')}
+  if(sc==='kitchen')for(const[x,y]of[[32,132],[54,138]]){g.fillStyle='#a39a86';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(x-10,y);g.quadraticCurveTo(x-12,y-20,x,y-22);g.quadraticCurveTo(x+12,y-20,x+10,y);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(x-4,y-20);g.lineTo(x+4,y-20);g.stroke()}
+  if(sc==='tinkery'){g.fillStyle='#6b4a2a';g.strokeStyle=OUT;g.lineWidth=1.2;g.fillRect(322,116,34,24);g.strokeRect(322,116,34,24);g.beginPath();g.moveTo(322,124);g.lineTo(356,124);g.stroke();
+    for(const[x,y,c]of[[328,113,'#9aa3ad'],[338,111,'#8b8576'],[348,113,'#c9a04a']])ell(g,x,y,5,3.4,c);for(const[x,y]of[[80,140],[120,128],[270,134]]){g.fillStyle='#9aa3ad';g.fillRect(x,y,4,2)}}}
+
+function sceneRing(g){const up=Math.min(9,1+((typeof S!=='undefined'&&S.grubs)?S.grubs.length:0));vSky(g,'#2a2240','#121620',70);
+  for(let k=0;k<26;k++){const x=vh(k,11)*VW,y=vh(11,k)*44,r=k%3?.7:1.2;g.fillStyle=`rgba(241,234,210,${.4+vh(k,5)*.5})`;g.fillRect(x-r,y-r,r*2,r*2)}
+  for(const[c,y,a]of[['#1a2230',48,.02],['#202c30',54,.03]]){g.fillStyle=c;g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=8)g.lineTo(x,y-Math.sin(x*a+y)*6);g.lineTo(VW,VH);g.closePath();g.fill()}
+  // the standing stones on the skyline: one stands for each spirit called (as in the village), the rest lie toppled
+  for(let k=0;k<9;k++){const x=24+k*41+vh(k,2)*8,y=58;g.fillStyle='#3a3f44';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();
+    if(k<up){g.moveTo(x-5,y);g.lineTo(x-4,y-20-vh(k,3)*8);g.lineTo(x+3,y-22-vh(k,3)*8);g.lineTo(x+5,y)}else{g.moveTo(x-12,y);g.lineTo(x-11,y-6);g.lineTo(x+10,y-7);g.lineTo(x+12,y)}g.closePath();g.fill();g.stroke()}
+  vFloor(g,58,'#2f4a3a','#18281e',120,['rgba(120,170,120,.2)','rgba(10,20,14,.35)']);vHaze(g,59,6,'160,140,210');
+  ell(g,187,74,110,26,'rgba(160,130,220,.08)');
+  for(let k=0;k<14;k++)vTuft(g,vh(k,21)*VW,66+vh(21,k)*80,.9,'rgba(60,110,80,.7)');
+  for(const[x,y,r]of[[24,124,10],[350,130,12],[300,82,6]])vRock(g,x,y,r,'#4a5058')}
+
+function skillScene(g,sk,deep,bt){const sc=sceneOf(sk);
+  if(sc==='grove')sceneGrove(g,deep,bt);else if(sc==='quarry')sceneQuarry(g,deep,bt);else if(sc==='pond')scenePond(g,deep,bt);else if(sc==='meadow')sceneMeadow(g,deep,bt);
+  else if(sc==='ring')sceneRing(g);else sceneRoom(g,sc,sk,bt)}
+// live touches on top of the still layer: leaves drift in the grove, dust turns in a workshop's window light,
+// fireflies elsewhere. None with Lite; fewer with Calm.
+function sceneLive(g,sk,deep,bt,t,calm){if(S.set.lite)return;const sc=sceneOf(sk);
+  if(sc==='grove'&&!deep){const n=calm?2:5;for(let k=0;k<n;k++){const p=(t*.08+k/n)%1;const x=(k*83+40)%VW+Math.sin(t*1.2+k)*10,y=p*(VH+10)-6;g.save();g.translate(x,y);g.rotate(Math.sin(t*2+k)*.8);g.fillStyle=k%2?'#c79a5a':'#9fd46a';g.beginPath();g.ellipse(0,0,3,1.5,0,0,7);g.fill();g.restore()}return}
+  if(INDOOR.has(sc)){if(!bt)return;const wx=sc==='sawmill'||sc==='tinkery'?92:286;const n=calm?4:9;for(let k=0;k<n;k++){const p=(t*.05+k/n)%1;const y=40+p*100,x=wx-8+(y-36)*.35+Math.sin(t*.7+k*2)*8+vh(k,3)*24;g.fillStyle=`rgba(255,230,170,${.5*Math.sin(p*Math.PI)})`;g.fillRect(x,y,1.4,1.4)}return}
+  vigFlies(g,t,calm?3:6,VW,VH)}
 const meLook=work=>({skin:'#7fbf4d',body:robeCol(),player:1,dir:-1,moving:false,work,seed:0});
 function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&nodePlace(pick)==='deep';const work=vigWorking(sk),t=time,calm=calmFx();
-  const bt=skBuild(sk);g.drawImage(vigLayer('sk|'+sk+'|'+deep+'|'+bt,VW,VH,d,b=>{skillBack(b,sk,deep,bt);skillGround(b,sk,deep)}),0,0,VW,VH);
-  vigFlies(g,t,calm?3:6,VW,VH);
+  const bt=skBuild(sk);g.drawImage(vigLayer('sk|'+sk+'|'+deep+'|'+bt+(sk==='summon'?'|'+S.grubs.length:''),VW,VH,d,b=>skillScene(b,sk,deep,bt)),0,0,VW,VH);
+  sceneLive(g,sk,deep,bt,t,calm);
   const L=[];const at=(x,y,fn)=>L.push([y,()=>fn(x,y+6)]);const me=[sk==='woodcut'||sk==='fishing'||REFINE.has(sk)?222:206,96];const my=me[1]+6;
-  if(sk==='fishing'){const spot=vip(1.2,1.6),sx=spot[0],sy=spot[1];const N_=NODES[pick];const cyc=work?(t/N_.t)%1:.5;
+  if(sk==='fishing'){const sx=118,sy=82;const N_=NODES[pick];const cyc=work?(t/N_.t)%1:.5;
     at(sx,sy-30,()=>{const rip=pick==='troutspot'?'rgba(170,210,255,':pick==='eelspot'?'rgba(200,255,235,':'rgba(220,205,170,';
       for(let r=0;r<3;r++){const p=(t*.5+r/3)%1;g.strokeStyle=rip+(.45*(1-p))+')';g.lineWidth=1.3;g.beginPath();g.ellipse(sx,sy,6+p*26,3+p*13,0,0,7);g.stroke()}
       if(pick==='eelspot'){const a=t*1.6;g.strokeStyle='rgba(25,55,45,.85)';g.lineWidth=3;g.beginPath();for(let k=0;k<6;k++){const b=a-k*.35;g.lineTo(sx+Math.cos(b)*16,sy+Math.sin(b)*7+Math.sin(b*3)*1.5)}g.stroke()}

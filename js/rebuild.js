@@ -172,40 +172,77 @@ function vDust(g,x,y,a){const n=calmFx()?4:S.set.lite?6:12;for(let k=0;k<n;k++){
   if(!calmFx())for(let k=0;k<5;k++){const p=clamp(a/2.2,0,1);g.fillStyle=`rgba(255,230,150,${1-p})`;g.fillRect(x-20+k*10,y-30-p*40-vh(k,1)*12,2.6,2.6)}}
 
 /* =================== THE MAP =================== */
-// An illustrated map of the places you've found, drawn once (it doesn't move). Places you haven't found are fog:
+// An illustrated map of the places you've found, drawn when it opens and again only when you zoom or pan it. Places you haven't found are fog:
 // no shapes, no names. Pins differ by shape (house, root knot, pine), not by colour.
 const MW=374,MH=200;
 let MAPPINS=[];
 function mapPins(){const P_=[{id:'hub',x:187,y:150,n:'Hollowburrow'},{id:'root',x:187,y:84,n:'The Rootway'}];if(deepFound())P_.push({id:'deep',x:187,y:30,n:'The Deepwood'});if(bTier('door'))P_.push({id:'door',x:140,y:124,n:'The Deep Burrows'});return P_}
-function mapVig(g){const deep=deepFound();
-  g.fillStyle='#d8c69a';g.fillRect(0,0,MW,MH);for(let k=0;k<60;k++){g.fillStyle=`rgba(120,90,50,${.04+vh(k,2)*.06})`;g.beginPath();g.arc(vh(k,1)*MW,vh(1,k)*MH,4+vh(k,k)*18,0,7);g.fill()}
+function mapVig(g){const deep=deepFound();const z=MV.z,ox=MV.x,oy=MV.y;if(g.canvas)g.canvas.style.touchAction=z>1.01?'none':'pan-y';// zoomed in, a drag pans the map; at full size it scrolls the page
+  // the parchment runs past every edge; the map body is drawn through the view (MV), so it stays sharp when zoomed
+  g.fillStyle='#d8c69a';g.fillRect(0,0,MW,MH);g.save();g.scale(z,z);g.translate(-ox,-oy);
+  // only what the view shows is drawn (m: a margin in map units)
+  const inV=(x,y,m)=>x>ox-m&&x<ox+MW/z+m&&y>oy-m&&y<oy+MH/z+m;
+  for(let k=0;k<60;k++){const x=vh(k,1)*MW,y=vh(1,k)*MH,r=4+vh(k,k)*18;if(!inV(x,y,r))continue;g.fillStyle=`rgba(120,90,50,${.04+vh(k,2)*.06})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
   // the home clearing, its forest ring and the known spots
-  g.fillStyle='rgba(70,110,60,.35)';for(let k=0;k<34;k++){const a=k/34*Math.PI*2,r=58+vh(k,5)*8;mTree(g,187+Math.cos(a)*r*1.4,150+Math.sin(a)*r*.62)}
+  g.fillStyle='rgba(70,110,60,.35)';for(let k=0;k<34;k++){const a=k/34*Math.PI*2,r=58+vh(k,5)*8,x=187+Math.cos(a)*r*1.4,y=150+Math.sin(a)*r*.62;if(inV(x,y,8))mTree(g,x,y)}
   g.fillStyle='rgba(150,120,70,.35)';g.beginPath();g.ellipse(187,150,62,26,0,0,7);g.fill();
-  g.font='italic 700 8px Georgia,serif';g.fillStyle='rgba(60,40,20,.75)';g.textAlign='center';
-  for(const[t,x,y]of[['the grove',122,140],['the quarry',248,128],['the pond',236,172],['the meadow',150,176],['Gloom Hollow',300,166]])g.fillText(t,x,y);
   // the village: rebuilt buildings as little huts, the rest as rubble dots
-  for(const b of BUILDS){if((b.hidden0&&!b.tier(S))||b.reveal)continue;const x=187+b.at[0]*6-b.at[1]*6,y=150+(b.at[0]+b.at[1])*2.4;if(b.tier(S))mHut(g,x,y);else{g.fillStyle='rgba(80,70,55,.6)';for(let k=0;k<3;k++){g.beginPath();g.arc(x-3+k*3,y+(k%2),1.4,0,7);g.fill()}}}
+  const huts=[];for(const b of BUILDS){if((b.hidden0&&!b.tier(S))||b.reveal)continue;const x=187+b.at[0]*6-b.at[1]*6,y=150+(b.at[0]+b.at[1])*2.4;if(!inV(x,y,6))continue;if(b.tier(S)){mHut(g,x,y);huts.push([b,x,y])}else{g.fillStyle='rgba(80,70,55,.6)';for(let k=0;k<3;k++){g.beginPath();g.arc(x-3+k*3,y+(k%2),1.4,0,7);g.fill()}}}
   g.strokeStyle='rgba(110,70,150,.8)';g.lineWidth=1.4;g.beginPath();g.ellipse(187,150,7,3.5,0,0,7);g.stroke();
   // the Rootway: a path north, tangled shut or open
   g.strokeStyle='rgba(90,60,30,.8)';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.moveTo(187,126);g.quadraticCurveTo(170,108,187,90);if(S.rootway){g.quadraticCurveTo(204,64,187,44)}g.stroke();g.setLineDash([]);
   if(!S.rootway){g.strokeStyle='rgba(60,40,20,.9)';g.lineWidth=2.2;g.beginPath();g.moveTo(170,84);g.bezierCurveTo(180,72,192,96,204,80);g.moveTo(172,92);g.bezierCurveTo(184,100,194,72,202,90);g.stroke()}
   // the Deepwood, once found; fog over everything not yet found
-  if(deep){g.fillStyle='rgba(30,60,40,.7)';for(let k=0;k<26;k++)mTree(g,110+vh(k,9)*154,10+vh(9,k)*36,1.3)}
-  const fog=(y0,y1)=>{for(let k=0;k<26;k++){const x=vh(k,y0)*MW,y=y0+vh(y0,k)*(y1-y0);const rg=g.createRadialGradient(x,y,2,x,y,40);rg.addColorStop(0,'rgba(236,228,205,.85)');rg.addColorStop(1,'rgba(236,228,205,0)');g.fillStyle=rg;g.fillRect(x-40,y-40,80,80)}};
-  if(!deep)fog(0,70);for(let k=0;k<12;k++){const x=k%2?vh(k,4)*60:MW-vh(k,4)*60,y=vh(4,k)*MH;const rg=g.createRadialGradient(x,y,2,x,y,46);rg.addColorStop(0,'rgba(236,228,205,.8)');rg.addColorStop(1,'rgba(236,228,205,0)');g.fillStyle=rg;g.fillRect(x-46,y-46,92,92)}
-  // pins with names
-  MAPPINS=mapPins();for(const p of MAPPINS){g.save();g.translate(p.x,p.y);g.fillStyle='#2a2216';g.strokeStyle='#f1ead2';g.lineWidth=1.4;
+  if(deep){g.fillStyle='rgba(30,60,40,.7)';for(let k=0;k<26;k++){const x=110+vh(k,9)*154,y=10+vh(9,k)*36;if(inV(x,y,10))mTree(g,x,y,1.3)}}
+  const puff=(x,y,r,a)=>{if(!inV(x,y,r))return;const rg=g.createRadialGradient(x,y,2,x,y,r);rg.addColorStop(0,`rgba(236,228,205,${a})`);rg.addColorStop(1,'rgba(236,228,205,0)');g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2)};
+  if(!deep)for(let k=0;k<26;k++)puff(vh(k,0)*MW,vh(0,k)*70,40,.85);for(let k=0;k<12;k++)puff(k%2?vh(k,4)*60:MW-vh(k,4)*60,vh(4,k)*MH,46,.8);
+  g.restore();
+  // the known spots, named in ink that grows a little with the zoom but never fills the view
+  g.font=`italic 700 ${(8*Math.min(z,1.4)).toFixed(1)}px Georgia,serif`;g.fillStyle='rgba(60,40,20,.75)';g.textAlign='center';g.textBaseline='alphabetic';
+  for(const[t,x,y]of[['the grove',122,140],['the quarry',248,128],['the pond',236,172],['the meadow',150,176],['Gloom Hollow',300,166]]){const[sx,sy]=mapToScr(x,y);if(sx>-60&&sx<MW+60&&sy>-10&&sy<MH+10)g.fillText(t,sx,sy)}
+  // zoomed in, rebuilt buildings get their names (rubble never does); pins, names and the compass stay one size
+  if(z>=1.8){g.font='700 7px system-ui';g.textAlign='center';g.textBaseline='top';for(const[b,x,y]of huts){const[sx,sy]=mapToScr(x,y);g.fillStyle='rgba(241,234,210,.8)';const w=g.measureText(bName(b)).width+4;g.fillRect(sx-w/2,sy+4,w,9);g.fillStyle='#2a2216';g.fillText(bName(b),sx,sy+5)}}
+  MAPPINS=mapPins();for(const p of MAPPINS){const[sx,sy]=mapToScr(p.x,p.y);if(sx<-20||sx>MW+20||sy<-20||sy>MH+20)continue;g.save();g.translate(sx,sy);g.fillStyle='#2a2216';g.strokeStyle='#f1ead2';g.lineWidth=1.4;
     if(p.id==='hub'){g.beginPath();g.moveTo(-8,2);g.lineTo(-8,-6);g.lineTo(0,-13);g.lineTo(8,-6);g.lineTo(8,2);g.closePath()}
     else if(p.id==='root'){g.beginPath();g.arc(0,-5,7,0,7)}else if(p.id==='door'){g.beginPath();g.moveTo(-7,2);g.lineTo(-7,-6);g.arc(0,-6,7,Math.PI,0);g.lineTo(7,2);g.closePath()}else{g.beginPath();g.moveTo(-8,2);g.lineTo(0,-15);g.lineTo(8,2);g.closePath()}
     g.fill();g.stroke();if(p.id==='root'){g.strokeStyle='#f1ead2';g.beginPath();g.moveTo(-4,-8);g.quadraticCurveTo(0,0,4,-8);g.stroke()}
     g.font='800 9px system-ui';g.textAlign='left';g.textBaseline='middle';const w=g.measureText(p.n).width+8;g.fillStyle='rgba(42,34,22,.85)';g.beginPath();g.roundRect(12,-11,w,13,4);g.fill();g.fillStyle='#f1ead2';g.fillText(p.n,16,-4.2);g.restore()}
   // a compass, so north reads as the way out
   g.save();g.translate(MW-24,MH-26);g.strokeStyle='rgba(60,40,20,.7)';g.lineWidth=1.2;g.beginPath();g.arc(0,0,11,0,7);g.stroke();g.fillStyle='rgba(60,40,20,.8)';g.beginPath();g.moveTo(0,-10);g.lineTo(3,0);g.lineTo(-3,0);g.closePath();g.fill();
-  g.font='800 7px system-ui';g.textAlign='center';g.fillText('N',0,-14);g.restore()}
+  g.font='800 7px system-ui';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('N',0,-14);g.restore();
+  // the zoom, in words, while zoomed in
+  if(z>1.01){const t='×'+z.toFixed(1);g.font='800 8px system-ui';g.textAlign='left';g.textBaseline='middle';g.fillStyle='rgba(42,34,22,.8)';g.beginPath();g.roundRect(6,MH-18,30,12,4);g.fill();g.fillStyle='#f1ead2';g.fillText(t,10,MH-11.6)}}
 function mTree(g,x,y,s=1){g.beginPath();g.moveTo(x-4*s,y+3*s);g.lineTo(x,y-7*s);g.lineTo(x+4*s,y+3*s);g.closePath();g.fill()}
 function mHut(g,x,y){g.fillStyle='#7a5530';g.strokeStyle='rgba(42,34,22,.9)';g.lineWidth=1;g.beginPath();g.moveTo(x-4,y+2);g.lineTo(x-4,y-2);g.lineTo(x,y-6);g.lineTo(x+4,y-2);g.lineTo(x+4,y+2);g.closePath();g.fill();g.stroke()}
-// tapping a pin on the map scrolls to that place's card
-document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('canvas.mapc');if(!c)return;const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*MW,y=(e.clientY-r.top)/r.height*MH;
-  let best=null,bd=40;for(const p of mapPins()){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p}}if(best)mapGo(best.id)});
+
+/* ---- zooming the Map: pinch or wheel zooms about the fingers, drag pans, a double tap zooms in or back out ---- */
+// MV is the view in map units: x,y the top-left corner, z the zoom (1 to MAP_ZMAX). It stays while the game runs,
+// so the map opens where you left it. Redraws happen only when the view changes (one per animation frame).
+const MAP_ZMAX=3.2;const MV={z:1,x:0,y:0};let mapAnim=null,mapRaf=0,mapMoved=0;
+const mapToScr=(x,y)=>[(x-MV.x)*MV.z,(y-MV.y)*MV.z];
+function mapClamp(){MV.z=clamp(MV.z,1,MAP_ZMAX);MV.x=clamp(MV.x,0,MW-MW/MV.z);MV.y=clamp(MV.y,0,MH-MH/MV.z)}
+// zoom by f about the map-canvas point (cx,cy) in canvas units, so what's under your fingers stays put
+function mapZoomAt(f,cx,cy){const mx=MV.x+cx/MV.z,my=MV.y+cy/MV.z;MV.z=clamp(MV.z*f,1,MAP_ZMAX);MV.x=mx-cx/MV.z;MV.y=my-cy/MV.z;mapClamp()}
+function mapCanvas(){return document.querySelector('#shBody canvas.mapc')}
+function mapRedraw(now){const c=mapCanvas();if(!c)return;
+  if(now){if(mapRaf){cancelAnimationFrame(mapRaf);mapRaf=0}drawVig(c);return}if(!mapRaf)mapRaf=requestAnimationFrame(()=>{mapRaf=0;mapStep();const k=mapCanvas();if(k)drawVig(k)})}
+// a double tap eases the zoom (instant with Calm); mapStep moves it on, one frame at a time
+function mapZoomTo(z,cx,cy){if(calmFx()){mapZoomAt(z/MV.z,cx,cy);mapRedraw(true);return}mapAnim={z0:MV.z,z,cx,cy,t0:performance.now()};mapRedraw()}
+function mapStep(){if(!mapAnim)return;const a=mapAnim,p=clamp((performance.now()-a.t0)/260,0,1),e=1-Math.pow(1-p,3);mapZoomAt((a.z0+(a.z-a.z0)*e)/MV.z,a.cx,a.cy);if(p<1)mapRedraw();else mapAnim=null}
+const mPtr=new Map();let mDown=null,mPinch=0,mLastTap=0;
+const mapPt=(c,e)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*MW,(e.clientY-r.top)/r.height*MH]};
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('canvas.mapc');if(!c)return;mPtr.set(e.pointerId,mapPt(c,e));
+  if(mPtr.size===1){mDown={x:e.clientX,y:e.clientY};mapMoved=0}else{mPinch=0;mapMoved=1;try{for(const id of mPtr.keys())c.setPointerCapture(id)}catch(_){}}
+  if(MV.z>1.01)try{c.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!mPtr.has(e.pointerId))return;const c=mapCanvas();if(!c)return;const o=mPtr.get(e.pointerId),p=mapPt(c,e);mPtr.set(e.pointerId,p);mapAnim=null;
+  if(mPtr.size===1){if(mDown&&Math.hypot(e.clientX-mDown.x,e.clientY-mDown.y)>8)mapMoved=1;if(mapMoved&&MV.z>1.01){MV.x-=(p[0]-o[0])/MV.z;MV.y-=(p[1]-o[1])/MV.z;mapClamp();mapRedraw()}}
+  else{const[a,b]=[...mPtr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(mPinch&&d>0)mapZoomAt(d/mPinch,(a[0]+b[0])/2,(a[1]+b[1])/2);mPinch=d;mapRedraw()}});
+const mUp=e=>{if(!mPtr.has(e.pointerId))return;mPtr.delete(e.pointerId);if(mPtr.size<2)mPinch=0;if(!mPtr.size)mDown=null};
+document.addEventListener('pointerup',mUp);document.addEventListener('pointercancel',mUp);
+document.addEventListener('wheel',e=>{const c=e.target.closest&&e.target.closest('canvas.mapc');if(!c)return;e.preventDefault();const[x,y]=mapPt(c,e);mapZoomAt(e.deltaY>0?1/1.15:1.15,x,y);mapRedraw()},{passive:false});
+// a tap on a pin scrolls to that place's card; pins keep their size at every zoom, so the tap circle does too.
+// A double tap anywhere else zooms in there, or back out once zoomed all the way.
+function mapTap(x,y){let best=null,bd=22;for(const p of mapPins()){const[sx,sy]=mapToScr(p.x,p.y);const d=Math.hypot(sx-x,sy-6-y),onName=x>sx+8&&x<sx+16+p.n.length*5.2&&y>sy-13&&y<sy+4;if(d<bd||(onName&&!best)){bd=Math.min(d,bd);best=p}}
+  if(best){mapGo(best.id);return best.id}const now=performance.now();if(now-mLastTap<350){mLastTap=0;mapZoomTo(MV.z>=MAP_ZMAX-.05?1:Math.min(MAP_ZMAX,MV.z*2),x,y)}else mLastTap=now;return null}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('canvas.mapc');if(!c)return;if(mapMoved){mapMoved=0;return}const[x,y]=mapPt(c,e);mapTap(x,y)});
 function mapGo(id){const el=$('#mp-'+id);if(!el)return;sfx('tap');el.scrollIntoView({block:'nearest',behavior:calmFx()?'auto':'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
