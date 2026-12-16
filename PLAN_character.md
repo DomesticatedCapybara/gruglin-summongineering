@@ -9,6 +9,18 @@ the same: the violet cone hat, goggles on the brow and the staff-wrench, in skin
 
 ## Andy picks
 
+**Decided (2026-12-16).** Andy: "I like the braid girl and the bushy boy the most, we should have variety".
+- **Every style ships.** The card offers Girl and Boy, then a style row with all three styles for
+  each look (A/B/C, named, not lettered). This replaces "one style per look" below.
+- **Defaults:** Girl → **Braids**, Boy → **Bushy brow**. These show first, already selected.
+- **"Either" (they/them): yes**, using today's look. It takes the same style row, or none, as C2
+  decides. This is a default I chose because Andy asked for variety; he can still say no.
+- **Skin tones: yes**, all four (Moss, Fern, Bog, Lichen). Same reason as above.
+- Because every style ships, C1 must draw all six styles in every place the player is drawn, not
+  just two.
+
+The options as first offered:
+
 1. **Girl-presenting look:** A Bow, B Braids or C Flower hood.
 2. **Boy-presenting look:** A Bushy brow, B Floppy hat or C Chunky.
 3. **A third "Either" choice (they/them)?** Yes or no. If yes, it is today's look, so it costs

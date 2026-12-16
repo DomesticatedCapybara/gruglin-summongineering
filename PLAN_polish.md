@@ -394,6 +394,15 @@ tests. Bump the version and write a changelog entry each phase. No spoilers.
 
 ## Choices for Andy (from the mockup)
 
+**Decided (2026-12-16).** Andy chose **B chunky outlines** and the **B wooden token icon backing**.
+He didn't answer the rest, so these defaults stand until he says otherwise:
+- **Level-up:** A (the big moment) when something unlocks, B (the ribbon) otherwise.
+- **Light:** fixed dusk.
+- **G7 (short and wide screens):** right after G1. Andy plays on an iPhone Duo, so the closed-screen
+  layout matters early.
+
+The options as first offered:
+
 1. **Outlines:** A fine, B chunky (suggested), or C chunky with a rim light.
 2. **Icon backing:** A bare (suggested), B wooden token, or C parchment tag (or a mix).
 3. **Level-up:** A big moment, B ribbon, or A only when something unlocks (suggested).
