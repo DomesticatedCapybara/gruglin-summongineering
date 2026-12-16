@@ -125,6 +125,12 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   v1.8 upgrade at 15 never goes back down; the move-in path starts at the Circle, ends at home and bends away
   from the straight line, with no hops under Calm; Chopsy travels while moving in and arrives; party spirits draw
   while you work (Full and Calm); the Lean-to, Quarry Shack, Camp, Well, Garden and ore cart draw at every tier.
+- After H4 (`hub+`): the nine skills have nine different scenes that all draw; broken, rebuilt and upgraded look
+  different outdoors (grove) and indoors (forge); the Deepwood grove differs from the home grove; the live touches
+  draw nothing with Lite. The Map zooms about the given point, stays inside the map at any zoom or pan, sets
+  `touch-action` to pan-y at full size and none zoomed in, every pin on screen is tappable at x1 and x2.5, a double
+  tap zooms in and at full zoom back out (Calm), the still map doesn't redraw each frame, and zooming in shows no
+  Deepwood pin before it's found.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

@@ -521,6 +521,43 @@ async function run() {
     expect(!texts.some(t => /walk|tap the (tree|ground)|tap one/i.test(t)), 'a goal talks about walking: ' + texts.join(' / '));
   });
 
+  // --- after H4: per-skill scenery and a zoomable Map (PLAN_hub.md "Left after H4") ---
+  await check('hub+: every skill page has its own scene, with its building in it', () => {
+    const scenes = W.eval('Object.values(VSCENE)'); expect(new Set(scenes).size === 9 && scenes.length === 9, 'skills share a scene: ' + scenes.join());
+    const s0 = snap(); try { G.closeSheet(); ruins(); const hs = {};
+      for (const k of ['woodcut', 'mining', 'fishing', 'forage', 'smelt', 'carpentry', 'cooking', 'tinker', 'summon']) {
+        G.openSkill(k); const c = doc().querySelector('#shBody canvas.vig'); G.vigTick(true); expect(ink(c).lit > 20, k + ' scene is blank');
+        const L = W.eval('(()=>{const c=document.createElement("canvas");c.width=374;c.height=150;skillScene(c.getContext("2d"),"' + k + '",false,0);return c})()'); hs[k] = ink(L).h; }
+      expect(new Set(Object.values(hs)).size === 9, 'two skills draw the same scenery');
+      // the building's state reads in the scene: broken, rebuilt, upgraded (outdoors and indoors)
+      for (const k of ['woodcut', 'smelt']) { const h = [0, 1, 2].map(t => ink(W.eval('(()=>{const c=document.createElement("canvas");c.width=374;c.height=150;skillScene(c.getContext("2d"),"' + k + '",false,' + t + ');return c})()')).h);
+        expect(new Set(h).size === 3, k + ' scene does not show broken, rebuilt and upgraded apart'); }
+      const deep = ink(W.eval('(()=>{const c=document.createElement("canvas");c.width=374;c.height=150;skillScene(c.getContext("2d"),"woodcut",true,0);return c})()')).h; expect(deep !== hs.woodcut, 'the Deepwood grove looks like the home grove');
+      // the live touches: none with Lite
+      const live = lite => { G.S.set.lite = lite; const c = W.document.createElement('canvas'); c.width = 374; c.height = 150; W.__sc = c.getContext('2d'); W.eval('sceneLive(__sc,"smelt",false,1,3.3,false)'); delete W.__sc; G.S.set.lite = false; return ink(c).lit; };
+      expect(live(true) === 0, 'scenery animates with Lite on'); expect(live(false) > 0, 'no dust in the workshop light');
+      G.closeSheet();
+    } finally { back(s0); }
+  });
+  await check('hub+: the Map zooms and pans, and its pins stay tappable', () => {
+    W.eval('MV.z=1;MV.x=0;MV.y=0'); G.openSheet('map'); const c = doc().querySelector('#shBody canvas.mapc'); G.vigTick(true); const a = ink(c).h;
+    expect(c.style.touchAction === 'pan-y', 'at full size a drag on the map does not scroll the page');
+    const [mx, my] = W.eval('[MV.x+187/MV.z,MV.y+150/MV.z]'); W.eval('mapZoomAt(2,187,150);mapRedraw(true)');
+    const v = W.eval('({...MV})'); expect(v.z === 2 && Math.abs(v.x + 187 / 2 - mx) < 1e-6 && Math.abs(v.y + 150 / 2 - my) < 1e-6, 'the zoom does not hold the point under the fingers: ' + JSON.stringify(v));
+    expect(ink(c).h !== a && c.style.touchAction === 'none', 'the zoomed map did not redraw');
+    W.eval('mapZoomAt(50,0,0);MV.x=-99;MV.y=999;mapClamp()'); const w = W.eval('({...MV})');
+    expect(w.z === W.eval('MAP_ZMAX') && w.x === 0 && Math.abs(w.y - (200 - 200 / w.z)) < 1e-6, 'the view leaves the map: ' + JSON.stringify(w));
+    // pins keep their size and stay where their place is at every zoom
+    for (const z of [1, 2.5]) { W.eval('MV.z=' + z + ';MV.x=60;MV.y=70;mapClamp()'); for (const p of G.mapPins()) { const [sx, sy] = W.eval('mapToScr(' + p.x + ',' + p.y + ')'); if (sx < 0 || sx > 374 || sy < 0 || sy > 200) continue; expect(W.eval('mapTap(' + sx + ',' + (sy - 4) + ')') === p.id, p.id + ' pin is not tappable at zoom ' + z); } }
+    // a double tap zooms in; zoomed all the way, it comes back out (Calm: at once)
+    G.S.set.fx = 'calm'; W.eval('MV.z=1;MV.x=0;MV.y=0;mLastTap=0'); W.eval('mapTap(20,20);mapTap(20,20)'); expect(W.eval('MV.z') === 2, 'a double tap does not zoom in');
+    W.eval('MV.z=MAP_ZMAX;mLastTap=0;mapTap(20,20);mapTap(20,20)'); expect(W.eval('MV.z') === 1, 'a double tap does not zoom back out'); G.S.set.fx = 'full';
+    // still a still map: it doesn't redraw every frame, and zooming shows nothing that isn't found yet
+    const n = G.vigDraws; W.eval('time += 1'); G.vigTick(true); expect(G.vigDraws === n, 'the map redraws every frame');
+    if (!G.S.rootway) { W.eval('MV.z=MAP_ZMAX;MV.x=187-50;MV.y=0;mapClamp();mapRedraw(true)'); expect(!G.mapPins().some(p => p.id === 'deep'), 'zooming in shows the Deepwood before it is found'); }
+    W.eval('MV.z=1;MV.x=0;MV.y=0'); G.closeSheet();
+  });
+
   // An old v1 save (shape from v1.0 to v1.3): no strength xp, no beaten map, missing settings, in the
   // Deepwood without the rootway. It must load with its progress kept.
   const OLD = { v: 1, xp: { woodcut: 900, mining: 400, attack: 350, defense: 120 }, bag: { shiny: 7 }, got: { goo: 3, thorn: 1, shiny: 7 },

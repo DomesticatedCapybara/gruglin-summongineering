@@ -141,6 +141,34 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you at
 - **The island renderer is gone** (`render()`, the ground cache, the camera, island companions, particles,
   pathfinding, `travel()`): see "The simulation underneath".
 
+**After H4: scenery and a zoomable Map** (the two items PLAN_hub.md left open).
+- **Each skill page has its own place** (`VSCENE`, `skillScene` in js/vignette.js; the old 5x3 ground block and
+  `vip` are gone): Woodcutting the grove (trunks whose crowns run off the top, light shafts, ferns, a stump, a
+  fallen log), Mining the quarry (a layered cliff face with cracks and a ladder, gravel, boulders), Fishing the
+  pond (far bank, water out past the left edge, lily pads, reeds and cattails, stepping stones; you fish from the
+  near bank, the float at (118,82)), Foraging the meadow (hills, a hedge, a mown path, flowers and berry bushes).
+  The Deepwood versions are darker and mossier (pines, pale mushrooms or crystals). Smelting, Carpentry, Cooking
+  and Tinkering are interiors (`ROOM`, `sceneRoom`): brick, plank or stone walls, flagstone or board floors, posts
+  and a beam framing the room, and each room's own clutter (tongs and ore bins, hanging saws and a plank stack,
+  a shelf of jars and herb bundles, a pegboard of cogs and a junk crate). Summoning is the stone ring at dusk
+  (`sceneRing`): one standing stone on the skyline per spirit called, the rest toppled, like the village Circle.
+- **The H3 building stays in every scene:** outdoors the hut on the skyline (`vigHut` at `VHUTAT`): broken, rebuilt
+  with a lit window, or upgraded with a flag; indoors a hole in the wall open to the dusk sky with a fallen beam
+  (broken), a lit window throwing a beam of light (rebuilt), plus a banner with the skill's icon (upgraded).
+  Brightness and shape carry it, not hue.
+- **Still and live:** the whole scene is the cached still layer (`vigBG`, keyed by skill, Deepwood, tier and, for
+  the ring, the number of spirits). `sceneLive` adds leaves drifting in the grove, dust turning in a workshop's
+  window light (rebuilt rooms only) and fireflies elsewhere; nothing with Lite, fewer with Calm.
+- **The Map zooms** (js/rebuild.js): `MV` is the view in map units (x, y, zoom 1 to `MAP_ZMAX` 3.2), kept while the
+  game runs. Pinch and the mouse wheel zoom about the fingers or pointer (`mapZoomAt`), a drag pans once zoomed in,
+  a double tap zooms in 2x there and, at full zoom, back out (eased over 0.26 s, instant with Calm: `mapZoomTo`,
+  `mapStep`). The map body is drawn through the view so it stays sharp; pins, their names, the place names and the
+  compass stay one size, so a pin's tap circle (22 units, or its name tag) works at every zoom (`mapTap`). From
+  x1.8 rebuilt buildings get small name tags; rubble still names nothing. A "x2.2" tag shows the zoom. It redraws
+  only when the view changes (one draw per animation frame) and skips trees, rubble and fog outside the view. At
+  full size a drag on the map scrolls the page (`touch-action: pan-y`); zoomed in, it pans (`none`). A drag never
+  counts as a tap (`mapMoved`).
+
 **The simulation underneath.** The island world in `js/world.js` still runs the game (tasks, foes, regions) but
 is never drawn. `goTo()` puts the player on the nearest goal tile (no pathfinding since H4), so nothing walks; `walk(i,j)` only says
 whether a tile is open ground. The old `interact()` and `travel()` are gone, and so are their `window.__G` entries. `setRegion(reg)` swaps the hidden region without a banner;

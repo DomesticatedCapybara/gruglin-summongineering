@@ -48,9 +48,12 @@ upgrades at 15 the whole village was done within the first hour or so and then s
 upgrades moved to 20, in step with each skill's third node tier; anything a v1.8 save had upgraded stays upgraded.
 Not yet checked on a real phone playthrough.
 
-**Left after H4 (not blocking):** the vignette ground is still one generic block per skill (only the colours
-change in the Deepwood); the Map doesn't zoom; the Moss Garden and the workshops keep their H3 art (they already
-matched the mockup); and the level 20 upgrade wants a real playthrough to confirm.
+**Left after H4 (not blocking):** ~~the vignette ground is still one generic block per skill (only the colours
+change in the Deepwood)~~ **done (2026-12-15, branch hub-leftovers):** each skill page has its own scene (the grove, the
+quarry, the pond, the meadow, four workshop interiors and the stone ring at dusk), with the skill's building in it;
+~~the Map doesn't zoom~~ **done (same branch):** pinch, wheel or double tap zooms the Map, drag pans it, and the pins keep
+their size and stay tappable (notes/ui.md "After H4"). Still open: the Moss Garden and the workshops keep their H3 art
+(they already matched the mockup), and the level 20 upgrade wants a real playthrough to confirm.
 
 **The idea, in Andy's words:**
 - "The main screen would show our main Gruglin as well as the selectable skills, clicking the

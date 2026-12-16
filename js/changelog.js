@@ -4,6 +4,10 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.13.1',d:'2026-12-15',t:'Scenery and a closer look',n:[
+    'Every skill page has its own scene now: a grove, a quarry, a pond, a meadow and a cosy workshop for each craft.',
+    'The Map zooms: pinch, scroll or double tap to look closer, and drag to look around.',
+  ]},
   {v:'1.13',d:'2026-12-15',t:'Music in Hollowburrow',n:[
     'Hollowburrow has a tune: "Hollowburrow Hearth", a cozy chiptune that starts the first time you tap.',
     'Settings has Music on or off and a volume slider, apart from Sound effects. Sound effects dip the music for a moment so you still hear them.',
