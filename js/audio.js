@@ -4,7 +4,8 @@
 /* =================== AUDIO =================== */
 let AC=null;function unlockAudio(){if(AC||!S.set.sound)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
 function tone(f,d,type='sine',v=.12,f2,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30,repair:[12,90,12,90,12,120,40],upgrade:[12,90,12,120,50]};
+const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30,repair:[12,90,12,90,12,120,40],upgrade:[12,90,12,120,50],
+  dbump:20,dspot:10,dstairs:[15,40,15],dchest:[10,30,20],dspring:[10,20,10],dshrine:[10,40,10],dtrap:40,dlow:[10,40,10],ddark:[30,60,30],dboss:[60,40,60],dbossdown:[20,30,20,30,60],dclear:[20,30,20,30,20,30,80]};
 function buzz(k,a){if(OFF||!S.set.haptic||!navigator.vibrate)return;let v=HAP[k];if(!v)return;if(k==='match'&&a>=2)v=12+a*4;try{navigator.vibrate(v)}catch(e){}}
 function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   case'combo':[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.07,null,i*.05));break;
@@ -33,6 +34,25 @@ function sfx(k,a){buzz(k,a);if(OFF||!S.set.sound||!AC)return;try{switch(k){
   // the delve door's reveal (D3): a low rumble, a long wooden creak sliding down, then two dark low notes
   case'door':tone(55,.9,'sine',.1,40);tone(80,.6,'triangle',.05,50,.1);tone(190,.9,'sawtooth',.025,120,.35);tone(150,.5,'square',.02,95,.9);
     [196,147].forEach((f,i)=>tone(f,.8,'triangle',.05,null,1.2+i*.25));break;
+  // the delves (D5): soft footfalls, a clash on a bump, a "!" when something is spotted, the stairs going down, a chest's
+  // latch and sparkle, a spring, a shrine, the three traps, the lantern sputtering and going out, the boss's horn,
+  // the hoard's chains falling, and the clear. A sound never carries meaning alone: each comes with a pop or a toast.
+  case'dstep':tone(115+Math.random()*35,.05,'triangle',.032,85);if(Math.random()<.3)tone(2100+Math.random()*300,.03,'sine',.006,null,.02);break;
+  case'dbump':tone(190,.1,'square',.055,95);tone(85,.2,'sine',.09,45,.03);break;
+  case'dspot':tone(990,.06,'square',.028,1320);tone(1320,.1,'sine',.03,null,.06);break;
+  case'dstairs':[392,330,262,196].forEach((f,i)=>{tone(f,.16,'triangle',.05,f*.92,i*.11);tone(90,.06,'sine',.05,60,i*.11)});tone(98,.7,'sine',.045,null,.45);break;
+  case'dchest':tone(1800,.03,'square',.03,1200);tone(240,.22,'sawtooth',.018,330,.04);[784,988,1318,1568].forEach((f,i)=>tone(f,.28,'triangle',.045,null,.22+i*.06));break;
+  case'dspring':tone(300,.15,'sine',.06,700);tone(480,.2,'sine',.04,1000,.1);tone(880,.35,'sine',.04,1320,.25);break;
+  case'dshrine':[523,659,784].forEach((f,i)=>tone(f,.9,'sine',.03,null,i*.04));tone(1046,.8,'triangle',.022,null,.2);break;
+  case'dtrap':if(a==='root'){tone(210,.06,'square',.05,120);tone(140,.35,'sawtooth',.03,85,.05)}
+    else if(a==='alarm'){for(let i=0;i<6;i++)tone(1150+(i%2)*160,.05,'square',.022,950,i*.06);tone(1568,.6,'sine',.03,null,.35)}
+    else{tone(900,.6,'sine',.05,110);tone(70,.35,'sine',.12,40,.6);tone(140,.2,'square',.04,70,.6)}break;
+  case'dlow':for(let i=0;i<3;i++)tone(320-i*45,.05,'triangle',.03,210,i*.09);tone(180,.35,'sine',.03,120,.28);break;
+  case'ddark':tone(55,1.4,'sawtooth',.05,44);tone(82,1.2,'sine',.05,58,.2);tone(420,1,'sine',.012,200,.3);break;
+  case'dboss':tone(73,1.3,'sawtooth',.07,64);tone(110,1.1,'square',.03,98,.1);[147,139].forEach((f,i)=>tone(f,.7,'triangle',.05,null,.75+i*.32));break;
+  case'dbossdown':for(let i=0;i<5;i++)tone(1400-i*120,.05,'square',.025,1000,i*.07);[392,523,659,784,1046].forEach((f,i)=>tone(f,.5,'triangle',.06,null,.4+i*.08));break;
+  case'dclear':[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,.75,'triangle',.055,null,i*.09));tone(262,1.3,'sine',.06,null,.1);tone(392,1.1,'sine',.04,null,.3);break;
+  case'dfaint':[659,523,392,330].forEach((f,i)=>tone(f,.45,'sine',.04,null,i*.16));break;
   case'summon':[392,523,659,784,1046].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.09));break;
   case'hit':tone(140,.1,'square',.06,70);break;case'miss':tone(500,.06,'sine',.03,400);break;case'hurt':tone(110,.18,'sawtooth',.06,60);break;
   case'kill':tone(300,.25,'triangle',.07,80);break;case'level':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,null,i*.08));break;

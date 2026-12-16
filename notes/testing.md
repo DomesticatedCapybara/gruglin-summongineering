@@ -7,6 +7,14 @@ It loads the game in an iframe as `../index.html?test`, runs scripted checks thr
 `window.__G`, and prints `TEST OK` or each `FAILED` line. Pass means `TEST OK` and no `FAILED`.
 It takes a few seconds. Run it after every change.
 
+## Balance sim
+
+`tests/sim.html` is a tool, not a test: open `http://localhost:8765/tests/sim.html` (options in its first line, such as
+`?runs=40&combat=7,10,14`, `only=fights|runs`, `rows=boss`, `boss=4,4`, `aim=0.6`). In test mode (its own save key) it
+plays real boards with the best-move bot (taking the best move 60% of the time, otherwise a random one, and spirits
+when full) and whole delves with a map bot, then prints fight and run tables. Don't run it at the same time as the test
+page: both use the test save key. The numbers it gave for D5 are in notes/delves.md "Balance (D5)".
+
 ## Test mode
 
 `?test` sets `TEST` in `js/core.js`: the save key becomes `grublin-save-test` (notes/saves.md), and
@@ -71,6 +79,14 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   spent when too low); all eight spirit powers, once a floor, refreshed on the next floor; used things, boons and
   powers survive a save and resume, a v5 run migrates and resumes; Burrowglass gear and the delve changelog lines
   stay hidden until the door opens, and each piece adds 10 steps of light.
+- Delves D5: every delve sound exists, has a buzz and is silent when muted; steps, bumps, chests, springs, root and
+  alarm traps, the stairs, the low lantern and the dark each make their sound; a chest pops its symbol the first time it
+  is seen (once); the boss's horn plays once when it first comes into view; Calm keeps the map still (no shake, step
+  dust or lantern flicker) and Lite drops the dust; the first delve (no runs yet) is the hand-made tutorial floor (only
+  Mudslugs, a chest, a spring, a level-1 bramble, no traps, reachable stairs) with coach notes in the card under the map
+  that are saved and resumed, floor 2 after it is a normal floor and a second delve is not a tutorial; the D5 balance
+  numbers (no Grubcrab before floor 3 over 300 seeds, never the stairs guard, 60% HP, the boss's HP and attack, the
+  70-step lantern, skill walls 6/10/14); a v6 run migrates to v7 and resumes.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,

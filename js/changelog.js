@@ -4,6 +4,14 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.12',d:'2026-12-15',t:'Little fixes',td:'The Deep Burrows, tuned',n:[
+    'Small fixes and tidying behind the scenes.',
+    {delve:1,t:'Delves have their own sounds: footsteps, a clash when you bump a monster, the stairs, chests, springs, shrines, each trap, a lantern that sputters when it runs low, and a horn when something big notices you.'},
+    {delve:1,t:'Your first delve starts on a quiet practice floor, with notes on what each thing does as you find it.'},
+    {delve:1,t:'Chests, springs, shrines and skill walls pop when you first see them, dust puffs under your feet, and a low lantern gutters (Calm keeps things still).'},
+    {delve:1,t:'Kinder floors: the toughest foes only turn up from floor 3, less often, and with less HP down there. Skill walls ask for a little less.'},
+    {delve:1,t:'The boss is tougher now: come down with your spirits charged. The lantern holds 70 steps of light (was 80); Burrowglass still adds more.'},
+  ]},
   {v:'1.11',d:'2026-12-15',t:'Little fixes',td:'Things in the Deep Burrows',n:[
     'Small fixes and tidying behind the scenes.',
     {delve:1,t:'Delve floors now hold chests (some with a guard beside them), springs that heal you once, and shrines where you choose a boon for the rest of the delve.'},

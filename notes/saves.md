@@ -45,6 +45,11 @@ every load). `built` never gets `door` from migrate, so a save that already meet
 `ford`, `roots` (0) and `lmax` (80). The floor and its things are rebuilt from the seed, so a v1.10 run resumes with the
 new chests, springs and obstacles on its floor. Each monster also saves `ch` (the chest it guards, or −1).
 
+**v6 -> v7 (v1.12, PLAN_delves.md D5):** a waiting `delve` gains `tut` (0: an old run was never the first-delve
+tutorial), `tips` (empty), `coach` (null), `coachT` (0) and `bossSeen` (1 if the run is already on the boss floor, so
+the boss's horn doesn't play again). Monsters keep the kinds they were saved with, so a run made before the D5 floor
+pools carries on unchanged.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

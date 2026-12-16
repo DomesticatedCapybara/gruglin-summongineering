@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gruglin delve balance sim</title>
+<style>
+body{background:#14201a;color:#e8e4d0;font:13px/1.4 monospace;margin:12px;display:flex;gap:16px;align-items:flex-start}
+#out{white-space:pre-wrap;flex:1;margin:0}
+iframe{width:390px;height:780px;border:1px solid #445;flex:none}
+</style>
+</head>
+<body>
+<pre id="out">Running... (options: ?runs=40&combat=7,10,14&gather=8&gear=0)
+</pre>
+<iframe id="game" title="game under test"></iframe>
+<script>
+'use strict';
+// Delve balance simulation (PLAN_delves.md D5, notes/delves.md "Balance"). A tool, not a test: it plays the real
+// boards with the best-move bot (spirits used when full) and whole delves with a plain map bot, in test mode (its
+// own save key, so the player's save is never touched), and prints fight and run tables.
+// Map bot: opens unguarded chests on the way, drinks at a spring below half HP, then heads for the stairs; it
+// bumps whatever stands in its path (it never sneaks up for an Ambush or backs off), so it is a cautious low estimate
+// of how a real player does. It always goes deeper. Time: 1 s a map turn, 4 s a board move, 8 s to open and close each board.
+const TEST_KEY = 'grublin-save-test', PLAYER_KEY = 'grublin-save-v1';
+const out = document.getElementById('out'), frame = document.getElementById('game');
+const q = new URLSearchParams(location.search), RUNS = +(q.get('runs') || 40), COMBAT = (q.get('combat') || '7,10,14').split(',').map(Number), GATHER = +(q.get('gather') || 8);
+const ONLY = q.get('only') || ''; // 'fights' or 'runs'
+const AIM = +(q.get('aim') || 0.6); // how often the board bot takes the best move; otherwise a random valid one (a person, roughly)
+const THOROUGH = q.get('quick') == null; // the default bot explores the whole floor before the stairs; ?quick heads straight down
+// balance overrides for trying numbers: ?boss=hp,atk&lamp=80&pool=JSON&hpm=JSON&trap=n
+let G = null, W = null;
+const log = t => { out.textContent += t + '\n'; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(cond, ms = 10000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (cond()) return true; } catch (e) {} await sleep(50); } return false; }
+const B = () => G.B;
+function step() { if (!B().L) B().L = { ox: 4, oy: 4, cs: 44, size: 316 }; G.boardStep(1 / 60); }
+// the bot plays the open board to its end; returns board moves made
+function playBoard() { let moves = 0;
+  for (let guard = 0; guard < 60 * 900 && B() && !B().done; guard++) {
+    const b = B();
+    if (b.phase === 'idle') { const g = G.S.party.find(k => (b.charge[k] || 0) >= 1); if (g) G.bUseSpirit(g);
+      else { const all = G.bAllMoves(); const m = (Math.random() < AIM ? G.bBestMove() : all[Math.floor(Math.random() * all.length)]) || G.bFindMove(); if (m && G.bTrySwap(m[0], m[1])) moves++; } }
+    step(); }
+  for (let i = 0; i < 600 && B() && B().fl && B().fl.length; i++) step();
+  return moves; }
+const XPT = [0, 0]; for (let l = 2; l <= 61; l++) XPT[l] = XPT[l - 1] + Math.floor(40 * Math.pow(1.15, l - 2));
+function profile(c, gth) { const S = G.S; for (const k of ['attack', 'strength', 'defense', 'vitality']) S.xp[k] = XPT[c];
+  for (const k of ['woodcut', 'mining', 'fishing', 'forage']) S.xp[k] = XPT[gth];
+  S.delves = { runs: 1, clears: 1 }; S.grubs = ['chopsy', 'clonk']; S.party = ['chopsy', 'clonk']; S.beaten = Object.assign(S.beaten || {}, { thornback: 1 }); }
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+
+// one fight on a hand-made floor: kind, monster type, encounter; returns {won, lost (HP), moves, left (its HP)}
+const ROOM = ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#........>#', '###########'];
+function fight(kind, type, enc, hp) { G.openDelve(1); const rows = ROOM.map((r, j) => j === 4 ? r.slice(0, 3) + '@' + r.slice(4) : r);
+  const m = { type, kind, x: 4, y: 4 }; if (type === 'boss') { m.type = 'boss'; m.kind = 'thornback'; }
+  G.delveLoad(rows, [m]); const D = G.D; const mo = D.mons[0]; D.hp = hp == null ? G.maxHP() : hp;
+  if (enc === 'ambush') { mo.type = type === 'boss' ? 'boss' : 'sleeper'; mo.awake = false; } else if (enc === 'even') { mo.awake = true; mo.next = null; }
+  const h0 = D.hp; let r;
+  if (enc === 'jumped') { mo.type = type === 'boss' ? 'boss' : 'chaser'; mo.awake = true; mo.jump = 1; mo.next = [-1, 0]; r = G.delveAct(0, 0); } else r = G.delveAct(1, 0);
+  G.delveTick(0.5); if (!B()) { G.closeDelve(); return null; }
+  const moves = playBoard(); const won = !!B().won, left = Math.max(0, Math.ceil(B().ehp)); G.bClose();
+  const res = { won, lost: h0 - (G.D ? G.D.hp : 0), moves, left, faint: !G.D };
+  if (G.D) G.closeDelve(); try { W.eval('closeModal()'); } catch (e) {} return res; }
+
+// a whole delve with the map bot; returns per-floor stats
+function runDelve(seed) { G.openDelve(seed); const D0 = G.D; const st = { floors: [], faint: 0, clear: 0, reached: 1 }; let fl = null;
+  const newFl = () => { fl = { floor: G.D.floor, turns: 0, moves: 0, fights: 0, hp0: G.D.hp, lamp: 0 }; st.floors.push(fl); };
+  newFl(); let guard = 0;
+  while (G.D && guard++ < 3000) { const D = G.D;
+    if (D.floor !== fl.floor) { fl.hpEnd = D.hp; newFl(); }
+    fl.lamp = D.lamp; fl.dark = D.lamp <= 0;
+    if (D.wait === 'stairs') { fl.hpEnd = D.hp; W.eval('dDeeper()'); st.reached = G.D.floor; newFl(); continue; }
+    if (fl.turns > 400) { st.stuck = 'turns f' + D.floor + ' at ' + D.px + ',' + D.py + (D.mons.find(m => m.type === 'boss') ? ' boss alive' : ''); break; }
+    // targets: an unguarded chest that is still there, a spring when hurt, then the stairs (or the boss / hoard)
+    const free = (x, y) => D.g[y][x] === 0 || (D.g[y][x] === 3 && G.lv('fishing') >= 99);
+    const known = (x, y) => D.things.some(t => t.t === 'trap' && !G.dUsed(t) && D.spot.includes(t.id) && t.x === x && t.y === y);
+    let trapsOk = false; const dist = (tx, ty) => G.dBfs(D.g, tx, ty, (x, y) => ((!trapsOk && known(x, y)) || !D.seen[x + y * G.DCOLS]) && !(x === D.px && y === D.py));
+    const half = D.hp < G.maxHP() * 0.5;
+    const goals = [], seen = (x, y) => !!D.seen[x + y * G.DCOLS], boss = D.mons.find(m => m.type === 'boss'), bf = D.floor > G.DFLOORS;
+    for (const t of D.things) if (!G.dUsed(t) && seen(t.x, t.y) && ((t.t === 'chest' && !t.g && !t.nook) || (t.t === 'spring' && half) || (t.t === 'shrine' && !D.shrined))) goals.push([t.x, t.y, t.t === 'spring' ? -20 : 0]);
+    const way = bf ? (boss ? boss : D.stairs) : D.stairs;
+    // a quick player heads for the stairs once seen; a thorough one sees the whole floor first
+    const frontier = []; for (let y = 0; y < G.DROWS; y++) for (let x = 0; x < G.DCOLS; x++)
+      if (seen(x, y) && free(x, y) && [[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < G.DCOLS && ny < G.DROWS && !seen(nx, ny) && D.g[ny][nx] !== 1; })) frontier.push([x, y, 1]);
+    const wayOk = seen(way.x, way.y) && (!THOROUGH || !frontier.length);
+    if (wayOk) goals.push([way.x, way.y, 0]); else goals.push(...frontier);
+    const pickBest = gl => { let b = null; for (const [x, y, bias] of gl) { const d = dist(x, y), dd = d[D.px + D.py * G.DCOLS]; if (dd < 0 || (x === D.px && y === D.py)) continue;
+      const score = dd + bias + (x === way.x && y === way.y ? 0 : bias === 1 ? 0 : 6); if (!b || score < b.s) b = { s: score, d, x, y }; } return b; };
+    let best = pickBest(goals); if (!best) best = pickBest(frontier.concat(seen(way.x, way.y) ? [[way.x, way.y, 0]] : []));
+    if (!best) { trapsOk = true; best = pickBest(frontier.concat(seen(way.x, way.y) ? [[way.x, way.y, 0]] : [])); } // a spotted trap in a corridor: step on it anyway
+    if (!best) { st.stuck = 'no goal f' + D.floor + ' t' + fl.turns; break; }
+    let mv = null; for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const nx = D.px + dx, ny = D.py + dy; if (nx < 0 || ny < 0 || nx >= G.DCOLS || ny >= G.DROWS) continue;
+      const v = best.d[nx + ny * G.DCOLS]; if (v >= 0 && v < best.d[D.px + D.py * G.DCOLS]) { mv = [dx, dy]; break; } }
+    const r = mv ? G.delveAct(mv[0], mv[1]) : G.delveAct(0, 0);
+    if (r === 'busy') { try { W.eval('closeModal()'); } catch (e) {} if (G.D && G.D.wait !== 'stairs' && !G.D.pend) { st.stuck = 'busy'; break; } }
+    if (r === 'shrine') { D.shrined = 1; const t = G.dThing(D.px, D.py); if (t && t.offer) G.dBoonPick(t.offer.find(b => !D.boons.includes(b)) || t.offer[0]); try { W.eval('closeModal()'); } catch (e) {} }
+    if (r !== 'wall') fl.turns++;
+    if (G.D && G.D.pend) { const hb = G.D.hp, isBoss = (G.D.mons.find(m => m.id === G.D.pend.id) || {}).type === 'boss'; G.delveTick(0.5); if (B()) { fl.fights++; fl.moves += playBoard(); const won = B().won; G.bClose(); if (isBoss) st.boss = { hp0: hb, lost: hb - (G.D ? G.D.hp : 0), won, max: G.maxHP() }; try { W.eval('closeModal()'); } catch (e) {} } }
+    if (!G.D) { if (r === 'clear') st.clear = 1; else st.faint = 1; break; }
+    if (r === 'clear') { st.clear = 1; break; } }
+  if (fl && fl.hpEnd == null) fl.hpEnd = G.D ? G.D.hp : 0;
+  if (G.D && !st.clear) { st.reached = G.D.floor; G.closeDelve(); } try { W.eval('closeModal()'); } catch (e) {}
+  if (!st.clear && !st.faint && !st.stuck) st.stuck = 1;
+  return st; }
+
+async function run() {
+  const playerSave = localStorage.getItem(PLAYER_KEY);
+  localStorage.removeItem(TEST_KEY); frame.src = '../index.html?test';
+  if (!await waitFor(() => frame.contentWindow.__G)) { log('the game did not boot'); return; }
+  W = frame.contentWindow; G = W.__G;
+  if (q.get('boss')) { const [h, a] = q.get('boss').split(',').map(Number); G.DBOSS.hp = h; G.DBOSS.atk = a; }
+  if (q.get('pool')) Object.assign(G.DPOOL, JSON.parse(q.get('pool')));
+  if (q.get('hpm')) Object.assign(G.DHPM, JSON.parse(q.get('hpm')));
+  if (q.get('lamp')) G.DTUNE.lamp = +q.get('lamp');
+  log('numbers: boss ' + JSON.stringify(G.DBOSS) + ' · pools ' + JSON.stringify(G.DPOOL) + ' · HP scale ' + JSON.stringify(G.DHPM) + ' · lantern ' + G.DTUNE.lamp);
+  G.S.set.haptic = false; G.S.set.sound = false; G.S.intro = 1;
+  W.Math.random = (() => { let s = 12345; return () => { s = (s + 0x6D2B79F5) | 0; let t = s; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  log('booted ' + W.document.title + ' · board aim ' + AIM + ' · runs ' + RUNS + ' · gathering ' + GATHER + ' · no gear');
+  for (const c of COMBAT) { profile(c, GATHER); log(`\n=== combat skills ${c}: max HP ${G.maxHP()}, max hit ${G.maxHit()}, def ${G.pDef()} ===`);
+    if (ONLY !== 'runs') {
+      log('fight (full HP)              win   HP lost   moves  its HP left');
+      for (const [kind, type, enc] of [['mudslug', 'wanderer', 'even'], ['thornback', 'wanderer', 'even'], ['thornback', 'wanderer', 'ambush'], ['grubcrab', 'wanderer', 'even'], ['grubcrab', 'wanderer', 'ambush'], ['grubcrab', 'wanderer', 'jumped'], ['mudslug', 'guard', 'even'], ['thornback', 'guard', 'even'], ['grubcrab', 'guard', 'even'], ['thornback', 'boss', 'even']].filter(r => !q.get('rows') || q.get('rows').split(',').some(w => r.join(' ').includes(w)))) {
+        const rs = []; for (let i = 0; i < Math.max(6, RUNS / 4); i++) { profile(c, GATHER); const r = fight(kind, type, enc); if (r) rs.push(r); await sleep(0); }
+        log(`${(kind + ' ' + type + ' ' + enc).padEnd(28)} ${pct(rs.filter(r => r.won).length, rs.length).padStart(4)}  ${f1(avg(rs.map(r => r.lost))).padStart(7)}  ${f1(avg(rs.map(r => r.moves))).padStart(6)}  ${f1(avg(rs.map(r => r.left))).padStart(6)}`); } }
+    if (ONLY !== 'fights') {
+      const all = []; for (let s = 1; s <= RUNS; s++) { profile(c, GATHER); const g0 = G.S.bag.burrowglass || 0, s0 = G.S.bag.shiny || 0; const st = runDelve(s * 7919 + c); st.glass = (G.S.bag.burrowglass || 0) - g0; st.shiny = (G.S.bag.shiny || 0) - s0; all.push(st); await sleep(0); }
+      const byF = {}; for (const st of all) for (const f of st.floors) (byF[f.floor] = byF[f.floor] || []).push(f);
+      log('floor  runs  turns (90%)  fights  moves  minutes  HP in→out');
+      for (const k of Object.keys(byF).sort()) { const a = byF[k], mins = avg(a.map(f => (f.turns * 1 + f.moves * 4 + f.fights * 8) / 60));
+        const tt = a.map(f => f.turns).sort((x, y) => x - y), p90 = tt[Math.floor(tt.length * .9)];
+        log(`${String(k).padEnd(6)} ${String(a.length).padStart(4)}  ${f1(avg(a.map(f => f.turns))).padStart(5)} (${p90})  ${f1(avg(a.map(f => f.fights))).padStart(6)}  ${f1(avg(a.map(f => f.moves))).padStart(5)}  ${f1(mins).padStart(7)}  ${f1(avg(a.map(f => f.hp0)))}→${f1(avg(a.map(f => f.hpEnd)))}`); }
+      const cl1 = all.filter(st => st.reached >= 2 || st.clear).length;
+      log(`cleared floor 1: ${pct(cl1, all.length)} · reached the boss floor: ${pct(all.filter(st => st.reached > G.DFLOORS || st.clear).length, all.length)} · beat the boss: ${pct(all.filter(st => st.clear).length, all.length)} · fainted: ${pct(all.filter(st => st.faint).length, all.length)} · stuck: ${all.filter(st => st.stuck).map(st => st.stuck).join(', ') || 0}`);
+      const fa = {}; for (const st of all) if (st.faint) fa[st.reached] = (fa[st.reached] || 0) + 1; log('fainted on floor: ' + JSON.stringify(fa));
+      const bs = all.filter(st => st.boss).map(st => st.boss); log(`boss fights: ${bs.length} · won ${pct(bs.filter(b => b.won).length, bs.length)} · came in with ${pct(avg(bs.map(b => b.hp0 / b.max)) * 100, 100)} HP · lost ${pct(avg(bs.map(b => b.lost / b.max)) * 100, 100)} of max HP in it`);
+      log(`brought home a run: ${f1(avg(all.map(st => st.glass)))} Burrowglass, ${f1(avg(all.map(st => st.shiny)))} shinies (repeat runs: no first-clear bonus)`);
+      log('lantern left at the end of a floor: ' + Object.keys(byF).sort().map(k => k + ':' + f1(avg(byF[k].map(f => f.lamp)))).join(' ') + ' · floors where it ran out: ' + pct(all.reduce((a, st) => a + st.floors.filter(f => f.dark).length, 0), all.reduce((a, st) => a + st.floors.length, 0))); } }
+  log('\nplayer save untouched: ' + (localStorage.getItem(PLAYER_KEY) === playerSave));
+  log('SIM DONE'); }
+run().catch(e => log('SIM ERROR ' + (e && e.stack || e)));
+</script>
+</body>
+</html>

@@ -16,7 +16,8 @@ Test mode also has the Settings button "Open a delve" and `__G.openDelve(seed)`.
   floor, the haul and the bank, the staircase choice, fainting, the lantern, rewards, saving every turn.
 - **D4** floor things: built 2026-12-15 (v1.11, not pushed). Chests (some guarded), springs, shrines and boons,
   traps, skill obstacles and hidden caches, spirit map powers, and the delve material Burrowglass with its gear.
-- Not built yet: D5 feel and balance.
+- **D5** feel and balance: built 2026-12-15 (v1.12, not pushed). Delve sounds, step juice, first-sight pops, the boss's
+  horn, the first-delve tutorial floor, and the numbers tuned with bot runs (`tests/sim.html`). The delve plan is done.
 
 ## State `D`
 
@@ -28,7 +29,8 @@ Test mode also has the Settings button "Open a delve" and `__G.openDelve(seed)`.
 or spotted on this floor), `pow` (spirits whose power was used on this floor), `ford`, `boons` (the whole delve), `roots`
 (rooted tiles for the next board), `lmax` (this floor's lantern size), `tinfo` / `pinfo` (the thing or power card showing), `hand` (a test floor, never saved), `seen` and `lit` (one byte per tile), `rs`
 (the monster random state), `path` (steps still to walk), `pend` (a fight about to open), `info`
-(the monster whose card is showing), `L` (layout from `delveRender`), `fx` (pops).
+(the monster whose card is showing), `L` (layout from `delveRender`), `fx` (pops). D5 adds `tut` (the first-delve tutorial run), `tips` / `coach` / `coachT`
+(its coach notes), `bossSeen` and `saw` (thing ids already popped on this floor; not saved).
 
 Monsters: `{id,type,kind,x,y,dir,ph}` (`type` is a kind from `DKINDS`, including `boss`) plus `awake`, `groggy` (a sleeper woken this turn), `next`
 (its planned step), `stun`, `jump`, and once wounded `hp` and `until` (its attack dial).
@@ -200,8 +202,88 @@ ground arrows and stay rings, then walls and sprites row by row, then arrows tha
 next turn (on top, so a sprite never hides them), kind badges, pops. Sprites borrow
 `drawGruglin` / `drawFoe`; the player carries a lantern. `DTOPH` sets each foe's badge height.
 
-## Known gaps (for later phases)
+## Feel (D5)
 
-- Grubcrab on floor 2+ is too strong for a new player; balance is D5.
-- D4's numbers (loot, levels, trap count, spot chance, Burrowglass costs) are first guesses for D5's bot runs.
-- Things are drawn small on a phone; D5 can enlarge them or add a pop when one first comes into view.
+- **Sounds** (`js/audio.js`, all `d…` keys, the same WebAudio tone style as the rest): `dstep` (a soft footfall, now and
+  then a lantern tinkle), `dbump` (you bump a monster or it jumps you), `dspot` (a monster or thing comes into view),
+  `dstairs`, `dchest`, `dspring`, `dshrine` (the boon box and the pick), `dtrap` with `root` / `alarm` / `pit`, `dlow` (the
+  lantern at a quarter), `ddark` (it goes out), `dboss` (the boss first seen), `dbossdown` (the chains fall off the hoard),
+  `dclear` and `dfaint` (the end of a delve). Each has a buzz in `HAP`. Mute (`S.set.sound`) and the haptics setting work
+  through `sfx` as for every sound. A sound never carries meaning alone: each comes with a pop, a toast or a box.
+- **Step juice:** dust puffs behind your feet on each step; walls and jumps shake the map; a lantern at a quarter or less
+  gutters (the flame and the light flicker, `dFlick`). **Calm** turns off the shake, the dust and the flicker; **Lite**
+  turns off the dust.
+- **First sight:** a chest, spring, shrine, obstacle or cache you see for the first time on a floor pops its symbol over
+  it with a ping (`dSawNew`; traps already pop ⚠ when spotted). Things already in view when a floor starts or resumes
+  don't pop.
+- **The boss** is met once (`dBossSeen`, saved as `bossSeen`): its horn, a shake, ♛ over it, and a toast that says it
+  never leaves the hoard and to heal up first. Walking stops.
+- **Badges** slide aside when you stand on the tile just above a monster, so its kind badge never covers you.
+
+## The tutorial floor (D5)
+
+The first delve (`S.delves.runs` is 0 when you go down from the door; `enterDelve` → `openDelve(null, true)`) has a
+hand-made floor 1 (`DTUTMAP`, `dTutFloor`): three rooms joined by corridors, the start at the bottom and the stairs at the
+top. On it: a sleeping Mudslug near the start (an Ambush to learn), a wandering Mudslug in the middle room (its arrow), a
+Mudslug guard by the stairs (it never moves), a chest, a spring, and a level-1 bramble closing a nook with a second chest.
+No traps. Floors 2, 3 and the boss floor are generated as usual. `openDelve(seed)` without the flag (the tests, the Dev
+button) never makes a tutorial.
+
+**Coach notes** (`DTUT`, `dTut`): each shows once, in the card under the map (`#dinfo`, "🏮 First delve") when nothing
+else is showing there, as its thing comes into view: how to walk, the sleeper and Ambush, the chest and haul, the
+wanderer's arrow, the spring, the bramble, the stairs and guard, and (from turn 24) the lantern. A note stays up for at
+least 2 turns before the next replaces it, and a new note stops walking with a soft `tip` sound. They are saved (`tips`,
+`coach`, `coachT`), so a resumed tutorial carries on where it was.
+
+## Balance (D5)
+
+Tuned with `tests/sim.html` (notes/testing.md "Balance sim"): real boards played by the best-move bot (the best move
+60% of the time, otherwise a random one, spirits used when full), and whole delves by a map bot that explores the whole
+floor, opens unguarded chests, picks a boon, drinks at a spring below half HP, bumps whatever is in its way head-on and
+always goes deeper. No gear, Gathering 8, two spirits (Chopsy and Clonk). The map bot never sneaks up for an Ambush or
+backs off, so it is a cautious estimate for a careful player. Repeat runs (no first-clear bonus).
+
+**What a new delver looks like:** the door opens after Thornback (level 6) and two spirits, so combat skills around 7–10
+(max HP 38–47, max hit 7–9) with gathering skills around 5–15.
+
+**Before D5** (combat 8): a Grubcrab skirmish (210 HP) cost a third of your HP and left it with ~85 HP, three of them
+stood on floor 2 or 3 (one as the stairs guard on both), and 13–15% of runs fainted on floors 2–3. The Thornback Elder
+(196 HP, attack 6) was beaten in every bot run, for under a fifth of your HP. The lantern (80) was never close to out.
+
+**The changes and why:**
+
+| What | Was | Now | Why |
+| --- | --- | --- | --- |
+| Floor 2 foes (`DPOOL`) | Mudslug, Thornback ×2, Grubcrab (the guard) | Mudslug ×2, Thornback ×2 (a Thornback guard) | The Grubcrab is a level-12 foe; floor 2 is where new delvers fainted |
+| Floor 3 foes | Thornback, Grubcrab ×2 (a Grubcrab guard) | Thornback ×2, Mudslug, Grubcrab (a Thornback guard) | One in four ordinary floor-3 monsters is a Grubcrab, never the guard |
+| Grubcrab HP in a delve (`DHPM`) | 210 | 126 (60%) | A skirmish now gets it about half way; a second one finishes it |
+| Thornback Elder (`DBOSS`) | 2× HP, +2 attack (196 HP, attack 6) | 4.5× HP, +5 attack (441 HP, attack 9) | Spirit charge carries into the boss fight, so a careful delver bursts it; now it is the run's real test |
+| Lantern (`DLAMP`) | 80 steps | 70 steps | A thorough explorer uses ~30 steps a floor (90th percentile 50–57), so 70 still leaves room; the low warning now shows on slow floors |
+| Skill walls and caches (`DOBL`) | 7 / 11 / 15 | 6 / 10 / 14 | New delvers' gathering skills sit around 5–15; they only guard optional loot, and a spirit's power opens any |
+
+Kept as they were, with the reason:
+- **Traps** (floor N has N; spot chance 25% + 1% per Foraging, max 60%; a pit costs 15% HP but drops you a floor with
+  your haul banked; a root trap roots 4 tiles; an alarm wakes sleepers). A pit saves time, a root trap costs a few HP at
+  most, and no run in the sim fainted to a trap. They stay a nuisance, not a threat.
+- **Loot.** A repeat run brings home about 11–12 Burrowglass and ~65 shinies; the first clear adds 30 shinies, 3 Embers and 4
+  more Burrowglass. The full set takes 24 (Ward 6, Fang 8, Mail 10), so about two or three runs, and Tinkering 10/14/16
+  plus Iron bars and Grubcrab chitin gate it too. Generous, which suits a forgiving game; raise the costs if it goes too fast.
+- **Skirmish length** (6 moves) and the full board for guards and the boss.
+
+**Results with the D5 numbers** (40 runs each):
+
+| Combat skills | Clears floor 1 | Reaches the boss | Wins the boss fight | HP lost in it | Faints | Lantern left a floor |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7 (HP 38) | 100% | 98% | 92% (came in at 89% HP) | 18% of max | 8% (floors 3–4) | about 40 of 70 |
+| 10 (HP 47) | 100% | 100% | 100% | 2% | 0% | about 43 of 70 |
+
+So a new delver clears floor 1 every time, and the weakest door-openers (combat 7, no gear) win the boss about nine times
+in ten and lose a fifth of their HP doing it, the run's one real scare. From combat 10 the delve is comfortable; the
+later 5-floor delves (plan) are where stronger players get their test. Fight by fight at full HP and no charge, combat 7:
+a delve Grubcrab skirmish wins half the time and costs ~9 HP (Even) and the boss board, uncharged, was won about 60% of the time at 4× HP (a little less at 4.5×), so
+charged spirits and a spring before the boss matter.
+
+**Floor time.** The map bot takes 25–45 turns, 2–3 fights and 4–10 board moves a floor. At 1 s a map turn, 4 s a board
+move and 8 s to open and close each board, that is about 1.1–1.7 minutes a floor and 5–6 minutes a whole delve. The
+plan hoped for 2–4 minutes a floor; floors were kept as they are (11×17 fits a phone screen whole), since a short
+floor suits phone play, and people read, tap around and think longer than the bot. Andy can say if delves feel short.

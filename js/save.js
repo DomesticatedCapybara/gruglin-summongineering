@@ -26,6 +26,9 @@ function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // v5 -> v6 (v1.10): a delve run also saves which floor things were used or spotted, its boons, the spirit powers used on
   // the floor and its lantern size (D4). The map and its things are rebuilt from the seed, so an old run just gains them.
   if(v<6&&s.delve)s.delve=Object.assign({used:[],spot:[],pow:[],ford:0,boons:[],roots:0,lmax:DLAMP},s.delve);
+  // v6 -> v7 (v1.12, D5): a delve run saves whether it is the first-delve tutorial (with its coach notes) and whether the
+  // boss has been met. A waiting run was never a tutorial, and one already on the boss floor has met the boss.
+  if(v<7&&s.delve)s.delve=Object.assign({tut:0,tips:[],coach:null,coachT:0,bossSeen:s.delve.floor>DFLOORS?1:0},s.delve);
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

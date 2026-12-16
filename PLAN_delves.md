@@ -1,8 +1,8 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 to D4 are built (D1 on
-2026-12-14, D2 to D4 on 2026-12-15; notes/delves.md). D3 (v1.10) opens delves to players through the
-burrow door; D4 (v1.11) fills the floors. Not pushed until Andy OKs it. D5 is next.
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). **All phases built** (D1 on 2026-12-14,
+D2 to D5 on 2026-12-15; notes/delves.md). D3 (v1.10) opens delves to players through the burrow door; D4 (v1.11)
+fills the floors; D5 (v1.12) adds sounds, feel, the tutorial floor and the balance pass. Not pushed until Andy OKs it.
 
 **Decisions** (the defaults from the questions at the end):
 - **Fainting** keeps everything banked at the last staircase.
@@ -156,7 +156,7 @@ Before you bump, the monster's tag shows what the start of the fight will be:
 | **D2 Encounters** | Ambush, Even and Jumped; skirmish boards; HP and charge carry-over; surviving monsters keep HP and dial; jump-after-fight | A careful player can win a fight they would lose head-on by using position. Tests cover each encounter type |
 | **D3 Delve loop** | 3 floors, a boss floor, cash-out at the stairs, banked loot, fainting, the lantern, rewards, the unlock and its reveal, save and resume each turn | A full delve can be played, quit mid-floor and resumed. A faint keeps the banked loot (tested) |
 | **D4 Floor things** ✅ | Chests, springs, shrines and boons, traps, skill obstacles, spirit map powers | Every item has an icon and a test. Obstacles never block the stairs (checked over seeds) |
-| **D5 Feel and balance** | Sounds, step juice, a first-delve tutorial floor, bot runs for floor time and survival | A floor averages 2–4 minutes. A new player clears floor 1 most of the time. Calm mode is respected |
+| **D5 Feel and balance** ✅ | Sounds, step juice, a first-delve tutorial floor, bot runs for floor time and survival | A floor averages 2–4 minutes. A new player clears floor 1 most of the time. Calm mode is respected |
 
 ### D2 done (2026-12-15): what it settled, and notes for D3
 
@@ -242,6 +242,30 @@ Full details in notes/delves.md "Things on the floor (D4)". Defaults chosen here
   and sounds of their own (they borrow `summon`, `heal`, `forage` and the skill sounds now).
 - The tutorial floor should show a chest, a spring and one obstacle; the boon box could show a tiny board preview.
 - Spirit power buttons wrap under the lantern row; with three spirits and boons it fits, but check small phones.
+
+### D5 done (2026-12-15, v1.12): what it settled
+
+Full details and the sim tables in notes/delves.md "Feel (D5)", "The tutorial floor (D5)" and "Balance (D5)". Defaults
+chosen here (change any of them freely):
+- **Sounds:** 14 delve sounds in the game's synth style (steps, bump, spotted, stairs, chest, spring, shrine, each trap,
+  lantern low and out, the boss's horn, the hoard's chains, clear and faint), each with a buzz. Mute and haptics work as
+  for every sound; Calm turns off the shake, step dust and lantern flicker; Lite the dust.
+- **Feel:** dust under your feet, a first-sight pop over chests, springs, shrines, obstacles and caches (the D4 note), a
+  guttering lantern at a quarter, the boss met once with a horn and a word. Kind badges slide aside when you stand just
+  above a monster (the D3 note about the boss badge).
+- **The tutorial** is a hand-made floor 1 for the first delve only (no runs yet): Mudslugs only (a sleeper, a wanderer,
+  the stairs guard), a chest, a spring, a level-1 bramble nook with a second chest, no traps. Coach notes show in the card
+  under the map as each thing comes into view. The boon box's tiny board preview (a D4 idea) was left out: the boon's tile
+  icon and its words already say what it does.
+- **Balance** (bot runs with `tests/sim.html`): no Grubcrab on floor 2, one in four on floor 3 and never as the guard, with
+  60% HP in delves; the Thornback Elder at 4.5× HP and +5 attack (it was beaten in every run before); the lantern 70 steps;
+  skill walls 6/10/14. Traps, loot and Burrowglass costs kept, with the reasons written down.
+- **Floor time:** about 1.1–1.7 minutes a floor by the bot's clock, under the 2–4 minutes hoped for. Floors were not
+  padded: they fit a phone screen whole and short floors suit phone play. Andy's playtest decides.
+- **Save version 7:** a run saves `tut`, its coach notes and `bossSeen`; a v1.11 run migrates (never a tutorial).
+
+**For later delves** (not planned yet): the 5-floor delves, delve-only monsters, and harder floors for players who
+outgrow this one (from combat ~12 the sim clears it every time).
 
 **Size:** about the same as feel plan Phases 1–4 together. D1 is the riskiest: if moving on the
 grid doesn't feel good on a phone, stop and rethink before D2.
