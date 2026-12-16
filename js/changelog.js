@@ -3,6 +3,9 @@
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 'use strict';
 const CHANGELOG=[
+  {v:'1.9.1',d:'2026-12-15',t:'Behind the scenes',n:[
+    'Groundwork for things to come. Nothing changes in your game yet.',
+  ]},
   {v:'1.9',d:'2026-12-15',t:'Hollowburrow, polished',n:[
     'Rebuilding a building now has its own sound: hammer knocks and a warm chord. Upgrades get a brighter one.',
     'Several rebuilt buildings have new, more detailed art.',

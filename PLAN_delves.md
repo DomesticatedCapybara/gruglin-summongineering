@@ -1,7 +1,7 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 and D1 are built (D1 on
-2026-12-14, hidden behind a test-mode button; notes/delves.md).
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0, D1 and D2 are built (D1 on
+2026-12-14, D2 on 2026-12-15, both hidden behind a test-mode button; notes/delves.md).
 
 **Decisions** (the defaults from the questions at the end):
 - **Fainting** keeps everything banked at the last staircase.
@@ -156,6 +156,20 @@ Before you bump, the monster's tag shows what the start of the fight will be:
 | **D3 Delve loop** | 3 floors, a boss floor, cash-out at the stairs, banked loot, fainting, the lantern, rewards, the unlock and its reveal, save and resume each turn | A full delve can be played, quit mid-floor and resumed. A faint keeps the banked loot (tested) |
 | **D4 Floor things** | Chests, springs, shrines and boons, traps, skill obstacles, spirit map powers | Every item has an icon and a test. Obstacles never block the stairs (checked over seeds) |
 | **D5 Feel and balance** | Sounds, step juice, a first-delve tutorial floor, bot runs for floor time and survival | A floor averages 2–4 minutes. A new player clears floor 1 most of the time. Calm mode is respected |
+
+### D2 done (2026-12-15): what it settled, and notes for D3
+
+- **Ambush** = asleep, a sleeper you only just woke (it hasn't moved yet), or the monster's arrow
+  points away from you (you come at its back). Anything else you bump is **Even**; one that walks
+  into you is **Jumped**. A monster next to you shows a tag (▲ AMBUSH bright, ● EVEN dark).
+- **Skirmish** = 6 moves for every monster except the stairs guard, which counts as the elite and
+  gets the full board. D3's boss is the other full board.
+- HP and spirit charge carry over for the **whole delve**, not just the floor (more forgiving;
+  change `delveAfterBoard` if Andy wants charge to reset per floor). Block resets.
+- **Fainting** in D2 just ends the delve with a toast. D3 adds the loot banking before it.
+- **For D3:** save `D.hp`, `D.charge` and each monster's `hp`, `until`, `jump`, `groggy` along
+  with the seed and positions. Fight loot still goes straight to the bag (`bWin`); D3 must route it
+  to the floor's haul so a faint can drop it. Island tips still pop over the map (known gap).
 
 **Size:** about the same as feel plan Phases 1–4 together. D1 is the riskiest: if moving on the
 grid doesn't feel good on a phone, stop and rethink before D2.

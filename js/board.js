@@ -407,7 +407,7 @@ function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,d
       if(heal>0&&B.php<B.pmax){const h0=B.php;B.php=Math.min(B.pmax,B.php+heal);fxLaunch(at(e=>e==='moss'),'hp','heart',B.php-h0,'p',{label:`+${B.php-h0} ❤`,col:'#9fe06a'})}
       if(blk>0){const b0=B.block;B.block=Math.min(B.pmax,B.block+blk);if(B.block>b0)fxLaunch(at(e=>e==='stone'),'block','shield',B.block-b0,'b',{label:`+${B.block-b0} 🛡`,col:'#bfe0ff',delay:.05})}
       bCharge(counts);if(B.ehp<=0)bWon();bHUD()},
-    onTurn(){if(B.won){bKO();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}if(B.php<=0)bLose();bHUD()}});
+    onTurn(){if(B.won){bKO();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}if(B.php<=0)bLose();else if(B.skirm&&B.moves>=B.skirm)dSkirmEnd();bHUD()}});
   tip('battle');tip('foeread')}
 function bCharge(counts){const cl=B.clr||[];for(const g of S.party){const e=GEL[g],old=B.charge[g]||0;B.charge[g]=Math.min(1,old+((counts[e]||0)*.11+(counts.spark||0)*.04)*pm(g));const d=B.charge[g]-old;
     if(d>0)fxLaunch(cl.filter(x=>x[2]===e||x[2]==='spark').map(x=>[x[0],x[1],'']),'sp:'+g,'mote',d,'ch',{g,col:ELC[e][0],max:4,delay:.06})}}
@@ -530,7 +530,7 @@ function bMechText(){const sk=B.theme,tn=e=>tName(e,sk);
 function bRushBtn(){const rb=$('#brush');if(!rb)return;const on=bRushOn();rb.hidden=!on;if(on){rb.textContent=`⚡ Gruglin Rush: ${B.max-B.moves} moves → blasts`;tip('rush')}}
 function bHUD(force){if(!B)return;bRushBtn();const isB=B.mode==='battle',PD=B.pend||{e:0,p:0,b:0,score:0,ch:{}},EH=B.ehp+PD.e,PH=B.php-PD.p,BL=Math.max(0,B.block-PD.b),SC=B.score-PD.score;
   $('#btitle').textContent=isB?`${B.F.n} · level ${B.F.lvl}`:`${B.sprite?'Workshop':'Focus'}: ${B.N.n}`;
-  const bar=$('#bebar');if(isB){bar.style.width=clamp(EH/(Math.round(B.F.hp*(B.F.boss?2.2:3.5))),0,1)*100+'%';$('#betxt').textContent=`${Math.max(0,Math.ceil(EH))} HP`;$('#bsub').textContent=''}
+  const bar=$('#bebar');if(isB){bar.style.width=clamp(EH/(Math.round(B.F.hp*(B.F.boss?2.2:3.5))),0,1)*100+'%';$('#betxt').textContent=`${Math.max(0,Math.ceil(EH))} HP`;$('#bsub').textContent=B.delve?dBattleSub():''}
   else{const st=FOCUS_STARS.filter(t=>SC>=t).length,nx=FOCUS_STARS[st];bar.style.width=clamp(SC/FOCUS_STARS[2],0,1)*100+'%';$('#betxt').textContent=`${SC} pts ${'★'.repeat(st)}`;$('#bsub').textContent=`${Math.max(0,B.max-B.moves)} moves left · match ${THEME[B.theme].tgt}${bMechText()}${nx?` · next ★ ${nx}`:''}`}
   $('#bpbar').style.width=isB?clamp(PH/B.pmax,0,1)*100+'%':'100%';$('#bptxt').textContent=isB?`${Math.max(0,Math.ceil(PH))} / ${B.pmax}${BL>0?` · 🛡 ${BL}`:''}`:`Mastery ${'★'.repeat(S.mastery[B.node]||0)||'none yet'}`;
   $('#bplayer').hidden=!isB&&false;
