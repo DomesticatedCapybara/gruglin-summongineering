@@ -172,7 +172,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'bDone':bClose();break;
     case'devDelve':openDelve();break; // test mode only; players come in through the door (D3)
     case'delveGo':enterDelve();break;case'delveDrop':dropDelve();break;
-    case'dDeeper':dDeeper();break;case'dHome':dHome();break;case'dOut':dStepOut();break;case'dGiveUp':closeModal();if(D)dEnd('leave');break;
+    case'dDeeper':dDeeper();break;case'dHome':dHome();break;case'dOut':dStepOut();break;case'dGiveUp':closeModal();if(D)dEnd('leave');break;case'dBoon':dBoonPick(a);break;
     case'buy':buyShop(a);renderSheet();break;
     case'wear':wear(a);renderSheet();break;
     case'openShop':openSheet('shop');break;

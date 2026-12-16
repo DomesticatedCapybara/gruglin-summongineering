@@ -60,6 +60,17 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   (not on walls) and the dark stirs at 0; the run is saved every turn and resuming gives the same turns; step
   out and carry on from the door; reloading the game mid-floor resumes on the same turn; island tips wait while
   the delve map is up.
+- Delves D4: every thing, trap, boon, spirit power and delve item has a symbol or shape icon; over 500 seeds × 4
+  floors the start reaches the stairs or hoard with every obstacle shut and guards in the way, everything outside a
+  nook is reachable, nook chests are reachable once opened, nothing sits on the start, stairs or a wall, and no trap
+  or shrine is on the boss floor (it logs how many nooks, shortcuts and guarded chests it saw); things are the same
+  for a seed; a chest's loot goes to the haul and a faint drops it; a chest guard is a skirmish; monsters never
+  step on a chest; a spring heals once and waits at full HP; a shrine offers 3 boons with tile icons, "Not now"
+  keeps it, the pick lasts to the next floor, and Bedrock / Tidewell change the board; root, alarm and pit traps;
+  a trap beside you gets spotted and walking goes around it; bramble, pools and caches need their skill (no turn
+  spent when too low); all eight spirit powers, once a floor, refreshed on the next floor; used things, boons and
+  powers survive a save and resume, a v5 run migrates and resumes; Burrowglass gear and the delve changelog lines
+  stay hidden until the door opens, and each piece adds 10 steps of light.
 - Settings → What's new lists the current version first.
 - `sw.js` `FILES` holds every script, stylesheet, icon and the manifest the page loads.
 - `sw.js`'s own fetch handler, run against fake caches: opening another page on the site (a mockup,

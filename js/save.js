@@ -23,6 +23,9 @@ function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // v4 -> v5 (v1.9.1 and older): a delve run in progress (S.delve: its seed, floor, turn, positions and HP, saved every
   // turn) and delve stats. None existed before; a save that already meets the unlock gets the reveal once (no 'door' in built).
   if(v<5){s.delve=null;s.delves=Object.assign(fresh().delves,d.delves||{})}
+  // v5 -> v6 (v1.10): a delve run also saves which floor things were used or spotted, its boons, the spirit powers used on
+  // the floor and its lantern size (D4). The map and its things are rebuilt from the seed, so an old run just gains them.
+  if(v<6&&s.delve)s.delve=Object.assign({used:[],spot:[],pow:[],ford:0,boons:[],roots:0,lmax:DLAMP},s.delve);
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

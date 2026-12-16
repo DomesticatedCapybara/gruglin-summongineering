@@ -14,7 +14,9 @@ Test mode also has the Settings button "Open a delve" and `__G.openDelve(seed)`.
   charge carry-over, wounded monsters keep HP and dial, jump-after-fight.
 - **D3** the delve loop: built 2026-12-15 (v1.10, not pushed). The door and its reveal, 3 floors and a boss
   floor, the haul and the bank, the staircase choice, fainting, the lantern, rewards, saving every turn.
-- Not built yet: D4 floor things, D5 feel and balance.
+- **D4** floor things: built 2026-12-15 (v1.11, not pushed). Chests (some guarded), springs, shrines and boons,
+  traps, skill obstacles and hidden caches, spirit map powers, and the delve material Burrowglass with its gear.
+- Not built yet: D5 feel and balance.
 
 ## State `D`
 
@@ -22,7 +24,9 @@ Test mode also has the Settings button "Open a delve" and `__G.openDelve(seed)`.
 `closeDelve()` clears it. Fields: `seed`, `floor`, `turn`, `g` (rows of `1` wall / `0` floor,
 `DCOLS`×`DROWS` = 11×17), `stairs`, `px`/`py`, `mons`, `hp` and `charge` (yours, carried between fights), `haul`
 (this floor's finds), `bank` (everything banked this run), `lamp` (steps of light left), `stirred`, `bossDown`,
-`wait` (`'stairs'` while the staircase question is up), `hand` (a test floor, never saved), `seen` and `lit` (one byte per tile), `rs`
+`wait` (`'stairs'` while the staircase question is up), D4's `things` (from the seed), `used` and `spot` (thing ids used
+or spotted on this floor), `pow` (spirits whose power was used on this floor), `ford`, `boons` (the whole delve), `roots`
+(rooted tiles for the next board), `lmax` (this floor's lantern size), `tinfo` / `pinfo` (the thing or power card showing), `hand` (a test floor, never saved), `seen` and `lit` (one byte per tile), `rs`
 (the monster random state), `path` (steps still to walk), `pend` (a fight about to open), `info`
 (the monster whose card is showing), `L` (layout from `delveRender`), `fx` (pops).
 
@@ -42,7 +46,10 @@ guard, wanderer, sleeper, chaser; floor 2 adds a slowpoke; floor 3 another wande
 the boss floor: the guard's place goes to the boss (type `boss`, a Thornback), plus a sleeper and a wanderer. Foes are
 existing ones only (mudslug, thornback, grubcrab by floor); delve-only monsters wait for D3+.
 
-`delveLoad(rows, mons)` builds a hand-made floor for tests (`#` wall, `.` floor, `>` stairs, `@`
+After the rooms and monsters, `dGenThings` adds the floor's things from its own random stream (so a seed's rooms and
+monsters are unchanged from D3; see "Things on the floor" below).
+
+`delveLoad(rows, mons, things)` builds a hand-made floor for tests (`#` wall, `.` floor, `>` stairs, `@`
 you).
 
 ## Turns
@@ -141,6 +148,49 @@ Island idle work keeps running underneath, as on any board.
   stepped out of. A fight that was open when the app closed is dropped: you're back beside the monster.
 - **Tips** never show over the map: `pumpTips` holds the queue while `D && !B` and puts back one that was showing.
 
+## Things on the floor (D4)
+
+Everything is seeded: `dGenThings(f)` adds `f.things` (`{id,t,x,y,...}`) and may dig the map and add a chest guard.
+The save holds only which were used (`D.used`) or spotted (`D.spot`); `dOpenUsed` re-clears obstacles on resume.
+Each thing is drawn as its own shape (`dThingDraw`) and has a symbol on its card (`DTH[t].ic`, `dThingCard`); colour
+never carries the meaning. Only what you have seen is drawn (`dShows`: traps once spotted; caches with the Foraging).
+Tap a far obstacle or a spotted trap for its card (no turn); tap a trap twice to step on it anyway.
+
+| Thing | Where | What it does |
+| --- | --- | --- |
+| Chest 🧰 (box and latch) | 2 in rooms; 1 in the nook | Step on it: the loot (`t.loot`, seeded: shinies, Burrowglass, maybe an Ember or food) goes to `dLoot`, so a faint drops it. From floor 2 one room chest has a **guard** beside it (type `guard`, `m.ch` = the chest id): still, hits you if you stop beside it, a **skirmish** (`dSkirms`), richer loot |
+| Spring ⛲ (stone ring, water) | 1 a floor, the boss floor too | Heals half your max HP, once. At full HP it waits (not used) |
+| Shrine 🕯️ (pillar, star) | 1 on floors 1–3 | A box offers 3 boons (seeded, ones you don't have); pick one (`dBoonPick`) or "Not now" (it stays) |
+| Bramble 🌾 / Rubble 🪨 | the nook's mouth or a shortcut | Grid value 2: blocks you, monsters and sight. Bump it with Woodcutting / Mining ≥ its level: cleared (takes the turn, you stay put, 5 × level xp). Too low: a toast says what it needs (and which spirit can help), no turn |
+| Pool 🌊 (waves) | the nook's mouth | Grid value 3: blocks monsters, not sight. With Fishing ≥ its level (or Gloop's Ford) you walk across |
+| Hidden cache ✖ (an X) | 1 on floors 1–3, any floor tile | Shown with Foraging ≥ its level, or once spotted; step on it to dig (loot to the haul, Foraging xp) |
+| Traps ⚠ (root 🌱, pit 🕳️, alarm 🔔) | floor N has N, none on the boss floor | Hidden until spotted or stepped on. **Spotting:** at the end of a turn, an unspotted trap beside you is found with chance 25% + 1% per Foraging level (max 60%), seeded by seed, trap and turn (`dSpot`); walking stops, and walking routes then go around it. **Root:** 4 tiles rooted on your next board. **Alarm:** every sleeper wakes. **Pit:** −15% max HP (never below 1), the haul is banked ("your spirits caught your finds"), and you land on the next floor (`dPit`) |
+
+- **Levels** (`DOBL`): 7, 11, 15 on floors 1–3 (the boss floor as 3).
+- **Obstacles never block the stairs or the hoard.** A **nook** is a pocket dug behind a wall with only one way in, and
+  the obstacle sits in that way; a **shortcut** is a wall between two stretches of floor at least 8 steps apart,
+  opened and blocked. Both only add ways, so the start still reaches the stairs with every obstacle shut (tested over
+  500 seeds × 4 floors, with guards in the way too). Monsters never step onto an unused chest, spring or shrine
+  (`dBlocksMon`).
+- **Boons** (`DBOONS`, each tied to a tile, shown with that tile's shape icon in the box and on the HUD): Heartgrain
+  (Wood +50% damage), Bedrock (Stone double block), Tidewell (each Water tile heals 1), Deep Moss (Moss heals +50%),
+  Tinkered (Junk charges spirits 0.05 a tile), Live Wire (Spark +50% damage). They last the whole delve; the battle's
+  `onClear` calls `dBoonClear` in a delve.
+- **Spirit map powers** (`DPOW`, `dPower(g)`): a button per party spirit on the HUD row `#dpow` (symbol and name; a used
+  one is dashed, dimmed and ticked ✓). First tap shows its card, second uses it. Once a floor each, no turn. A power with
+  nothing to do says why and isn't spent. Chopsy **Fell** (a bramble in sight), Clonk **Tunnel** (rubble in sight),
+  Gloop **Ford** (pools this floor, once one is found), Mendle **Mend** (half HP), Pip **Lookout** (traps and caches
+  within 6), Brakka **Shove** (a monster beside you, not the boss, back a tile; it skips a step), Sparkwick **Flare**
+  (+25 light), Fernwhisk **Scout** (maps the floor, traps and caches too). The plan's example had Clonk shove; Clonk
+  digs here (he is the miner) and Brakka shoves.
+- **Burrowglass** 💠, the delve material: in chests, caches, the stairs cache from floor 2 (1) and the hoard (4, +4 on
+  the first clear). The Tinker Bench makes **Burrowglass Ward** (shield, def 5, rank 2, Tinkering 10), **Fang**
+  (weapon, atk 7, rank 3, Tinkering 14) and **Mail** (body, def 8, +15 HP, rank 2, Tinkering 16). Every piece you
+  own adds 10 steps of light (`dLampMax`). All four stay hidden until the door opens (`DELVE_ITEMS`, `recHidden`).
+  The Deepwood's rank-2/3 pieces come first in `ITEMS`, so they win a tie for the equipped slot.
+- **The changelog** names delves only to players who have opened the door (`{t, delve:1}` lines, notes/ui.md).
+- Calm stops the spring ripple, chest glint and cache sparkle; Lite skips the shrine glow.
+
 ## Drawing (look C · Tabletop)
 
 `delveRender()` draws `#dcv` each frame while `D` is open (the island isn't drawn). `dLayout` fits
@@ -153,3 +203,5 @@ next turn (on top, so a sprite never hides them), kind badges, pops. Sprites bor
 ## Known gaps (for later phases)
 
 - Grubcrab on floor 2+ is too strong for a new player; balance is D5.
+- D4's numbers (loot, levels, trap count, spot chance, Burrowglass costs) are first guesses for D5's bot runs.
+- Things are drawn small on a phone; D5 can enlarge them or add a pop when one first comes into view.

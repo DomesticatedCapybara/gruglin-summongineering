@@ -1,8 +1,17 @@
 // Gruglin Summongineering: the in-game changelog (Settings -> What's new). Newest first.
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
+// A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.11',d:'2026-12-15',t:'Little fixes',td:'Things in the Deep Burrows',n:[
+    'Small fixes and tidying behind the scenes.',
+    {delve:1,t:'Delve floors now hold chests (some with a guard beside them), springs that heal you once, and shrines where you choose a boon for the rest of the delve.'},
+    {delve:1,t:'Watch your step: root traps, pits and alarms hide on the floors. You may spot one when you stand next to it.'},
+    {delve:1,t:'Your skills help down there: Woodcutting chops bramble, Mining breaks rubble, Fishing gets you across pools and Foraging finds hidden caches.'},
+    {delve:1,t:'Each spirit in your party has a map power to use once a floor.'},
+    {delve:1,t:'Burrowglass, found only in the Deep Burrows, makes a new set of gear at the Tinker Bench. Every piece you own adds light to your delve lantern.'},
+  ]},
   {v:'1.10',d:'2026-12-15',t:'Little fixes',n:[
     'Tips wait for a quiet moment instead of popping up at awkward times.',
     'Small fixes and tidying behind the scenes.',
@@ -72,4 +81,5 @@ const CHANGELOG=[
     'The game has its own web page and installs to your home screen.',
     'Once opened, it works offline.']}
 ];
-function changelogHTML(){return`<div class="seg" style="margin-bottom:8px"><button data-sheet="settings">‹ Settings</button></div>`+CHANGELOG.map(e=>`<div class="card"><div style="font-weight:700">v${e.v} · ${esc(e.t)}</div><div class="small muted">${e.d}</div><ul class="small" style="margin:6px 0 0;padding-left:18px">${e.n.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`).join('')}
+function changelogHTML(){const open=delveOpen();return`<div class="seg" style="margin-bottom:8px"><button data-sheet="settings">‹ Settings</button></div>`+CHANGELOG.map(e=>{const ls=e.n.filter(l=>typeof l==='string'||!l.delve||open).map(l=>typeof l==='string'?l:l.t);
+    return`<div class="card"><div style="font-weight:700">v${e.v} · ${esc(open&&e.td?e.td:e.t)}</div><div class="small muted">${e.d}</div><ul class="small" style="margin:6px 0 0;padding-left:18px">${ls.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join('')}

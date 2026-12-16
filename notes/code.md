@@ -15,7 +15,7 @@
 | `js/vignette.js` | The living village (notes/ui.md "Village hub"): skill and foe vignettes (`vigTick`, `vigPick`, `drawVig`), spirits at work (`vJob`, `jobPop`), party spirits (`vParty`), the now-training chip and card (`nowChip`, `renderNow`). |
 | `js/rebuild.js` | Rebuilding the village (notes/ui.md "Rebuilding"): `BUILDS` and their tiers, spirit homes (`HOME`, `homeOf`), the repair moment (`checkBuilds`), moving in (`moveInAt`), the building, upgrade and dust drawings, the drawn Map (`mapVig`, `mapGo`). |
 | `js/board.js` | Every match-3 board (notes/board.md). |
-| `js/delve.js` | Delves, the turn-based map (notes/delves.md): `D`, `delveGen`, `openDelve`, `delveAct`, `delveRender`, `delveAfterBoard`. Hidden from players until D3. |
+| `js/delve.js` | Delves, the turn-based map (notes/delves.md): `D`, `delveGen`, `openDelve`, `delveAct`, `delveRender`, `delveAfterBoard`. Players reach it through the burrow door (D3); D4 adds the floor things, boons and spirit map powers. |
 | `js/audio.js` | `unlockAudio`, `tone`, `sfx`, haptics (`buzz`). |
 | `js/save.js` | `save`, `exportSave`, `migrate`, `loadSave`, `restoreTask`, `catchUp` (notes/saves.md). |
 | `js/changelog.js` | `CHANGELOG`, the What's new list (notes/ui.md "Changelog"). |

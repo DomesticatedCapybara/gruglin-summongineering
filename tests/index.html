@@ -778,8 +778,8 @@ async function run() {
     G.S.built.door = 0; G.S.set.fx = 'calm'; G.checkBuilds(); expect(!G.V.pan && G.S.built.door === 1, 'Calm still swings the view'); G.S.set.fx = 'full';
     // an old save that already qualifies gets the moment once: migrate never marks the door
     const m = G.migrate({ v: 3, xp: { woodcut: 1e4 }, beaten: { thornback: 1 }, grubs: ['chopsy', 'clonk'], party: [], seen: {}, set: {} });
-    expect(m.v === 5 && G.SAVE_V === 5 && !m.built.door && m.delve === null && m.delves.runs === 0, 'migrate: ' + JSON.stringify([m.v, m.built, m.delves]));
-    const m4 = G.migrate({ v: 4, xp: {}, built: { lean: 1 }, seen: {}, set: {} }); expect(m4.v === 5 && m4.delve === null && m4.delves && !m4.built.door, 'v4 save not migrated');
+    expect(m.v === G.SAVE_V && !m.built.door && m.delve === null && m.delves.runs === 0, 'migrate: ' + JSON.stringify([m.v, m.built, m.delves]));
+    const m4 = G.migrate({ v: 4, xp: {}, built: { lean: 1 }, seen: {}, set: {} }); expect(m4.v === G.SAVE_V && m4.delve === null && m4.delves && !m4.built.door, 'v4 save not migrated');
   });
   await check('delves D3: the stairs bank the haul and ask: deeper or home; then the boss floor', () => {
     G.openDelve(5); expect(G.D.floor === 1 && G.D.lamp === G.DLAMP && W.document.getElementById('dfloor').textContent === 'Floor 1 of 3', 'start: ' + W.document.getElementById('dfloor').textContent);
@@ -870,6 +870,155 @@ async function run() {
     expect(!G.curTip && doc().getElementById('tip').hidden && G.tipQ[0] === 'lucky', 'a showing tip stayed over the map');
     G.closeDelve(); G.pumpTips(); expect(G.curTip === 'lucky' && !doc().getElementById('tip').hidden, 'the tip never came back after the delve');
     W.eval('dismissTip()');
+  });
+
+  // --- delves D4: things on the floor (notes/delves.md "Things on the floor") ---
+  const thingsAt = (rows, things, mons) => { G.delveLoad(rows, mons || [], things); return G.D; };
+  await check('delves D4: every thing, trap, boon, power and item has a shape icon', () => {
+    for (const [k, t] of Object.entries(G.DTH)) expect(t.ic && t.n, 'thing without an icon: ' + k);
+    for (const [k, t] of Object.entries(G.DTRAP)) expect(t.ic && t.n && t.d, 'trap without an icon: ' + k);
+    for (const [k, b] of Object.entries(G.DBOONS)) expect(G.ELN[b.e] && b.n && b.d, 'boon without a tile: ' + k);
+    for (const g of Object.keys(G.GRUBS)) expect(G.DPOW[g] && G.DPOW[g].ic && G.DPOW[g].n, 'spirit without a map power: ' + g);
+    for (const k of G.DELVE_ITEMS) expect(G.ITEMS[k] && G.ITEMS[k].i, 'item without an icon: ' + k);
+    expect(Object.keys(G.DBOONS).length >= 3, 'fewer than 3 boons');
+  });
+  await check('delves D4: over 500 seeds, obstacles never block the stairs or the hoard, and only guard nooks and shortcuts', () => {
+    const bad = []; let obs = 0, nooks = 0, cuts = 0, guarded = 0, kinds = {};
+    for (let s = 1; s <= 500; s++) for (let fl = 1; fl <= G.DFLOORS + 1; fl++) {
+      const f = G.delveGen(s * 13 + 5, fl), idx = (x, y) => x + y * G.DCOLS, boss = fl > G.DFLOORS;
+      for (const t of f.things) kinds[t.t] = 1;
+      // with every obstacle shut (and every guard but the boss standing in the way), the start still reaches the stairs or hoard
+      const shut = G.dBfs(f.g, f.start.x, f.start.y, (x, y) => f.mons.some(m => m.type === 'guard' && m.x === x && m.y === y));
+      if (shut[idx(f.stairs.x, f.stairs.y)] < 0) bad.push(s + '/' + fl + ' stairs');
+      // and every thing that isn't behind an obstacle is reachable too; a nook chest is reachable once its obstacle is open
+      const open = G.dBfs(f.g, f.start.x, f.start.y, null, (x, y) => f.g[y][x] > 1), plain = G.dBfs(f.g, f.start.x, f.start.y);
+      for (const t of f.things) {
+        const ob = t.t === 'bramble' || t.t === 'rubble' || t.t === 'pool';
+        if (t.x === f.start.x && t.y === f.start.y || t.x === f.stairs.x && t.y === f.stairs.y) bad.push(s + '/' + fl + ' on start/stairs');
+        if (f.g[t.y][t.x] === 1) bad.push(s + '/' + fl + ' in a wall');
+        if (ob) { obs++; if (t.cut) cuts++; else nooks++; if (!t.lvl) bad.push(s + '/' + fl + ' no level'); }
+        else if (t.nook ? open[idx(t.x, t.y)] < 0 : plain[idx(t.x, t.y)] < 0) bad.push(s + '/' + fl + ' unreachable ' + t.t);
+        if (t.t === 'chest' && t.g) guarded++;
+      }
+      if (boss && f.things.some(t => t.t === 'trap' || t.t === 'shrine')) bad.push(s + '/' + fl + ' trap or shrine on the boss floor');
+    }
+    expect(!bad.length, bad.length + ' bad: ' + bad.slice(0, 6).join(', '));
+    log('        (' + nooks + ' nooks, ' + cuts + ' shortcuts, ' + guarded + ' guarded chests)'); expect(nooks > 300 && cuts > 100 && guarded > 200, 'too few: nooks ' + nooks + ', shortcuts ' + cuts + ', guarded ' + guarded);
+    for (const k of Object.keys(G.DTH)) expect(kinds[k], 'never generated: ' + k);
+    // seeded: the same seed and floor give the same things
+    expect(JSON.stringify(G.delveGen(77, 2).things) === JSON.stringify(G.delveGen(77, 2).things), 'things differ for one seed');
+  });
+  await check('delves D4: a chest goes into the haul (a faint drops it); a guarded chest is a skirmish', () => {
+    G.openDelve(41); const bg0 = G.S.bag.burrowglass || 0;
+    thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'chest', x: 4, y: 4, loot: { burrowglass: 2, shiny: 3 } }]);
+    expect(G.delveAct(1, 0) === 'chest' && G.D.haul.burrowglass === 2 && G.D.haul.shiny === 3, 'chest not opened: ' + JSON.stringify(G.D.haul));
+    expect(G.dUsed(G.D.things[0]) && G.delveAct(-1, 0) === 'step' && G.delveAct(1, 0) === 'step' && G.D.haul.burrowglass === 2, 'a chest opened twice');
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'chaser', x: 2, y: 4 }]); bump(0, 0); B().php = 0; G.bClose();
+    expect(!G.D && (G.S.bag.burrowglass || 0) === bg0, 'a faint kept the chest loot'); W.eval('closeModal()');
+    G.openDelve(42); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'chest', x: 6, y: 4, g: 1, loot: { shiny: 1 } }], [{ type: 'guard', x: 4, y: 4, ch: 0 }]);
+    bump(1, 0); expect(B() && B().skirm === G.DSKIRM, 'chest guard is not a skirmish'); G.bClose(); G.closeDelve();
+    // monsters never step onto a chest
+    G.openDelve(43); thingsAt(at(ROOM, 1, 4, '@'), [{ t: 'chest', x: 4, y: 4, loot: { shiny: 1 } }], [{ type: 'chaser', x: 5, y: 4 }]);
+    G.delveAct(0, 0); expect(!(G.D.mons[0].x === 4 && G.D.mons[0].y === 4), 'a monster stood on the chest'); G.closeDelve();
+  });
+  await check('delves D4: a spring heals once, and waits while you are well', () => {
+    G.openDelve(44); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'spring', x: 4, y: 4 }]); const mh = G.maxHP();
+    expect(G.delveAct(1, 0) === 'full' && !G.dUsed(G.D.things[0]), 'a spring was used at full HP');
+    G.delveAct(-1, 0); G.D.hp = 3; expect(G.delveAct(1, 0) === 'spring' && G.D.hp === Math.min(mh, 3 + Math.ceil(mh * .5)), 'spring heal: ' + G.D.hp);
+    G.delveAct(-1, 0); G.D.hp = 3; G.delveAct(1, 0); expect(G.D.hp === 3, 'the spring healed twice'); G.closeDelve();
+  });
+  await check('delves D4: a shrine offers 3 boons; the pick lasts the delve and changes the board', () => {
+    G.openDelve(45); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'shrine', x: 4, y: 4, offer: ['bedrock', 'tidewell', 'heartgrain'] }]);
+    expect(G.delveAct(1, 0) === 'shrine' && doc().querySelectorAll('#mBox [data-act=dBoon]').length === 3 && doc().querySelectorAll('#mBox .dboon img').length === 3, 'no boon choice with tile icons');
+    W.eval('closeModal()'); expect(!G.D.boons.length && !G.dUsed(G.D.things[0]), '"Not now" used the shrine');
+    G.delveAct(-1, 0); G.delveAct(1, 0); click('#mBox [data-act=dBoon][data-a=bedrock]');
+    expect(G.D.boons.join() === 'bedrock' && G.dUsed(G.D.things[0]) && doc().getElementById('modal').hidden, 'boon not taken: ' + G.D.boons);
+    expect(doc().querySelector('#dpow .dboons img'), 'the boon is not shown on the map');
+    expect(!G.dBoonPick('tidewell'), 'a second boon from the same shrine');
+    G.delveLoad(at(ROOM, 9, 7, '@'), []); G.delveAct(0, 1); G.dDeeper(); expect(G.D.boons.join() === 'bedrock', 'boons lost on the next floor');
+    // on the board: Bedrock doubles block from Stone, Tidewell heals per Water tile
+    G.delveLoad(at(ROOM, 3, 4, '@'), [{ type: 'sleeper', x: 4, y: 4 }]); bump(1, 0);
+    const blk = boons => { G.D.boons = boons; B().block = 0; B().onClear({ stone: 1 }, 0, 0); return B().block; };
+    const b0 = blk([]), b1 = blk(['bedrock']); expect(b0 > 0 && b1 === b0 * 2, 'bedrock block ' + b0 + ' -> ' + b1);
+    G.D.boons = ['tidewell']; B().php = 5; B().onClear({ water: 3 }, 0, 0); expect(B().php === 8, 'tidewell heal: ' + B().php);
+    G.bClose(); G.closeDelve();
+  });
+  await check('delves D4: traps (root, alarm, pit) and spotting them', () => {
+    G.openDelve(46); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'root', x: 4, y: 4 }], [{ type: 'sleeper', x: 5, y: 4 }]);
+    expect(!G.dShows(G.D.things[0]), 'a trap shows before it is spotted');
+    expect(G.delveAct(1, 0) === 'root' && G.D.roots === 4, 'root trap'); bump(1, 0);
+    let rooted = 0; for (const row of B().grid) for (const t of row) if (t.ob === 'root') rooted++;
+    expect(rooted === 4 && !G.D.roots, 'rooted tiles on the next board: ' + rooted); G.bClose();
+    thingsAt(at(ROOM, 1, 1, '@'), [{ t: 'trap', kind: 'alarm', x: 2, y: 1 }], [{ type: 'sleeper', x: 8, y: 8 }]);
+    expect(G.delveAct(1, 0) === 'alarm' && G.D.mons[0].awake, 'alarm did not wake the sleeper');
+    G.D.haul = { thorn: 2 }; const th0 = G.S.bag.thorn || 0; G.D.hp = 2;
+    thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'pit', x: 4, y: 4 }]); G.D.hand = 0; const f0 = G.D.floor;
+    expect(G.delveAct(1, 0) === 'pit' && G.D.floor === f0 + 1 && G.D.hp === 1 && G.S.bag.thorn === th0 + 2, 'pit: floor ' + G.D.floor + ' hp ' + G.D.hp + ' thorn ' + (G.S.bag.thorn - th0));
+    // a trap beside you is spotted sooner or later, and walking then goes around it
+    thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'alarm', x: 4, y: 4 }]);
+    for (let i = 0; i < 80 && !G.D.spot.length; i++) G.delveAct(0, 0);
+    expect(G.D.spot.length && G.dShows(G.D.things[0]), 'never spotted');
+    expect(G.delveWalkTo(5, 4) && G.D.path.length > 2, 'walking goes through a spotted trap: ' + JSON.stringify(G.D.path));
+    G.D.path = []; G.closeDelve();
+  });
+  await check('delves D4: skill obstacles (bramble, rubble, pool, cache) need their skill', () => {
+    const xp = Object.assign({}, G.S.xp); for (const k of ['woodcut', 'mining', 'fishing', 'forage']) G.S.xp[k] = 0;
+    G.openDelve(47); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'bramble', x: 4, y: 4, lvl: 9 }, { t: 'pool', x: 3, y: 5, lvl: 9 }, { t: 'cache', x: 2, y: 4, lvl: 9, loot: { burrowglass: 1 } }]);
+    expect(G.delveAct(1, 0) === 'need' && G.D.turn === 0 && G.D.g[4][4] === 2, 'a bramble cleared too early');
+    expect(G.delveAct(0, 1) === 'need' && G.D.py === 4, 'crossed a pool too early');
+    expect(!G.dShows(G.D.things[2]) && G.delveAct(-1, 0) === 'step' && !G.D.haul.burrowglass, 'found a cache without Foraging');
+    G.delveAct(1, 0); G.S.xp.woodcut = 1e5; G.S.xp.fishing = 1e5;
+    const w0 = G.S.xp.woodcut; expect(G.delveAct(1, 0) === 'clear' && G.D.g[4][4] === 0 && G.D.px === 3 && G.D.turn > 0 && G.S.xp.woodcut > w0, 'bramble not chopped');
+    expect(G.delveAct(0, 1) === 'step' && G.D.py === 5, 'pool not crossed with Fishing');
+    G.delveAct(0, -1); G.S.xp.forage = 1e5; expect(G.dShows(G.D.things[2]) && G.delveAct(-1, 0) === 'cache' && G.D.haul.burrowglass === 1, 'cache not dug with Foraging');
+    G.closeDelve(); Object.assign(G.S.xp, xp);
+  });
+  await check('delves D4: spirit map powers, once a floor each', () => {
+    const xp = Object.assign({}, G.S.xp), grubs = G.S.grubs.slice(), party = G.S.party.slice();
+    for (const k of ['woodcut', 'mining', 'fishing', 'forage']) G.S.xp[k] = 0;
+    G.S.grubs = Object.keys(G.GRUBS); G.S.party = ['chopsy', 'clonk', 'gloop'];
+    G.openDelve(48); thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'bramble', x: 4, y: 4, lvl: 30 }, { t: 'rubble', x: 2, y: 4, lvl: 30 }, { t: 'pool', x: 3, y: 5, lvl: 30 }]);
+    G.dHUD(); expect(doc().querySelectorAll('#dpow [data-pw]').length === 3 && !doc().getElementById('dpow').hidden, 'no power buttons');
+    expect(G.dPower('chopsy') === 'chopsy' && G.D.g[4][4] === 0 && G.D.turn === 0, 'Fell'); expect(G.dPower('chopsy') === 'no', 'Fell twice');
+    expect(/✓/.test(doc().querySelector('#dpow [data-pw=chopsy]').textContent), 'a used power does not say so');
+    expect(G.dPower('clonk') === 'clonk' && G.D.g[4][2] === 0, 'Tunnel'); expect(G.dPower('gloop') === 'gloop' && G.delveAct(0, 1) === 'step', 'Ford');
+    expect(G.dPower('mendle') === 'no', 'a power for a spirit not in the party');
+    G.S.party = ['mendle', 'pip', 'brakka']; G.D.hp = 2; expect(G.dPower('mendle') === 'mendle' && G.D.hp > 2, 'Mend');
+    thingsAt(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'pit', x: 6, y: 6 }, { t: 'cache', x: 5, y: 3, lvl: 30, loot: { shiny: 1 } }], [{ type: 'wanderer', x: 4, y: 4 }]);
+    expect(G.dPower('pip') === 'pip' && G.D.spot.length === 2, 'Lookout spotted ' + G.D.spot.length);
+    expect(G.dPower('brakka') === 'brakka' && G.D.mons[0].x === 5 && G.D.mons[0].stun, 'Shove: ' + G.D.mons[0].x);
+    G.S.party = ['sparkwick', 'fernwhisk']; G.D.lamp = 10; expect(G.dPower('sparkwick') === 'sparkwick' && G.D.lamp === 35, 'Flare');
+    expect(G.dPower('fernwhisk') === 'fernwhisk' && G.D.seen[9 + 8 * G.DCOLS], 'Scout');
+    // a new floor gives every power back
+    G.delveLoad(at(ROOM, 9, 7, '@'), []); G.delveAct(0, 1); G.dDeeper(); expect(!G.D.pow.length, 'powers not refreshed on a new floor');
+    G.closeDelve(); Object.assign(G.S.xp, xp); G.S.grubs = grubs; G.S.party = party;
+  });
+  await check('delves D4: used things, boons and powers are saved and resumed; old runs still load', () => {
+    let s = 1; for (; s < 200; s++) { const f = G.delveGen(s, 1); if (f.things.some(t => t.t === 'bramble' || t.t === 'rubble') && f.things.some(t => t.t === 'trap')) break; }
+    G.openDelve(s); const ob = G.D.things.find(t => t.t === 'bramble' || t.t === 'rubble'), ch = G.D.things.find(t => t.t === 'chest'), tr = G.D.things.find(t => t.t === 'trap');
+    W.eval('dOpen(D.things[' + ob.id + ']);dOpen(D.things[' + ch.id + '])'); G.D.spot.push(tr.id); G.D.boons.push('deepmoss'); G.D.pow.push('chopsy'); G.delveAct(0, 0);
+    const snap = JSON.parse(JSON.stringify(G.S.delve)); expect(snap.used.length === 2 && snap.boons[0] === 'deepmoss' && !snap.things && !snap.g, 'saved: ' + Object.keys(snap));
+    G.closeDelve(); G.delveResume(snap);
+    expect(G.D.g[ob.y][ob.x] === 0 && G.dUsed(G.D.things[ch.id]) && G.D.spot.includes(tr.id) && G.D.boons[0] === 'deepmoss' && G.D.pow[0] === 'chopsy', 'not resumed');
+    G.closeDelve();
+    // a v1.10 run (save version 5) has none of these: it loads with them empty
+    const old = Object.assign({}, snap); for (const k of ['used', 'spot', 'pow', 'ford', 'boons', 'roots', 'lmax']) delete old[k];
+    const m = G.migrate({ v: 5, xp: {}, seen: {}, set: {}, built: { door: 1 }, delve: old }); expect(m.v === G.SAVE_V && G.SAVE_V === 6 && m.delve.used.length === 0 && m.delve.boons.length === 0, 'migrate v5: ' + JSON.stringify(m.delve).slice(0, 120));
+    G.delveResume(old); expect(G.D && G.D.used.length === 0 && G.D.things.length, 'an old run did not resume'); G.closeDelve();
+  });
+  await check('delves D4: Burrowglass and its gear stay hidden until the door opens; each piece adds light', () => {
+    const keep = { b: Object.assign({}, G.S.beaten), g: G.S.grubs.slice(), d: G.S.built.door };
+    const glassRec = G.RECIPES.tinker.find(r => r.id === 'glassfang'); expect(glassRec, 'no Burrowglass recipe');
+    G.S.beaten = {}; G.S.grubs = []; delete G.S.built.door;
+    expect(G.recHidden(glassRec), 'Burrowglass gear shows before the door');
+    G.openSheet('changelog'); const locked = sheetText(); G.openSkill('tinker'); const tk = sheetText(); G.closeSheet();
+    for (const w of ['Burrowglass', 'Deep Burrows', 'delve', 'Delve']) expect(!locked.includes(w) && !tk.includes(w), 'shows "' + w + '" before the door opens');
+    G.S.built.door = 1; expect(!G.recHidden(glassRec), 'still hidden once open');
+    G.openSheet('changelog'); expect(/Burrowglass/.test(sheetText()) && /Things in the Deep Burrows/.test(sheetText()), 'changelog lines for delves missing once open'); G.closeSheet();
+    expect(G.dLampMax() === G.DLAMP, 'extra light without gear'); G.give('glassward', 1); G.give('glassmail', 1);
+    expect(G.dLampMax() === G.DLAMP + 20, 'gear light: ' + G.dLampMax()); G.openDelve(49); expect(G.D.lamp === G.DLAMP + 20, 'the lantern did not grow'); G.closeDelve();
+    G.S.bag.glassward = 0; G.S.bag.glassmail = 0;
+    G.S.beaten = keep.b; G.S.grubs = keep.g; if (keep.d) G.S.built.door = keep.d;
   });
 
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));

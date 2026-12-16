@@ -1,8 +1,8 @@
 # Plan: Delves (turn-based dungeon floors)
 
-**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 to D3 are built (D1 on
-2026-12-14, D2 and D3 on 2026-12-15; notes/delves.md). D3 (v1.10) opens delves to players through the
-burrow door; not pushed until Andy OKs it.
+**Status:** approved by Andy on 2026-12-14 ("Defaults are fine"). D0 to D4 are built (D1 on
+2026-12-14, D2 to D4 on 2026-12-15; notes/delves.md). D3 (v1.10) opens delves to players through the
+burrow door; D4 (v1.11) fills the floors. Not pushed until Andy OKs it. D5 is next.
 
 **Decisions** (the defaults from the questions at the end):
 - **Fainting** keeps everything banked at the last staircase.
@@ -155,7 +155,7 @@ Before you bump, the monster's tag shows what the start of the fight will be:
 | **D1 Map core** | `js/delve.js`: seeded floor generation, fog, tap-to-walk and swipe, turn lock, the 5 monster kinds with arrows, stairs. A bump opens the existing full battle board | Floors play end to end. The test page checks that 1,000 seeds all connect start to stairs and no monster starts next to you |
 | **D2 Encounters** | Ambush, Even and Jumped; skirmish boards; HP and charge carry-over; surviving monsters keep HP and dial; jump-after-fight | A careful player can win a fight they would lose head-on by using position. Tests cover each encounter type |
 | **D3 Delve loop** | 3 floors, a boss floor, cash-out at the stairs, banked loot, fainting, the lantern, rewards, the unlock and its reveal, save and resume each turn | A full delve can be played, quit mid-floor and resumed. A faint keeps the banked loot (tested) |
-| **D4 Floor things** | Chests, springs, shrines and boons, traps, skill obstacles, spirit map powers | Every item has an icon and a test. Obstacles never block the stairs (checked over seeds) |
+| **D4 Floor things** ✅ | Chests, springs, shrines and boons, traps, skill obstacles, spirit map powers | Every item has an icon and a test. Obstacles never block the stairs (checked over seeds) |
 | **D5 Feel and balance** | Sounds, step juice, a first-delve tutorial floor, bot runs for floor time and survival | A floor averages 2–4 minutes. A new player clears floor 1 most of the time. Calm mode is respected |
 
 ### D2 done (2026-12-15): what it settled, and notes for D3
@@ -210,6 +210,38 @@ used springs): save which ones, not the map.
 
 **For D5:** Grubcrab on floor 2+ and the Thornback Elder need balancing with bot runs; the boss's badge sits
 over a Gruglin standing just above it (small, but D5 can lift it). A first-delve tutorial floor.
+
+### D4 done (2026-12-15, v1.11): what it settled, and notes for D5
+
+Full details in notes/delves.md "Things on the floor (D4)". Defaults chosen here (change any of them freely):
+- **Per floor:** 2 chests in rooms, 1 nook chest behind an obstacle, 1 spring, 1 shrine, 1 hidden cache, a shortcut
+  (70% of floors, when there's a spot) and N traps on floor N. The boss floor has a spring and a nook only.
+- **From floor 2 one chest is guarded:** a still guard (⚓) beside it, fought as a **skirmish**, not a full board.
+- **Springs** heal half your max HP once, and wait (unused) while you are at full HP.
+- **Shrines** offer 3 of 6 boons, one per tile type. Choosing is optional ("Not now" keeps the shrine). Boons
+  last the whole delve.
+- **Traps:** spotted at the end of a turn beside you (25% + 1% per Foraging level, max 60%, seeded). A pit costs
+  15% max HP but never knocks you out, and **banks the haul as you fall** (no stairs cache or bond), the forgiving
+  choice. Root: 4 rooted tiles on the next board. Alarm: every sleeper wakes.
+- **Obstacles:** bramble (Woodcutting), rubble (Mining), pool (Fishing) at levels 7/11/15 by floor. Clearing takes
+  a turn and gives xp; too low costs nothing. They only guard a dead-end nook or a shortcut that was a wall, so they
+  never block the stairs or the hoard (500 seeds × 4 floors in the tests). Caches (Foraging) are just hidden.
+- **Spirit powers** are free actions, once a floor, and are not spent when they have nothing to do. Clonk digs
+  rubble and Brakka shoves (the plan's example had Clonk shove; Clonk is the miner).
+- **The delve material is Burrowglass** (💠): Ward, Fang and Mail at the Tinker Bench (Tinkering 10/14/16). Every
+  piece you own adds 10 steps to the lantern, so the gear matters down there too. Hidden until the door opens.
+- **Saving:** only the used/spotted ids, boons, powers used, ford, roots and lantern size are saved (save version 6);
+  the things are rebuilt from the seed with their own random stream, so a D3 seed keeps its rooms and monsters and
+  an old v1.10 run resumes with things added.
+- **The changelog** can now hold lines that only show once the door is open (`{t, delve:1}`, an entry's `td` title).
+
+**For D5:**
+- Balance with bot runs: loot amounts, obstacle levels (a new delver likely has skills around 5–15), trap count and
+  spot chance, Burrowglass costs and how many runs a full set takes, guarded-chest foes on floor 3.
+- Things are small on a phone screen; consider a pop or a "!" when a chest, shrine or spring first comes into view,
+  and sounds of their own (they borrow `summon`, `heal`, `forage` and the skill sounds now).
+- The tutorial floor should show a chest, a spring and one obstacle; the boon box could show a tiny board preview.
+- Spirit power buttons wrap under the lantern row; with three spirits and boons it fits, but check small phones.
 
 **Size:** about the same as feel plan Phases 1–4 together. D1 is the riskiest: if moving on the
 grid doesn't feel good on a phone, stop and rethink before D2.

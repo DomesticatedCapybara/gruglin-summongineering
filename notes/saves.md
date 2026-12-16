@@ -41,6 +41,10 @@ never drops below what `built` holds, so a v1.8 save upgraded at 15 to 19 keeps 
 "The delve loop") starts `null`, and `delves` (`runs`, `best`, `clears`, `trophy`) gets its defaults (also merged on
 every load). `built` never gets `door` from migrate, so a save that already meets the unlock gets the reveal once.
 
+**v5 -> v6 (v1.10, PLAN_delves.md D4):** a waiting `delve` gains `used`, `spot`, `pow` (empty lists), `boons` (empty),
+`ford`, `roots` (0) and `lmax` (80). The floor and its things are rebuilt from the seed, so a v1.10 run resumes with the
+new chests, springs and obstacles on its floor. Each monster also saves `ch` (the chest it guards, or −1).
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

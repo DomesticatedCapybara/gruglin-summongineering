@@ -43,6 +43,12 @@ const ITEMS={
   gnarlstaff:{n:'Heartwood Maul',i:'🔨',c:'#4a3a2a',gear:{slot:'weapon',atk:9,rank:3}},
   heartshield:{n:'Heartwood Shield',i:'🛡️',c:'#4a3a2a',gear:{slot:'shield',def:7,rank:2}},
   bramblecloak:{n:'Bramble Cloak',i:'🧥',c:'#5a6a4a',gear:{slot:'body',def:10,hp:20,rank:2}},
+  // the delve material and its gear tier (PLAN_delves.md D4): found only in the Deep Burrows, hidden until the door opens.
+  // Each Burrowglass piece you own also adds steps of light to the delve lantern (dLampMax in js/delve.js).
+  burrowglass:{n:'Burrowglass',i:'💠',c:'#3f8a8a'},
+  glassfang:{n:'Burrowglass Fang',i:'🗡️',c:'#3f8a8a',gear:{slot:'weapon',atk:7,rank:3},glow:1},
+  glassward:{n:'Burrowglass Ward',i:'🛡️',c:'#3f8a8a',gear:{slot:'shield',def:5,rank:2},glow:1},
+  glassmail:{n:'Burrowglass Mail',i:'🦺',c:'#3f8a8a',gear:{slot:'body',def:8,hp:15,rank:2},glow:1},
 };
 const SLOTS={weapon:'Weapon',shield:'Shield',body:'Body',axe:'Hatchet',pick:'Pickaxe',rod:'Rod',gloves:'Gloves'};
 const NODES={
@@ -109,6 +115,9 @@ const RECIPES={
     {id:'moonrod',skill:'tinker',lvl:26,t:7,xp:120,in:{moonbar:3,elderplank:1},out:{moonrod:1}},
     {id:'wispgloves',skill:'tinker',lvl:26,t:7,xp:120,in:{wispbloom:4,pelt:2},out:{wispgloves:1}},
     {id:'gnarlstaff',skill:'tinker',lvl:28,t:7,xp:140,in:{heartwood:8,moonbar:2},out:{gnarlstaff:1}},
+    {id:'glassward',skill:'tinker',lvl:10,t:6,xp:70,in:{burrowglass:6,mossplank:2},out:{glassward:1}},
+    {id:'glassfang',skill:'tinker',lvl:14,t:6,xp:90,in:{burrowglass:8,ironbar:3},out:{glassfang:1}},
+    {id:'glassmail',skill:'tinker',lvl:16,t:6,xp:100,in:{burrowglass:10,chitin:4},out:{glassmail:1}},
   ],
   circle:[
     {id:'grubcharm',skill:'summon',lvl:1,t:3,xp:12,in:{grubroot:2,goo:1},out:{grubcharm:1}},

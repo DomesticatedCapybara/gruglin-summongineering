@@ -26,7 +26,9 @@ testing on a computer), camera zoom, What's new, move your save, start over. Val
 
 Settings → "What's new" opens the `changelog` sheet, built from `CHANGELOG` in `js/changelog.js`
 (newest first: version, date, short player-facing lines). Add an entry with every version bump.
-No spoilers: lines never name foes, areas or mechanics a new player hasn't unlocked.
+No spoilers: lines never name foes, areas or mechanics a new player hasn't unlocked. A line can be
+`{t, delve:1}`: it shows only once the delve door is open (`delveOpen()`), and an entry's `td` replaces its title
+then (v1.11 on), so delve news reaches only players who have found the door.
 
 ## Tips and goals
 

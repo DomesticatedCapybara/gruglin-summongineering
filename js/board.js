@@ -400,6 +400,7 @@ function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,d
     onClear(counts,cas,fired){const mult=1+cas*.3+fired*.15;let dmg=0,heal=0,blk=0,wk=0,rs=0;const dt=bDmgT();
       for(const[e,n]of Object.entries(counts)){const m=bElMult(e);if(m>1)wk+=n;else if(m<1)rs+=n;if(e==='moss')heal+=n*(1+lv('vitality')*.3)*m;else dmg+=n*dt*(e==='spark'?2:1)*m;if(e==='stone')blk+=n*(.6+pDef()*.08)}
       dmg=Math.round(dmg*mult);heal=Math.round(heal*mult);if(rs&&counts.moss&&bElMult('moss')<1&&!dmg)bPing('r');blk=Math.round(blk);
+      if(B.delve&&D&&D.boons&&D.boons.length)[dmg,heal,blk]=dBoonClear(counts,dmg,heal,blk,dt,mult); // shrine boons (delve D4)
       if(B.shell>0&&dmg>0){const brk=Math.min(B.shell,dmg+Math.round((counts.spark||0)*dt*mult));B.shell-=brk;dmg=Math.max(0,dmg-brk);bFloat(B.shell>0?`🐚 ${B.shell}`:'Shell cracked!',3,.6,'#f7c7a0')}
       const cl=B.clr||[],at=f=>cl.filter(x=>f(x[2]));
       if(dmg>0)B.ehp-=dmg;{const a=at(e=>e!=='moss');if(a.length)fxLaunch(a,'foe','sword',dmg,'e',{label:dmg>0?'-'+dmg+(wk?' ▲WEAK':rs?' ▼resist':''):'🐚',big:cas>0||fired>0||wk>0,col:wk?'#fff3a0':rs?'#c8c8c8':undefined})}

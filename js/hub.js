@@ -16,7 +16,9 @@ const nodePlace=k=>DEEP_ONLY.has(k)?'deep':'hub';
 // them, and unlock notes that name them, stay hidden until the Deepwood is found.
 const DEEP_ITEMS=(()=>{const d=new Set([...DEEP_ONLY].map(k=>NODES[k].item).concat(PLACES.deep.foes.map(k=>FOES[k].drop[0])));let ch=true;
   while(ch){ch=false;for(const list of Object.values(RECIPES))for(const r of list)if(Object.keys(r.in).some(i=>d.has(i)))for(const o of Object.keys(r.out))if(!d.has(o)){d.add(o);ch=true}}return d})();
-const recHidden=r=>!deepFound()&&Object.keys(r.out).some(o=>DEEP_ITEMS.has(o));
+// the delve material and its gear stay hidden until the delve door opens (PLAN_delves.md D4)
+const DELVE_ITEMS=new Set(['burrowglass','glassfang','glassward','glassmail']);
+const recHidden=r=>Object.keys(r.out).some(o=>(!deepFound()&&DEEP_ITEMS.has(o))||(!delveOpen()&&DELVE_ITEMS.has(o)));
 const nodeHidden=k=>!deepFound()&&nodePlace(k)==='deep';
 const foePlace=k=>PLACES.deep.foes.includes(k)?'deep':'hub';
 const STATION_OF={smelt:'smelter',carpentry:'sawbench',cooking:'cookpot',tinker:'tinker',summon:'circle'};

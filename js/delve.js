@@ -4,6 +4,8 @@
 // D2 (encounters): Ambush / Even / Jumped, skirmish boards, HP and charge carry-over, jump-after-fight.
 // D3 (the delve loop): 3 floors and a boss floor, haul banked at each staircase, fainting, the lantern,
 // rewards, saving every turn, and the burrow door in Hollowburrow that opens after Thornback and two spirits.
+// D4 (floor things): chests (some guarded), springs, shrines and boons, traps, skill obstacles, hidden caches,
+// spirit map powers, and the delve material (Burrowglass) with its gear.
 'use strict';
 const DCOLS=11,DROWS=17,DSIGHT=4.5,DSTEP=.13,DSKIRM=6,DEVERY=2,DFLOORS=3,DLAMP=80;
 const DDIRS=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -26,6 +28,40 @@ const dBossF=()=>{const F=FOES.thornback;return Object.assign({},F,{n:DBOSS.n,hp
 const dFullHP=m=>{const F=m.type==='boss'?dBossF():FOES[m.kind];return Math.round(F.hp*(F.boss?2.2:3.5))};
 // How a fight starts (PLAN_delves.md "Meeting a monster"). The word and its mark carry the meaning.
 const DENC={ambush:{ic:'▲',n:'Ambush',d:'its attack comes 2 moves later'},even:{ic:'●',n:'Even',d:'a normal start'},jumped:{ic:'▼',n:'Jumped',d:'its first attack comes 1 move sooner'}};
+// D4: things on a floor. Each is drawn as its own shape on the map; ic is its symbol on cards. Never colour alone.
+const DTH={
+  chest:{ic:'🧰',n:'Chest',d:'Step on it to open it. What is inside goes into your haul.'},
+  spring:{ic:'⛲',n:'Spring',d:'Step in to heal half your HP, once. It waits for you if you are not hurt.'},
+  shrine:{ic:'🕯️',n:'Shrine',d:'Step on it to choose a boon for the rest of this delve.'},
+  bramble:{ic:'🌾',n:'Bramble',sk:'woodcut',d:'a thorny wall. Woodcutting chops through it.'},
+  rubble:{ic:'🪨',n:'Rubble',sk:'mining',d:'a heap of fallen rock. Mining breaks it.'},
+  pool:{ic:'🌊',n:'Pool',sk:'fishing',d:'deep water. Fishing gets you across.'},
+  cache:{ic:'✖️',n:'Hidden cache',sk:'forage',d:'Something is buried here. Step on it to dig it up.'},
+  trap:{ic:'⚠️',n:'Trap',d:''}};
+const DTRAP={root:{ic:'🌱',n:'Root trap',d:'roots tiles on your next board'},pit:{ic:'🕳️',n:'Pit',d:'drops you a floor and costs some HP'},alarm:{ic:'🔔',n:'Alarm',d:'wakes every sleeper on the floor'}};
+// shrine boons: each ties to a tile (its shape icon and name show with it) and lasts the rest of the delve
+const DBOONS={
+  heartgrain:{e:'wood',n:'Heartgrain',d:'Wood tiles hit half again as hard.'},
+  bedrock:{e:'stone',n:'Bedrock',d:'Stone tiles give double block.'},
+  tidewell:{e:'water',n:'Tidewell',d:'Every Water tile you match heals 1 HP.'},
+  deepmoss:{e:'moss',n:'Deep Moss',d:'Moss heals half again as much.'},
+  tinkered:{e:'junk',n:'Tinkered',d:'Junk tiles charge your spirits too.'},
+  livewire:{e:'spark',n:'Live Wire',d:'Spark tiles hit half again as hard.'}};
+// spirit map powers: each spirit in the party can use its power once a floor (no turn taken)
+const DPOW={
+  chopsy:{ic:'🪓',n:'Fell',d:'fells a bramble you can see, at any level'},
+  clonk:{ic:'⛏️',n:'Tunnel',d:'breaks rubble you can see, at any level'},
+  gloop:{ic:'💧',n:'Ford',d:'helps you across pools on this floor, at any level'},
+  mendle:{ic:'🌿',n:'Mend',d:'heals half your HP'},
+  pip:{ic:'🔭',n:'Lookout',d:'spots every trap and hidden cache near you'},
+  brakka:{ic:'✊',n:'Shove',d:'shoves a monster beside you back a tile; it loses its next step'},
+  sparkwick:{ic:'🔥',n:'Flare',d:'adds 25 steps of light to your lantern'},
+  fernwhisk:{ic:'🗺️',n:'Scout',d:'maps the whole floor, traps and hidden caches too'}};
+const DGLASS=['glassfang','glassward','glassmail'];
+// the lantern: 80 steps, plus 10 for each Burrowglass piece you own (it glows)
+const dLampMax=()=>DLAMP+10*DGLASS.filter(k=>has(k)).length;
+// the skill level an obstacle or cache asks for: 7, 11, 15 (the boss floor as floor 3)
+const DOBL=f=>3+4*Math.min(f,DFLOORS);
 let D=null;
 // seeded random (mulberry32); the state lives on the object so a floor can be saved and resumed
 function dRand(o){o.rs=(o.rs+0x6D2B79F5)|0;let t=o.rs;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
@@ -33,9 +69,9 @@ const dIn=(x,y)=>x>=0&&y>=0&&x<DCOLS&&y<DROWS;
 const dCheb=(ax,ay,bx,by)=>Math.max(Math.abs(ax-bx),Math.abs(ay-by));
 const dOrth=(ax,ay,bx,by)=>Math.abs(ax-bx)+Math.abs(ay-by)===1;
 // breadth-first distances over floor tiles; block(x,y) marks extra blocked tiles
-function dBfs(g,sx,sy,block){const dist=new Int16Array(DCOLS*DROWS).fill(-1);const q=[sx+sy*DCOLS];dist[q[0]]=0;
+function dBfs(g,sx,sy,block,pass){const dist=new Int16Array(DCOLS*DROWS).fill(-1);const q=[sx+sy*DCOLS];dist[q[0]]=0;
   for(let h=0;h<q.length;h++){const c=q[h],x=c%DCOLS,y=(c/DCOLS)|0;for(const[dx,dy]of DDIRS){const nx=x+dx,ny=y+dy,n=nx+ny*DCOLS;
-    if(!dIn(nx,ny)||g[ny][nx]||dist[n]>=0||(block&&block(nx,ny)))continue;dist[n]=dist[c]+1;q.push(n)}}return dist}
+    if(!dIn(nx,ny)||(g[ny][nx]&&!(pass&&pass(nx,ny)))||dist[n]>=0||(block&&block(nx,ny)))continue;dist[n]=dist[c]+1;q.push(n)}}return dist}
 
 /* =================== FLOOR GENERATION =================== */
 // Rooms and corridors on an 11×17 grid (the whole floor fits a phone held upright). Every room is
@@ -66,25 +102,62 @@ function delveGen(seed,floor){const r={rs:(Math.imul(seed|0,7919)+floor*104729)|
     if(dBfs(g,start.x,start.y,(bx,by)=>bx===x&&by===y)[stairs.x+stairs.y*DCOLS]<0)continue;add('guard',x,y);break}
   const cand=[];for(let y=0;y<DROWS;y++)for(let x=0;x<DCOLS;x++)if(!g[y][x])cand.push([x,y,dist[x+y*DCOLS]]);shuffle(cand);
   for(const type of kinds.slice(1))for(const far of[6,4,3]){const c=cand.find(([x,y,d])=>d>=far&&dCheb(x,y,start.x,start.y)>=3&&!taken(x,y));if(c){add(type,c[0],c[1]);break}}
-  return{seed,floor,g,start,stairs,mons,rooms}}
+  const f={seed,floor,g,start,stairs,mons,rooms};dGenThings(f);return f}
+// D4: the things on a floor, from their own random stream (so the rooms and monsters of a seed stay as they were).
+// Obstacles only ever guard a dead-end nook with a chest, or a shortcut that was a wall: never the stairs or the hoard.
+// In the grid an uncleared bramble or rubble is 2 (it blocks sight), a pool 3 (it doesn't).
+function dGenThings(f){const r={rs:(Math.imul(f.seed|0,40503)^(f.floor*7907+99))|0};const R=()=>dRand(r),RI=(a,b)=>a+Math.floor(R()*(b-a+1));
+  const pick=a=>a[Math.floor(R()*a.length)],shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const{g,start,stairs,mons}=f,fl=f.floor,boss=fl>DFLOORS,lvl=DOBL(fl),T=f.things=[];
+  const add=(t,x,y,o)=>{const th=Object.assign({id:T.length,t,x,y},o);T.push(th);return th};
+  const wall=(x,y)=>!dIn(x,y)||g[y][x]===1;
+  const loot=k=>{const o={shiny:2+fl*2+RI(0,3),burrowglass:1+(fl>=2?1:0)+RI(0,1)};if(k){o.burrowglass+=2;if(k>1||R()<.5)o.ember=1}if(R()<.35)o[fl>=3?'rootstew':fl>=2?'grilledeel':'roastfish']=1;return o};
+  // a nook: a pocket dug behind a wall, its only way in blocked by bramble, rubble or a pool, with a chest inside
+  const nooks=[];for(let y=1;y<DROWS-1;y++)for(let x=1;x<DCOLS-1;x++)if(!g[y][x])for(const[dx,dy]of DDIRS){const wx=x+dx,wy=y+dy,nx=wx+dx,ny=wy+dy;
+      if(nx<1||ny<1||nx>DCOLS-2||ny>DROWS-2||!wall(wx,wy)||!wall(nx,ny)||!wall(wx+dy,wy+dx)||!wall(wx-dy,wy-dx))continue;
+      if(DDIRS.some(([ex,ey])=>!(nx+ex===wx&&ny+ey===wy)&&!wall(nx+ex,ny+ey)))continue;nooks.push([wx,wy,nx,ny])}
+  if(nooks.length){const[wx,wy,nx,ny]=pick(nooks),t=pick(['bramble','rubble','pool']);g[ny][nx]=0;g[wy][wx]=t==='pool'?3:2;add(t,wx,wy,{lvl});add('chest',nx,ny,{loot:loot(1),nook:1})}
+  // a shortcut: a wall between two stretches of floor at least 8 steps apart, opened but blocked by bramble or rubble
+  if(!boss){const cuts=[];for(let y=1;y<DROWS-1;y++)for(let x=1;x<DCOLS-1;x++){if(g[y][x]!==1||T.some(t=>dCheb(t.x,t.y,x,y)<=1))continue;for(const[dx,dy]of[[1,0],[0,1]]){
+      const ax=x-dx,ay=y-dy,bx=x+dx,by=y+dy;if(g[ay][ax]||g[by][bx]||!wall(x+dy,y+dx)||!wall(x-dy,y-dx))continue;
+      if(dBfs(g,ax,ay)[bx+by*DCOLS]>=8)cuts.push([x,y])}}
+    if(cuts.length&&R()<.7){const[x,y]=pick(cuts);g[y][x]=2;add(pick(['bramble','rubble']),x,y,{lvl,cut:1})}}
+  // the rest stand on open floor, away from the start, the stairs, the monsters and each other
+  const ok=(x,y)=>!g[y][x]&&dCheb(x,y,start.x,start.y)>=2&&dCheb(x,y,stairs.x,stairs.y)>=2&&!mons.some(m=>dCheb(m.x,m.y,x,y)<=1)&&!T.some(t=>dCheb(t.x,t.y,x,y)<=1);
+  const roomT=shuffle(f.rooms.flatMap(o=>{const a=[];for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)a.push([x,y]);return a}));
+  const allT=[];for(let y=0;y<DROWS;y++)for(let x=0;x<DCOLS;x++)if(!g[y][x])allT.push([x,y]);shuffle(allT);
+  const spot=(a=roomT)=>a.find(([x,y])=>ok(x,y));
+  let c=spot();if(c)add('spring',c[0],c[1]);
+  if(boss)return;
+  c=spot();if(c)add('shrine',c[0],c[1],{offer:shuffle(Object.keys(DBOONS)).slice(0,3)});
+  for(let k=0;k<2;k++){c=spot();if(!c)break;const ch=add('chest',c[0],c[1],{loot:loot(0)});
+    // from floor 2 one chest has a guard beside it (a skirmish), placed so it never cuts the way to the stairs
+    if(k===0&&fl>=2)for(const[dx,dy]of shuffle(DDIRS.slice())){const x=c[0]+dx,y=c[1]+dy;
+      if(!dIn(x,y)||g[y][x]||dCheb(x,y,start.x,start.y)<3||(x===stairs.x&&y===stairs.y)||mons.some(m=>dCheb(m.x,m.y,x,y)<=1)||T.some(t=>t.x===x&&t.y===y))continue;
+      if(dBfs(g,start.x,start.y,(bx,by)=>(bx===x&&by===y)||mons.some(m=>dStill(m)&&m.x===bx&&m.y===by))[stairs.x+stairs.y*DCOLS]<0)continue;
+      mons.push({id:mons.length,type:'guard',kind:pick(fl>=3?['thornback','grubcrab']:['mudslug','thornback']),x,y,dir:-1,ph:0,ch:ch.id});ch.loot=loot(2);ch.g=1;break}}
+  c=spot(allT);if(c)add('cache',c[0],c[1],{lvl,loot:{burrowglass:1+RI(0,1)+(fl>=3?1:0),shiny:RI(2,5)}});
+  for(let k=0;k<fl;k++){c=spot(allT);if(c)add('trap',c[0],c[1],{kind:pick(['root','pit','alarm'])})}}
 
 /* =================== OPEN, FLOORS, FOG =================== */
-const dNew=o=>Object.assign({seed:1,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{},haul:{},bank:{},lamp:DLAMP},o);
+const dNew=o=>Object.assign({seed:1,floor:0,turn:0,path:[],walkT:0,pend:null,info:null,fx:[],t:0,hp:maxHP(),charge:{},haul:{},bank:{},lamp:DLAMP,lmax:DLAMP,boons:[],roots:0,things:[],used:[],spot:[],pow:[]},o);
 function openDelve(seed){if(B)return;closeSheet();seed=seed==null?Math.floor(Math.random()*1e9):seed;
   D=dNew({seed});delveFloor(1);$('#dwrap').hidden=false;dHUD();dSave();return D}
 // closing gives the run up (tests, and the end of a delve); stepping out keeps it (dStepOut)
 function closeDelve(){D=null;S.delve=null;$('#dwrap').hidden=true;dirtyUI=true}
-function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,
+function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,tinfo:null,pinfo:null,things:f.things||[],used:[],spot:[],pow:[],ford:0,
   seen:new Uint8Array(DCOLS*DROWS),lit:new Uint8Array(DCOLS*DROWS),rs:(Math.imul(f.seed|0,31)+f.floor*977+12345)|0});
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dFov();dPlan();D.vis=dVisIds()}
-function delveFloor(n){D.floor=n;D.haul={};D.lamp=DLAMP;D.stirred=0;D.bossDown=0;D.wait=null;dSetFloor(delveGen(D.seed,n))}
-// a hand-made floor for tests: rows of '#' wall, '.' floor, '>' stairs, '@' you; mons [{type,kind,x,y}]
-function delveLoad(rows,mons){if(!D)D=dNew({floor:1});D.hand=1;D.wait=null;
+function delveFloor(n){D.floor=n;D.haul={};D.lmax=dLampMax();D.lamp=D.lmax;D.stirred=0;D.bossDown=0;D.wait=null;dSetFloor(delveGen(D.seed,n))}
+// a hand-made floor for tests: rows of '#' wall, '.' floor, '>' stairs, '@' you; mons [{type,kind,x,y}];
+// things [{t,x,y,...}] (D4: a bramble or rubble tile is made 2, a pool 3)
+function delveLoad(rows,mons,things){if(!D)D=dNew({floor:1});D.hand=1;D.wait=null;
   const g=[],st={x:0,y:0},pl={x:1,y:1};for(let y=0;y<DROWS;y++){g.push([]);for(let x=0;x<DCOLS;x++){const c=(rows[y]||'')[x]||'#';g[y].push(c==='#'?1:0);if(c==='>'){st.x=x;st.y=y}if(c==='@'){pl.x=x;pl.y=y}}}
-  dSetFloor({seed:1,floor:1,g,start:pl,stairs:st,mons:mons.map((m,i)=>Object.assign({id:i,kind:'mudslug',dir:-1,ph:0},m))});return D}
+  const th=(things||[]).map((t,i)=>Object.assign({id:i,lvl:1},t));for(const t of th)if(t.t==='bramble'||t.t==='rubble'||t.t==='pool')g[t.y][t.x]=t.t==='pool'?3:2;
+  dSetFloor({seed:1,floor:1,g,start:pl,stairs:st,things:th,mons:mons.map((m,i)=>Object.assign({id:i,kind:'mudslug',dir:-1,ph:0},m))});return D}
 // line of sight: a wall between you and a tile hides it
 function dLos(x0,y0,x1,y1){let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy,x=x0,y=y0;
-  while(x!==x1||y!==y1){const e2=2*e;if(e2>=dy){e+=dy;x+=sx}if(e2<=dx){e+=dx;y+=sy}if((x!==x1||y!==y1)&&D.g[y][x])return false}return true}
+  while(x!==x1||y!==y1){const e2=2*e;if(e2>=dy){e+=dy;x+=sx}if(e2<=dx){e+=dx;y+=sy}if((x!==x1||y!==y1)&&(D.g[y][x]===1||D.g[y][x]===2))return false}return true}
 function dFov(){D.lit.fill(0);for(let y=0;y<DROWS;y++)for(let x=0;x<DCOLS;x++){if(Math.hypot(x-D.px,y-D.py)>DSIGHT)continue;
   if(dLos(D.px,D.py,x,y)){D.lit[x+y*DCOLS]=1;D.seen[x+y*DCOLS]=1}}}
 const dLit=(x,y)=>!!D.lit[x+y*DCOLS];
@@ -98,7 +171,7 @@ const dChasing=m=>m.type==='chaser'&&m.awake||m.type==='sleeper'&&m.awake||m.typ
 const dRests=m=>m.type==='slowpoke'&&m.ph%2===1;
 function dChaseStep(m){const dist=dBfs(D.g,D.px,D.py,(x,y)=>!(x===m.x&&y===m.y)&&!!dMonAt(x,y));const own=dist[m.x+m.y*DCOLS];if(own<0)return null;
   for(const[dx,dy]of DDIRS){const nx=m.x+dx,ny=m.y+dy;if(!dIn(nx,ny))continue;const d=dist[nx+ny*DCOLS];if(d>=0&&d<own)return[dx,dy]}return null}
-function dFreeFor(m,x,y){return dIn(x,y)&&!D.g[y][x]&&!(x===D.stairs.x&&y===D.stairs.y)&&!D.mons.some(o=>o!==m&&o.x===x&&o.y===y)}
+function dFreeFor(m,x,y){return dIn(x,y)&&!D.g[y][x]&&!(x===D.stairs.x&&y===D.stairs.y)&&!D.mons.some(o=>o!==m&&o.x===x&&o.y===y)&&!dBlocksMon(x,y)}
 function dWanderPick(m){const opts=[null];for(const d of DDIRS)if(dFreeFor(m,m.x+d[0],m.y+d[1]))opts.push(d);return opts[Math.floor(dRand(D)*opts.length)]}
 function dPlan(){for(const m of D.mons){
     if(m.type==='chaser'||m.type==='slowpoke'){if(dLit(m.x,m.y))m.awake=true}
@@ -124,23 +197,28 @@ function dMonsters(){let hit=null;for(const m of D.mons){
 
 /* =================== YOUR TURN =================== */
 // One step (or a wait when dx=dy=0). A wall costs no turn. Returns what happened.
-function delveAct(dx,dy){if(!D||D.pend||D.wait||B)return'busy';const tx=D.px+dx,ty=D.py+dy;D.info=null;
-  if(dx||dy){if(!dIn(tx,ty)||D.g[ty][tx]){sfx('bonk');dShake(dx,dy);D.path=[];return'wall'}
+function delveAct(dx,dy){if(!D||D.pend||D.wait||B)return'busy';const tx=D.px+dx,ty=D.py+dy;D.info=null;D.tinfo=null;D.pinfo=null;let ev=null;
+  if(dx||dy){const ob=dIn(tx,ty)&&D.g[ty][tx]>1?dThing(tx,ty):null;
+    if(!dIn(tx,ty)||(D.g[ty][tx]&&!ob)){sfx('bonk');dShake(dx,dy);D.path=[];return'wall'}
     const m=dMonAt(tx,ty);if(m){if(dx)D.pdir=dx;D.bump={dx,dy,t:.18};D.turn++;D.path=[];dFight(m,'you',.18);dSave();return'fight'}
-    const onSt=tx===D.stairs.x&&ty===D.stairs.y;
+    // D4: bump a bramble or rubble to clear it with your skill (takes the turn, you stay put); a pool you can cross is walked
+    if(ob&&!dCanPass(ob)){D.path=[];if(dx)D.pdir=dx;if(dClearOb(ob)==='need'){sfx('bonk');dShake(dx,dy);dHUD();return'need'}D.bump={dx,dy,t:.18};ev='clear'}
+    else{const onSt=tx===D.stairs.x&&ty===D.stairs.y;
     // the hoard on the boss floor stays shut while the boss stands (no turn taken)
     if(onSt&&dBossFloor()&&!D.bossDown){sfx('bonk');dShake(dx,dy);D.path=[];D.fx.push({x:tx+.5,y:ty,txt:'🔒',t:0,life:.9});dToast(`The hoard is sealed while the ${DBOSS.n} stands guard.`);return'sealed'}
     D.px=tx;D.py=ty;if(dx)D.pdir=dx;sfx('land');
-    if(onSt){D.path=[];if(dBossFloor()){dEnd('clear');return'clear'}dStairs();return'stairs'}}
+    if(onSt){D.path=[];if(dBossFloor()){dEnd('clear');return'clear'}dStairs();return'stairs'}
+    ev=dStepOn();if(ev==='pit')return'pit'}}
   else sfx('swap');
-  const before=D.vis||[];const hit=dMonsters();D.turn++;dFov();dLampTick();dPlan();D.vis=dVisIds();
+  const before=D.vis||[];const hit=dMonsters();D.turn++;dFov();dLampTick();if(dSpot())D.path=[];dPlan();D.vis=dVisIds();
   if(hit){D.path=[];hit.bumpT=.18;dFight(hit,'it',.3);dHUD();dSave();return'jumped'}
   // walking stops when a monster comes into view or next to you
   if(D.path.length&&(D.vis.some(id=>!before.includes(id))||D.mons.some(m=>dLit(m.x,m.y)&&dCheb(m.x,m.y,D.px,D.py)<=1))){D.path=[];for(const id of D.vis)if(!before.includes(id))dPop(D.mons.find(m=>m.id===id),'!')}
-  dHUD();dSave();return dx||dy?'step':'wait'}
+  dHUD();dSave();return ev||(dx||dy?'step':'wait')}
 // walk to a seen tile along the shortest known path (monsters you can see are walked around)
-function delveWalkTo(x,y){if(!D||D.pend||D.wait||B)return false;if(!dIn(x,y)||!D.seen[x+y*DCOLS]||D.g[y][x])return false;
-  const known=(bx,by)=>!D.seen[bx+by*DCOLS]||(dLit(bx,by)&&!!dMonAt(bx,by));const dist=dBfs(D.g,x,y,(bx,by)=>known(bx,by)&&!(bx===D.px&&by===D.py));
+function delveWalkTo(x,y){if(!D||D.pend||D.wait||B)return false;if(!dIn(x,y)||!D.seen[x+y*DCOLS]||(D.g[y][x]&&!dPassAt(x,y)))return false;
+  // D4: walking crosses pools you can cross, and goes around traps you have spotted (unless one is where you tapped)
+  const known=(bx,by)=>!D.seen[bx+by*DCOLS]||(dLit(bx,by)&&!!dMonAt(bx,by))||(!(bx===x&&by===y)&&dTrapKnown(bx,by));const dist=dBfs(D.g,x,y,(bx,by)=>known(bx,by)&&!(bx===D.px&&by===D.py),dPassAt);
   if(dist[D.px+D.py*DCOLS]<0)return false;const path=[];let cx=D.px,cy=D.py;
   while(cx!==x||cy!==y){let mv=null;for(const[dx,dy]of DDIRS){const nx=cx+dx,ny=cy+dy;if(dIn(nx,ny)&&dist[nx+ny*DCOLS]>=0&&dist[nx+ny*DCOLS]<dist[cx+cy*DCOLS]){mv=[dx,dy];break}}if(!mv)break;path.push(mv);cx+=mv[0];cy+=mv[1]}
   D.path=path;D.dest={x,y};D.walkT=0;return path.length>0}
@@ -149,13 +227,14 @@ function delveWalkTo(x,y){if(!D||D.pend||D.wait||B)return false;if(!dIn(x,y)||!D
 // Ordinary monsters get a skirmish board (DSKIRM moves); the guard at the stairs is an elite and
 // gets the full board (the boss is D3). Your HP and spirit charge carry from fight to fight; a
 // monster that survives keeps its HP and its attack dial.
-const dSkirms=m=>!dStill(m);
+const dSkirms=m=>!dStill(m)||m.ch>=0; // a guard by a chest (D4) is a skirmish
 // what bumping m from where you stand starts as: asleep (or just woken), or its arrow points away
 // from you (you come at its back), is an Ambush; anything else is Even. It walking into you is Jumped.
 function dEnc(m,who){if(who==='it')return'jumped';if(m.type==='sleeper'&&(!m.awake||m.groggy))return'ambush';
   const ax=m.x-D.px,ay=m.y-D.py;return m.next&&m.next[0]===ax&&m.next[1]===ay?'ambush':'even'}
 function dFight(m,who,delay){D.pend={id:m.id,who,enc:dEnc(m,who),t:delay||0};if(!delay)dOpenFight()}
 function dOpenFight(){const p=D.pend,m=D.mons.find(o=>o.id===p.id);if(!m){D.pend=null;return}openBattle(m.kind);if(!B)return;
+  if(D.roots){for(const t of bPick(D.roots)){t.ob='root';t.sc=1.4}D.roots=0;bFloat('Rooted!',3,1.4,'#c9ff9a');if(!bHasMove())bShuffle()} // a root trap (D4)
   const base=m.until||DEVERY;B.delve={id:m.id,who:p.who,enc:p.enc};B.until=p.enc==='ambush'?base+2:p.enc==='jumped'?Math.max(1,base-1):base;
   if(m.type==='boss'){B.F=dBossF();B.ehp=dFullHP(m);B.dboss=1}
   B.php=Math.max(1,Math.min(B.pmax,D.hp));if(m.hp)B.ehp=m.hp;B.charge=Object.assign({},D.charge);B.skirm=dSkirms(m)?DSKIRM:0;
@@ -186,7 +265,7 @@ function dLoot(id,n){if(!D||!n)return;D.haul[id]=(D.haul[id]||0)+n}
 function dBank(extra){const got={};const put=(k,n)=>{if(n>0){give(k,n,null,null,true);D.bank[k]=(D.bank[k]||0)+n;got[k]=(got[k]||0)+n}};
   for(const[k,n]of Object.entries(D.haul))put(k,n);D.haul={};for(const[k,n]of Object.entries(extra||{}))put(k,n);return got}
 // the cache by each staircase grows with the floor; every spirit in the party gains bond
-function dCache(f){const c={shiny:2+f*2+Math.floor(dRand(D)*3)};if(f>=2)c.ember=1;return c}
+function dCache(f){const c={shiny:2+f*2+Math.floor(dRand(D)*3)};if(f>=2){c.ember=1;c.burrowglass=1}return c}
 function dStairs(){sfx('level');const got=dBank(dCache(D.floor));for(const g of S.party)addBond(g,3);
   D.wait='stairs';D.last=got;dHUD();dSave();dStairsAsk()}
 function dStairsAsk(){const nxt=D.floor+1>DFLOORS?'the boss floor':`floor ${D.floor+1}`;
@@ -198,7 +277,7 @@ function dStairsAsk(){const nxt=D.floor+1>DFLOORS?'the boss floor':`floor ${D.fl
 function dDeeper(){if(!D||D.wait!=='stairs')return;closeModal();D.wait=null;D.last=null;delveFloor(D.floor+1);S.delves.best=Math.max(S.delves.best||0,D.floor);sfx('whoosh');dToast(dBossFloor()?'The boss floor. Something big guards a hoard down here.':`Floor ${D.floor}`);dHUD();dSave()}
 // the end of a delve: 'home' (at the stairs), 'clear' (the hoard), 'faint', or 'leave' (given up mid-floor)
 function dEnd(why){if(!D)return;const lost=why==='faint'||why==='leave'?D.haul:{};const st=S.delves;let extra='';
-  if(why==='clear'){const first=!st.clears;const hoard={shiny:20,ember:2};if(first){hoard.shiny+=30;hoard.ember+=3}dBank(hoard);for(const g of S.party)addBond(g,6);
+  if(why==='clear'){const first=!st.clears;const hoard={shiny:20,ember:2,burrowglass:4};if(first){hoard.shiny+=30;hoard.ember+=3;hoard.burrowglass+=4}dBank(hoard);for(const g of S.party)addBond(g,6);
     st.clears=(st.clears||0)+1;st.trophy=1;extra=first?`<p class="small" style="color:var(--gold)">First clear! A bonus in the hoard, and the ${DBOSS.n}'s spine now hangs over the door at home.</p>`:''}
   st.runs=(st.runs||0)+1;st.best=Math.max(st.best||0,D.floor);const bank=D.bank;
   const T={home:['Back home','You climb out with your haul.'],clear:['The Deep Burrows, cleared!',`The ${DBOSS.n} is beaten and the hoard is yours.`],
@@ -216,23 +295,106 @@ function dQuitAsk(){const n=dSum(D.haul);showModal(`<h1><small>The Deep Burrows<
     <button class="btn alt" data-act="closeModal">Keep going</button>`)}
 function dStepOut(){if(!D)return;closeModal();if(!D.hand){S.delve=dSer();S.delve.out=1}D=null;$('#dwrap').hidden=true;dirtyUI=true;save();toast('The delve waits for you at the door.')}
 
+/* =================== THINGS ON THE FLOOR (D4) =================== */
+// D.things comes from the seed (dGenThings); D.used and D.spot list which were used or spotted (saved, not the map).
+const dUsed=t=>D.used.includes(t.id);
+const dThing=(x,y)=>D.things.find(t=>t.x===x&&t.y===y&&!dUsed(t));
+// what you can see: traps only once spotted; hidden caches with the Foraging to notice them, or once spotted
+function dShows(t){if(!D.seen[t.x+t.y*DCOLS])return false;if(t.t==='trap')return D.spot.includes(t.id);if(t.t==='cache')return D.spot.includes(t.id)||lv('forage')>=t.lvl;return true}
+const dCanPass=t=>t.t==='pool'&&(!!D.ford||lv('fishing')>=t.lvl);
+const dPassAt=(x,y)=>{if(D.g[y][x]!==3)return false;const t=dThing(x,y);return!!t&&dCanPass(t)};
+const dTrapKnown=(x,y)=>D.things.some(t=>t.t==='trap'&&t.x===x&&t.y===y&&!dUsed(t)&&D.spot.includes(t.id));
+// monsters never step onto a chest, a spring or a shrine that is still there
+const dBlocksMon=(x,y)=>!!D.things&&D.things.some(t=>t.x===x&&t.y===y&&(t.t==='chest'||t.t==='spring'||t.t==='shrine')&&!dUsed(t));
+function dOpen(t){if(!dUsed(t))D.used.push(t.id);if(t.t==='bramble'||t.t==='rubble'){D.g[t.y][t.x]=0;dPuff(t)}}
+function dOpenUsed(){for(const t of D.things)if(dUsed(t)&&(t.t==='bramble'||t.t==='rubble'))D.g[t.y][t.x]=0}
+const dLootTxt=o=>Object.entries(o||{}).filter(([k,n])=>n>0&&ITEMS[k]).map(([k,n])=>`${n} ${ITEMS[k].n}`).join(', ');
+const DHELP={bramble:'chopsy',rubble:'clonk',pool:'gloop'};
+// bumping a bramble or rubble: your skill clears it (a turn, some xp); too low, it says what it needs and costs nothing
+function dClearOb(t){const K=DTH[t.t],sk=K.sk,h=DHELP[t.t];
+  if(lv(sk)<t.lvl){dToast(`${K.n}: needs ${SKILLS[sk].n} ${t.lvl} (you have ${lv(sk)}).`+(inParty(h)&&!D.pow.includes(h)?` ${GRUBS[h].n} can help: ${DPOW[h].ic} ${DPOW[h].n}.`:''));return'need'}
+  dOpen(t);sfx(sk);const xp=5*t.lvl;addXP(sk,xp);dPop(t,`+${xp} ${SKILLS[sk].i}`);return'clear'}
+// stepping onto a thing; returns what happened
+function dStepOn(){const t=dThing(D.px,D.py);if(!t)return null;
+  if(t.t==='chest'){dOpen(t);for(const[k,n]of Object.entries(t.loot||{}))dLoot(k,n);sfx('summon');dPop(t,'+'+dSum(t.loot));dToast(`A chest! ${dLootTxt(t.loot)}. Into your haul.`);D.path=[];S.delves.chests=(S.delves.chests||0)+1;return'chest'}
+  if(t.t==='spring'){const mh=maxHP();if(D.hp>=mh){dToast('A spring. It will wait until you are hurt.');return'full'}
+    const h=Math.min(mh-D.hp,Math.ceil(mh*.5));D.hp+=h;dOpen(t);sfx('heal');dPop(t,`+${h} ❤`);dToast(`The spring heals ${h} HP, then runs dry.`);return'spring'}
+  if(t.t==='shrine'){D.path=[];dShrineAsk(t);return'shrine'}
+  if(t.t==='cache'){if(!dShows(t))return null;dOpen(t);for(const[k,n]of Object.entries(t.loot||{}))dLoot(k,n);sfx('forage');addXP('forage',5*t.lvl);dPop(t,'+'+dSum(t.loot));dToast(`You dig up a hidden cache: ${dLootTxt(t.loot)}.`);D.path=[];return'cache'}
+  if(t.t==='trap'){dOpen(t);if(!D.spot.includes(t.id))D.spot.push(t.id);D.path=[];return dTrap(t)}
+  return null}
+function dTrap(t){
+  if(t.kind==='root'){D.roots=(D.roots||0)+4;sfx('bonk');dPop(t,'Rooted!');dToast('A root trap! Roots will grab 4 tiles on your next board.');return'root'}
+  if(t.kind==='alarm'){for(const m of D.mons)if(m.type==='sleeper'&&!m.awake){m.awake=true;m.groggy=0;dPop(m,'!')}sfx('whoosh');dToast('An alarm! A rattle of stones wakes every sleeper.');return'alarm'}
+  return dPit()}
+// a pit drops you a floor and costs some HP, never all of it; your finds are banked as you fall (forgiving)
+function dPit(){const mh=maxHP(),loss=Math.max(1,Math.round(mh*.15));D.hp=Math.max(1,D.hp-loss);const got=dBank();sfx('whoosh');
+  delveFloor(D.floor+1);S.delves.best=Math.max(S.delves.best||0,D.floor);
+  dToast(`A pit! You tumble down to ${dBossFloor()?'the boss floor':'floor '+D.floor} (−${loss} HP).${dSum(got)?' Your spirits caught your finds: they are banked.':''}`);dHUD();dSave();return'pit'}
+// traps next to you may be spotted at the end of a turn (better with Foraging); seeded by the floor, the trap and the turn
+const dH01=(a,b,c)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+1,0xc2b2ae35)^Math.imul(c+7,0x27d4eb2f);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return(h>>>0)/4294967296};
+function dSpot(){let n=0;const p=Math.min(.6,.25+lv('forage')*.01);
+  for(const t of D.things)if(t.t==='trap'&&!dUsed(t)&&!D.spot.includes(t.id)&&dCheb(t.x,t.y,D.px,D.py)<=1&&dLit(t.x,t.y)&&dH01(D.seed|0,t.id*131+D.floor*17,D.turn)<p){D.spot.push(t.id);dPop(t,'⚠');n++}
+  if(n){sfx('tip');dToast(`You spot a trap! (${DTRAP[D.things.find(t=>D.spot.includes(t.id)&&dCheb(t.x,t.y,D.px,D.py)<=1).kind].n})`)}return n}
+// shrines: pick one of three boons (its tile's shape and name show with it); it lasts the rest of the delve
+function dShrineAsk(t){const offer=(t.offer||[]).filter(b=>!D.boons.includes(b));
+  if(!offer.length){dOpen(t);dToast('The shrine is quiet: you already carry its blessings.');return}
+  showModal(`<h1><small>A shrine</small>Choose a boon</h1><p>It lasts for the rest of this delve, on every board down here.</p>
+    ${offer.map(b=>{const o=DBOONS[b];return`<button class="btn alt dboon" data-act="dBoon" data-a="${b}"><img src="${tileIconURL(o.e)}" alt=""><span><b>${o.n}</b> <small>· ${ELN[o.e]}</small><br><small>${o.d}</small></span></button>`}).join('')}
+    <button class="btn alt" data-act="closeModal">Not now</button>`)}
+function dBoonPick(b){if(!D||!DBOONS[b])return false;const t=dThing(D.px,D.py);if(!t||t.t!=='shrine'||!(t.offer||[]).includes(b)||D.boons.includes(b))return false;
+  closeModal();D.boons.push(b);dOpen(t);sfx('summon');dPop(t,DBOONS[b].n+'!');dToast(`${DBOONS[b].n}: ${DBOONS[b].d}`);dHUD();dSave();return true}
+// called by the battle board's onClear in a delve: the boons' effects on one clear
+function dBoonClear(c,dmg,heal,blk,dt,mult){const h=k=>D.boons.includes(k);
+  if(h('heartgrain')&&c.wood)dmg+=Math.round(c.wood*dt*.5*bElMult('wood')*mult);
+  if(h('livewire')&&c.spark)dmg+=Math.round(c.spark*dt*bElMult('spark')*mult);
+  if(h('bedrock')&&c.stone)blk*=2;
+  if(h('deepmoss')&&heal)heal=Math.round(heal*1.5);
+  if(h('tidewell')&&c.water&&B.php<B.pmax){const h0=B.php;B.php=Math.min(B.pmax,B.php+c.water);bFloat(`+${B.php-h0} ❤ Tidewell`,3,BN-1.2,'#9fe06a')}
+  if(h('tinkered')&&c.junk)for(const g of S.party)B.charge[g]=Math.min(1,(B.charge[g]||0)+c.junk*.05*pm(g));
+  return[dmg,heal,blk]}
+// spirit map powers: once a floor each, no turn taken. Returns the spirit, or 'no' (nothing spent) with a toast saying why.
+function dNo(t){sfx('no');dToast(t);return'no'}
+function dPower(g){if(!D||D.pend||D.wait||B||!inParty(g)||!DPOW[g])return'no';if(D.pow.includes(g))return dNo(`${GRUBS[g].n} has used ${DPOW[g].n} on this floor.`);
+  const near=ty=>D.things.filter(t=>t.t===ty&&!dUsed(t)&&dLit(t.x,t.y)).sort((a,b)=>dCheb(a.x,a.y,D.px,D.py)-dCheb(b.x,b.y,D.px,D.py))[0];const me={x:D.px,y:D.py};
+  if(g==='chopsy'||g==='clonk'){const ty=g==='chopsy'?'bramble':'rubble',t=near(ty);if(!t)return dNo(`No ${ty} in sight.`);dOpen(t);sfx(g==='chopsy'?'woodcut':'mining');dPop(t,DPOW[g].n+'!')}
+  else if(g==='gloop'){if(!D.things.some(t=>t.t==='pool'&&D.seen[t.x+t.y*DCOLS]))return dNo('No pool found on this floor yet.');D.ford=1;sfx('fishing');dToast('Gloop will help you across pools on this floor.')}
+  else if(g==='mendle'){const mh=maxHP();if(D.hp>=mh)return dNo('You are not hurt.');const h=Math.min(mh-D.hp,Math.ceil(mh*.5));D.hp+=h;sfx('heal');dPop(me,`+${h} ❤`)}
+  else if(g==='pip'){let n=0;for(const t of D.things)if((t.t==='trap'||t.t==='cache')&&!dUsed(t)&&!D.spot.includes(t.id)&&Math.hypot(t.x-D.px,t.y-D.py)<=6){D.spot.push(t.id);D.seen[t.x+t.y*DCOLS]=1;dPop(t,t.t==='trap'?'⚠':'✖');n++}
+    sfx('tip');dToast(n?`Pip spots ${n} hidden thing${n===1?'':'s'} nearby.`:'Pip looks around: nothing hidden nearby.')}
+  else if(g==='brakka'){const m=D.mons.find(o=>o.type!=='boss'&&dOrth(o.x,o.y,D.px,D.py));if(!m)return dNo('No monster beside you to shove.');
+    const nx=m.x*2-D.px,ny=m.y*2-D.py;if(dFreeFor(m,nx,ny)){m.x=nx;m.y=ny}m.stun=1;m.jump=0;sfx('hit');dPop(m,'Shoved!')}
+  else if(g==='sparkwick'){if(D.lamp>=D.lmax)return dNo('Your lantern is already full.');D.lamp=Math.min(D.lmax,D.lamp+25);D.dark=0;sfx('special');dPop(me,'+25 light')}
+  else if(g==='fernwhisk'){for(let y=0;y<DROWS;y++)for(let x=0;x<DCOLS;x++)if(D.g[y][x]!==1||DDIRS.some(([dx,dy])=>dIn(x+dx,y+dy)&&D.g[y+dy][x+dx]!==1))D.seen[x+y*DCOLS]=1;
+    for(const t of D.things)if((t.t==='trap'||t.t==='cache')&&!D.spot.includes(t.id))D.spot.push(t.id);sfx('rise');dToast('Fernwhisk maps the whole floor.')}
+  D.pow.push(g);D.pinfo=null;dFov();dPlan();D.vis=dVisIds();dHUD();dSave();return g}
+// the card for a thing you tapped
+function dThingCard(t){const K=DTH[t.t];let ic=K.ic,n=K.n,d=K.d;
+  if(t.t==='trap'){const T_=DTRAP[t.kind];ic=T_.ic;n=T_.n;d=`A spotted trap: it ${T_.d}. Walking goes around it; tap it again to step on it anyway.`}
+  else if(t.t==='cache')d=K.d;
+  else if(K.sk){const ok=t.t==='pool'?dCanPass(t):lv(K.sk)>=t.lvl;d=`It is ${K.d} Needs ${SKILLS[K.sk].n} ${t.lvl} (you have ${lv(K.sk)}).${t.cut?' A shortcut.':''}`+(ok?`<br><b>${t.t==='pool'?'You can cross it.':'Bump it to clear it (takes a turn).'}</b>`:'')}
+  else if(t.t==='chest'&&t.g)d+=' A guard stands by it.';
+  return`<b><span class="dic">${ic}</span> ${n}</b><br><span class="muted">${d}</span>`}
+
 /* ---- the lantern ---- */
 // it burns one step of light a turn; at a quarter it warns once, and when it runs out the dark stirs:
 // every sleeper wakes and wanderers turn chaser. Nothing is lost, but lingering gets dangerous.
-function dLampTick(){if(D.lamp<=0)return;D.lamp--;if(D.lamp===Math.floor(DLAMP/4))dToast('Your lantern is burning low.');if(!D.lamp)dStir()}
+function dLampTick(){if(D.lamp<=0)return;D.lamp--;if(D.lamp===Math.floor((D.lmax||DLAMP)/4))dToast('Your lantern is burning low.');if(!D.lamp)dStir()}
 function dStir(){D.stirred=1;for(const m of D.mons){if(m.type==='sleeper'&&!m.awake){m.awake=true;dPop(m,'!')}if(m.type==='wanderer'){m.type='chaser';m.awake=true;m.next=undefined;dPop(m,'!')}}
   sfx('whoosh');D.dark=1;dToast('Your lantern is out. The dark stirs…')}
 
 /* ---- saving and resuming ---- */
 // The run is saved into S.delve after every turn: the seed and floor rebuild the map; the rest is the state.
-function dSer(){return{seed:D.seed,floor:D.floor,turn:D.turn,px:D.px,py:D.py,pdir:D.pdir||1,hp:D.hp,charge:D.charge,haul:D.haul,bank:D.bank,lamp:D.lamp,stirred:D.stirred||0,bossDown:D.bossDown||0,
-  wait:D.wait||null,last:D.last||null,rs:D.rs,seen:Array.from(D.seen).join(''),mons:D.mons.map(m=>({id:m.id,type:m.type,kind:m.kind,x:m.x,y:m.y,dir:m.dir,ph:m.ph,awake:m.awake?1:0,groggy:m.groggy?1:0,next:m.next,stun:m.stun||0,jump:m.jump||0,hp:m.hp||0,until:m.until||0}))}}
+function dSer(){return{seed:D.seed,floor:D.floor,turn:D.turn,px:D.px,py:D.py,pdir:D.pdir||1,hp:D.hp,charge:D.charge,haul:D.haul,bank:D.bank,lamp:D.lamp,lmax:D.lmax||DLAMP,stirred:D.stirred||0,bossDown:D.bossDown||0,
+  used:D.used,spot:D.spot,pow:D.pow,ford:D.ford||0,boons:D.boons,roots:D.roots||0,
+  wait:D.wait||null,last:D.last||null,rs:D.rs,seen:Array.from(D.seen).join(''),mons:D.mons.map(m=>({id:m.id,type:m.type,kind:m.kind,x:m.x,y:m.y,dir:m.dir,ph:m.ph,awake:m.awake?1:0,groggy:m.groggy?1:0,next:m.next,stun:m.stun||0,jump:m.jump||0,hp:m.hp||0,until:m.until||0,ch:m.ch>=0?m.ch:-1}))}}
 function dSave(){if(!D||D.hand)return;S.delve=dSer();save()}
 function delveResume(o){if(B||!o)return null;closeSheet();const f=delveGen(o.seed,o.floor);
-  D=dNew({seed:o.seed,floor:o.floor,turn:o.turn||0,hp:o.hp??maxHP(),charge:o.charge||{},haul:o.haul||{},bank:o.bank||{},lamp:o.lamp??DLAMP,stirred:o.stirred||0,bossDown:o.bossDown||0,wait:o.wait||null,last:o.last||null,
+  D=dNew({seed:o.seed,floor:o.floor,turn:o.turn||0,hp:o.hp??maxHP(),charge:o.charge||{},haul:o.haul||{},bank:o.bank||{},lamp:o.lamp??DLAMP,lmax:o.lmax||DLAMP,stirred:o.stirred||0,
+    things:f.things,used:o.used||[],spot:o.spot||[],pow:o.pow||[],ford:o.ford||0,boons:o.boons||[],roots:o.roots||0,bossDown:o.bossDown||0,wait:o.wait||null,last:o.last||null,
     g:f.g,stairs:f.stairs,px:o.px,py:o.py,pdir:o.pdir,rs:o.rs,seen:Uint8Array.from(String(o.seen||'').padEnd(DCOLS*DROWS,'0').slice(0,DCOLS*DROWS),c=>+c),lit:new Uint8Array(DCOLS*DROWS),
     mons:(o.mons||[]).map(m=>Object.assign({},m,{awake:!!m.awake,groggy:m.groggy||0,hp:m.hp||undefined,until:m.until||undefined}))});
-  D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}
+  D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dOpenUsed();
   D.dark=D.lamp<=0;dFov();dPlan();D.vis=dVisIds();$('#dwrap').hidden=false;S.delve=dSer();dHUD();save();if(D.wait==='stairs'&&$('#modal').hidden)dStairsAsk();return D}
 // the door page's button: resume the waiting delve, or start a new one
 function enterDelve(){if(B||D||!delveOpen())return;sfx('whoosh');if(S.delve)delveResume(S.delve);else{openDelve();dToast(`Floor 1 of ${DFLOORS}. Find the stairs down.`)}}
@@ -262,19 +424,28 @@ function dToast(t){toast(t)}
 function dHUD(){if(!D)return;$('#dfloor').textContent=dBossFloor()?'Boss floor':`Floor ${D.floor} of ${DFLOORS}`;$('#dturn').textContent=`Turn ${D.turn}`;
   const mh=maxHP(),hp=Math.min(mh,D.hp);$('#dhpf').style.width=hp/mh*100+'%';$('#dhpt').textContent=`${hp} / ${mh}`;$('#dhint').hidden=D.turn>8||D.floor>1;
   // the lantern: a bar and words (the flame on the map shrinks too); out, it says so
-  const lf=Math.max(0,D.lamp)/DLAMP;$('#dlampf').style.width=lf*100+'%';$('#dlampt').textContent=D.lamp>0?`${D.lamp} steps of light`:'Out: the dark stirs';$('#dlamp').classList.toggle('out',D.lamp<=0);$('#dlamp').classList.toggle('low',D.lamp>0&&lf<=.25);
+  const lf=Math.max(0,D.lamp)/(D.lmax||DLAMP);$('#dlampf').style.width=lf*100+'%';$('#dlampt').textContent=D.lamp>0?`${D.lamp} steps of light`:'Out: the dark stirs';$('#dlamp').classList.toggle('out',D.lamp<=0);$('#dlamp').classList.toggle('low',D.lamp>0&&lf<=.25);
   const n=Object.values(D.haul).reduce((a,b)=>a+b,0);$('#dhaul').textContent=n?`🎒 ${n} found`:'';$('#dhaul').hidden=!n;
+  // D4: a button for each party spirit's map power (its symbol and name; a used one says so), then your boons (tile icons)
+  const pw=$('#dpow'),ps=S.party.filter(g=>DPOW[g]),pk=ps.map(g=>g+(D.pow.includes(g)?'1':'0')).join()+'|'+D.boons.join()+'|'+D.pinfo;
+  if(pw.dataset.k!==pk){pw.dataset.k=pk;pw.innerHTML=ps.map(g=>{const P_=DPOW[g],u=D.pow.includes(g);return`<button class="dpw${u?' used':''}${D.pinfo===g?' on':''}" data-pw="${g}" aria-label="${GRUBS[g].n}: ${P_.n}${u?', used on this floor':''}"><i>${P_.ic}</i>${P_.n}${u?' ✓':''}</button>`}).join('')
+      +(D.boons.length?`<span class="dboons" aria-label="Boons">${D.boons.map(b=>`<img src="${tileIconURL(DBOONS[b].e)}" alt="${DBOONS[b].n}" title="${DBOONS[b].n}: ${DBOONS[b].d}">`).join('')}</span>`:'');pw.hidden=!ps.length&&!D.boons.length}
   const i=D.info,el=$('#dinfo');if(i!=null){const m=D.mons.find(o=>o.id===i);if(m&&dLit(m.x,m.y)){const K=DKINDS[m.type];
       const st=m.type==='sleeper'?(m.awake?' It is awake now, and coming for you.':' It is fast asleep.'):m.type==='chaser'?(m.awake?' It has seen you!':''):m.type==='slowpoke'?(dRests(m)?' It rests next turn.':' It moves next turn.'):'';
       const fight=dSkirms(m)?`Skirmish: ${DSKIRM} moves.`:'Full fight: it guards the stairs.',hurt=m.hp?` ${m.hp} HP left.`:'';
       const near=dOrth(m.x,m.y,D.px,D.py)?(E=>`<br><b>Bump it now: ${E.ic} ${E.n}</b> <span class="muted">(${E.d})</span>`)(DENC[dEnc(m,'you')]):'<br><span class="muted">Catch it asleep, or from behind, for an Ambush.</span>';
-      el.innerHTML=`<b><span class="dic">${K.ic}</span> ${K.n}</b> · ${esc(FOES[m.kind].n)}<br><span class="muted">It ${K.d}.${st} ${fight}${hurt}</span>${near}`;el.hidden=false;return}}
+      el.innerHTML=`<b><span class="dic">${K.ic}</span> ${K.n}</b> · ${esc(FOES[m.kind].n)}<br><span class="muted">It ${m.ch>=0?'never leaves its chest, and hits anyone who stops beside it':K.d}.${st} ${fight}${hurt}</span>${near}`;el.hidden=false;return}}
+  if(D.tinfo!=null){const t=D.things.find(o=>o.id===D.tinfo);if(t&&!dUsed(t)&&dShows(t)){el.innerHTML=dThingCard(t);el.hidden=false;return}}
+  if(D.pinfo&&DPOW[D.pinfo]){const g=D.pinfo,P_=DPOW[g],u=D.pow.includes(g);el.innerHTML=`<b><span class="dic">${P_.ic}</span> ${GRUBS[g].n}: ${P_.n}</b><br><span class="muted">${GRUBS[g].n} ${P_.d}. Once a floor, and it takes no turn.</span><br><b>${u?'Used on this floor.':'Tap it again to use it.'}</b>`;el.hidden=false;return}
   el.hidden=true}
 
 /* =================== INPUT =================== */
 function dCellAt(cx,cy){const L=D&&D.L;if(!L)return null;const x=Math.floor((cx-L.ox)/L.cw),y=Math.floor((cy-L.oy)/L.ch);return dIn(x,y)?[x,y]:null}
 function delveTap(x,y){if(!D||D.pend||D.wait||B)return;const m=dMonAt(x,y);
-  if(m&&dLit(x,y)){if(dOrth(x,y,D.px,D.py)){delveAct(x-D.px,y-D.py);return}D.info=m.id;dHUD();return} // tap a far monster to read it
+  if(m&&dLit(x,y)){if(dOrth(x,y,D.px,D.py)){delveAct(x-D.px,y-D.py);return}D.info=m.id;D.tinfo=D.pinfo=null;dHUD();return} // tap a far monster to read it
+  // D4: an obstacle beside you is bumped; a far one, or a spotted trap (until tapped twice), shows its card
+  const t=D.things.find(o=>o.x===x&&o.y===y&&!dUsed(o)&&dShows(o));
+  if(t&&((D.g[y][x]&&!dCanPass(t))||(t.t==='trap'&&D.tinfo!==t.id))){if(D.g[y][x]&&dOrth(x,y,D.px,D.py)){delveAct(x-D.px,y-D.py);return}D.tinfo=t.id;D.info=D.pinfo=null;dHUD();return}
   if(x===D.px&&y===D.py){D.path=[];return}
   if(delveWalkTo(x,y)){const s=D.path.shift();delveAct(s[0],s[1])}else{sfx('bonk');D.fx.push({x:x+.5,y:y+.5,no:1,t:0,life:.45})}}
 (function(){const c=$('#dcv');if(!c)return;let down=null;
@@ -285,6 +456,9 @@ function delveTap(x,y){if(!D||D.pend||D.wait||B)return;const m=dMonAt(x,y);
   c.addEventListener('pointercancel',()=>{down=null});
   $('#dwait').addEventListener('click',()=>{if(D){D.path=[];delveAct(0,0)}});
   $('#dquit').addEventListener('click',()=>{if(D&&!B&&!D.pend)dQuitAsk()});
+  // a spirit power: the first tap reads it, the second uses it
+  $('#dpow').addEventListener('click',e=>{const b=e.target.closest('[data-pw]');if(!b||!D||B||D.pend||D.wait)return;const g=b.dataset.pw;unlockAudio();
+    if(D.pinfo===g){D.path=[];dPower(g)}else{sfx('tap');D.pinfo=g;D.info=D.tinfo=null;dHUD()}});
   addEventListener('keydown',e=>{if(!D||B||D.wait||!$('#modal').hidden)return;const k=e.key;
     const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k];
     if(mv){e.preventDefault();D.path=[];delveAct(mv[0],mv[1])}else if(k===' '||k==='.'){e.preventDefault();D.path=[];delveAct(0,0)}})})();
@@ -324,7 +498,7 @@ function dStayRing(g,S,m,L){const[x,y]=S(m.rx+.5,m.ry+.5);g.save();g.strokeStyle
 function dPlayer(g,x,y,sc,t){const moving=Math.abs(D.px-D.prx)+Math.abs(D.py-D.pry)>.05;
   drawGruglin(g,x,y,sc,{skin:'#7fbf4d',body:robeCol(),player:1,dir:D.pdir||1,moving,seed:0},t);
   const f=D.pdir===-1?-1:1;g.save();g.strokeStyle='#3a2a1a';g.lineWidth=1.4*sc;g.beginPath();g.moveTo(x+12*sc*f,y-16*sc);g.lineTo(x+15*sc*f,y-10*sc);g.stroke();
-  g.fillStyle='#4a3a28';g.strokeStyle=DOUT;dRR(g,x+(f>0?11:-19)*sc,y-10*sc,8*sc,10*sc,2*sc);g.fill();g.stroke();g.restore();dFlame(g,x+15*sc*f,y-2*sc,.42*sc*(D.lamp>0?.55+.45*D.lamp/DLAMP:.3),calmFx()?0:t)}
+  g.fillStyle='#4a3a28';g.strokeStyle=DOUT;dRR(g,x+(f>0?11:-19)*sc,y-10*sc,8*sc,10*sc,2*sc);g.fill();g.stroke();g.restore();dFlame(g,x+15*sc*f,y-2*sc,.42*sc*(D.lamp>0?.55+.45*Math.min(1,D.lamp/DLAMP):.3),calmFx()?0:t)}
 // the hoard on the boss floor: a chest on the stairs tile, chained shut with a padlock while the boss stands
 function dHoard(g,x,y,CW,CH,open,t){const cx=x+CW/2,cy=y+CH*.62,w=CW*.62,h=CH*.5;g.save();g.lineWidth=1.6;g.strokeStyle=DOUT;
   if(open){const f=calmFx()?.8:.7+.3*Math.sin(t*4);const rg=g.createRadialGradient(cx,cy-h*.6,2,cx,cy-h*.6,CW*.7);rg.addColorStop(0,`rgba(255,220,130,${.55*f})`);rg.addColorStop(1,'rgba(255,220,130,0)');g.fillStyle=rg;g.fillRect(x-CW*.3,y-CH*.6,CW*1.6,CH*1.6)}
@@ -332,6 +506,35 @@ function dHoard(g,x,y,CW,CH,open,t){const cx=x+CW/2,cy=y+CH*.62,w=CW*.62,h=CH*.5
   if(open){g.beginPath();g.moveTo(cx-w/2,cy-h/2);g.lineTo(cx-w/2+3,cy-h*1.15);g.lineTo(cx+w/2-3,cy-h*1.15);g.lineTo(cx+w/2,cy-h/2);g.closePath();g.fill();g.stroke();g.fillStyle='#ffe08a';g.fillRect(cx-w/2+3,cy-h/2-2,w-6,4)}
   else{dRR(g,cx-w/2,cy-h*.95,w,h*.5,3);g.fill();g.stroke();g.strokeStyle='#c8c2b0';g.lineWidth=2;g.beginPath();g.moveTo(cx-w/2,cy-h*.7);g.lineTo(cx+w/2,cy+h*.3);g.moveTo(cx+w/2,cy-h*.7);g.lineTo(cx-w/2,cy+h*.3);g.stroke();
     g.fillStyle='#f1ead2';g.strokeStyle=DOUT;g.lineWidth=1.4;dRR(g,cx-4,cy-h*.25,8,7,1.5);g.fill();g.stroke();g.beginPath();g.arc(cx,cy-h*.25,3,Math.PI,0);g.stroke()}
+  g.restore()}
+// D4: the things on the floor, each its own shape: a chest (box and latch), a spring (stone ring with water), a shrine
+// (pillar with a star), bramble (thorny tangle), rubble (rock heap), a pool (waves), a cache (an X), traps (warning triangle).
+function dStar(g,x,y,r,col){g.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,q=k%2?r*.38:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fillStyle=col;g.fill();g.stroke()}
+function dThingDraw(g,t,x,y,CW,CH,tt){const u=dUsed(t),cx=x+CW/2,cy=y+CH/2,calm=calmFx(),lite=S.set.lite;g.save();g.lineWidth=1.5;g.strokeStyle=DOUT;g.lineJoin='round';g.lineCap='round';
+  if(t.t==='pool'){g.fillStyle='#24506a';dRR(g,x+1,y+1,CW-2,CH-2,CW*.25);g.fill();g.stroke();g.strokeStyle='#bfe0ff';g.lineWidth=1.6;const o=calm?0:Math.sin(tt*2+t.x)*2;
+    for(let k=0;k<2;k++){const yy=y+CH*(.38+k*.28);g.beginPath();g.moveTo(x+CW*.18+o,yy);g.quadraticCurveTo(x+CW*.34+o,yy-4,x+CW*.5+o,yy);g.quadraticCurveTo(x+CW*.66+o,yy+4,x+CW*.82+o,yy);g.stroke()}}
+  else if(t.t==='spring'){g.fillStyle='#8a8478';g.beginPath();g.ellipse(cx,cy,CW*.4,CH*.38,0,0,7);g.fill();g.stroke();
+    if(!u){g.fillStyle='#4aa0c8';g.beginPath();g.ellipse(cx,cy,CW*.28,CH*.25,0,0,7);g.fill();const p=calm?.5:(tt*.8+t.id*.3)%1;g.strokeStyle=`rgba(230,245,255,${calm?.8:1-p})`;g.lineWidth=1.4;g.beginPath();g.ellipse(cx,cy,CW*.06+CW*.2*p,CH*.05+CH*.18*p,0,0,7);g.stroke()}
+    else{g.fillStyle='#4a4238';g.beginPath();g.ellipse(cx,cy,CW*.28,CH*.25,0,0,7);g.fill();g.strokeStyle='#2a241c';g.beginPath();g.moveTo(cx-CW*.15,cy-2);g.lineTo(cx,cy+2);g.lineTo(cx+CW*.12,cy-3);g.stroke()}}
+  else if(t.t==='shrine'){if(!u&&!lite){const rg=g.createRadialGradient(cx,y,1,cx,y,CW*.7);rg.addColorStop(0,'rgba(255,240,180,.4)');rg.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=rg;g.fillRect(x-CW*.3,y-CH,CW*1.6,CH*2)}
+    g.fillStyle='#8a8478';g.fillRect(cx-CW*.26,y+CH*.66,CW*.52,CH*.2);g.strokeRect(cx-CW*.26,y+CH*.66,CW*.52,CH*.2);g.fillStyle=u?'#6a6458':'#b0a894';g.fillRect(cx-CW*.13,y-CH*.15,CW*.26,CH*.82);g.strokeRect(cx-CW*.13,y-CH*.15,CW*.26,CH*.82);
+    dStar(g,cx,y-CH*.35,CW*.2,u?'#7a7466':'#fff1b0')}
+  else if(t.t==='chest'){const w=CW*.62,h=CH*.5,bx=cx-w/2,by=y+CH*.64-h/2;g.fillStyle='#6a4a2a';dRR(g,bx,by,w,h,3);g.fill();g.stroke();
+    if(u){g.fillStyle='#2a1a10';g.fillRect(bx+3,by+2,w-6,4);g.fillStyle='#8a6038';g.beginPath();g.moveTo(bx,by);g.lineTo(bx+3,by-h*.6);g.lineTo(bx+w-3,by-h*.6);g.lineTo(bx+w,by);g.closePath();g.fill();g.stroke()}
+    else{g.fillStyle='#8a6038';dRR(g,bx,by-h*.45,w,h*.5,3);g.fill();g.stroke();g.fillStyle='#f1ead2';g.fillRect(cx-2.5,by-h*.12,5,6);g.strokeRect(cx-2.5,by-h*.12,5,6);
+      if(!calm&&!lite)dStar(g,bx+w*.9,by-h*.5,2.5+2*Math.max(0,Math.sin(tt*3+t.id)),'#fff1b0')}}
+  else if(t.t==='bramble'&&!u){for(const[lw,col]of[[3.4,'#1f2a12'],[1.7,'#6a8a3a']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+      g.moveTo(x+CW*.1,y+CH*.85);g.bezierCurveTo(x+CW*.2,y-CH*.2,x+CW*.6,y+CH*.9,x+CW*.9,y+CH*.05);g.moveTo(x+CW*.1,y+CH*.15);g.bezierCurveTo(x+CW*.45,y+CH*.1,x+CW*.3,y+CH*.95,x+CW*.9,y+CH*.8);g.moveTo(x+CW*.5,y-CH*.1);g.lineTo(x+CW*.5,y+CH*.9);g.stroke()}
+    g.fillStyle='#d8d0b0';for(let k=0;k<6;k++){const px=x+CW*(.18+.13*k),py=y+CH*(.2+.6*dHash(t.x+k,t.y));g.beginPath();g.moveTo(px,py-4);g.lineTo(px+2.5,py+1.5);g.lineTo(px-2.5,py+1.5);g.closePath();g.fill()}}
+  else if(t.t==='rubble'&&!u){const rk=[[.3,.7,.22],[.66,.68,.2],[.48,.42,.2],[.22,.4,.13],[.76,.38,.13]];for(const[a,b,r]of rk){const px=x+CW*a,py=y+CH*b,rr=CW*r;g.fillStyle=shadeHex('#8a8478',(dHash(t.x*3+a*9,t.y)-.5)*.3);
+      g.beginPath();for(let k=0;k<6;k++){const an=k/6*Math.PI*2+a*4,q=rr*(.75+.25*dHash(k,a*7));g.lineTo(px+Math.cos(an)*q,py+Math.sin(an)*q*.8)}g.closePath();g.fill();g.stroke()}}
+  else if(t.t==='cache'&&!u){g.fillStyle='#5a4430';g.beginPath();g.ellipse(cx,cy+CH*.12,CW*.3,CH*.18,0,0,7);g.fill();g.strokeStyle='#f1ead2';g.lineWidth=2.6;const r=CW*.16;
+    g.beginPath();g.moveTo(cx-r,cy-r*.8);g.lineTo(cx+r,cy+r*.8);g.moveTo(cx+r,cy-r*.8);g.lineTo(cx-r,cy+r*.8);g.stroke();g.strokeStyle=DOUT;g.lineWidth=1;if(!calm)dStar(g,cx+CW*.28,cy-CH*.28,2+2*Math.max(0,Math.sin(tt*4+t.id)),'#fff1b0')}
+  else if(t.t==='trap'&&(!u||t.kind==='pit')){
+    if(t.kind==='pit'){g.fillStyle='#050403';g.beginPath();g.ellipse(cx,cy,CW*.33,CH*.3,0,0,7);g.fill();g.strokeStyle='#8a7a5a';g.stroke()}
+    else if(t.kind==='root'){g.strokeStyle='#5a3d22';g.lineWidth=3;g.beginPath();g.moveTo(x+CW*.15,cy);g.bezierCurveTo(x+CW*.35,cy-CH*.35,x+CW*.6,cy+CH*.35,x+CW*.85,cy);g.moveTo(x+CW*.25,cy+CH*.28);g.quadraticCurveTo(cx,cy-CH*.1,x+CW*.75,cy+CH*.28);g.stroke()}
+    else{g.fillStyle='#c8b070';g.beginPath();g.moveTo(cx-CW*.18,cy+CH*.2);g.quadraticCurveTo(cx-CW*.16,cy-CH*.3,cx,cy-CH*.3);g.quadraticCurveTo(cx+CW*.16,cy-CH*.3,cx+CW*.18,cy+CH*.2);g.closePath();g.fill();g.stroke();g.beginPath();g.arc(cx,cy+CH*.26,2.5,0,7);g.fill();g.stroke()}
+    if(!u){const tx=x+CW*.8,ty=y+CH*.22,r=CW*.15;g.fillStyle='#ffe08a';g.beginPath();g.moveTo(tx,ty-r);g.lineTo(tx+r,ty+r*.8);g.lineTo(tx-r,ty+r*.8);g.closePath();g.fill();g.lineWidth=1.3;g.stroke();g.fillStyle=DOUT;g.fillRect(tx-.8,ty-r*.35,1.6,r*.6);g.fillRect(tx-.8,ty+r*.4,1.6,1.6)}}
   g.restore()}
 function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,devicePixelRatio||1);
   if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(c.clientHeight*dpr)}
@@ -344,14 +547,16 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
   const vis=(i,j)=>D.lit[i+j*DCOLS]?2:D.seen[i+j*DCOLS]?1:0;
   const dark=(i,j)=>vis(i,j)===2?Math.max(0,Math.min(.3,(Math.hypot(i-D.prx,j-D.pry)-2)/3.2*.3)):.58;
   const wall=(i,j)=>!dIn(i,j)||D.g[j][i]===1;
+  const TH={};for(const o of D.things||[])if(dShows(o))TH[o.x+o.y*DCOLS]=o; // only what you have seen (traps once spotted)
   // floors, the stairs, then your walking route
   for(let j=0;j<DROWS;j++)for(let i=0;i<DCOLS;i++){if(wall(i,j)||!vis(i,j))continue;const x=ox+i*CW,y=oy+j*CH,n=dHash(i,j);
     g.fillStyle=shadeHex('#7a6550',(n-.5)*.12);g.fillRect(x,y,CW,CH);g.strokeStyle='rgba(30,20,10,.3)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,CW-1,CH-1);
     for(let s=0;s<2;s++)ell(g,x+CW*.2+dHash(i+s,j)*CW*.6,y+CH*.2+dHash(i,j+s)*CH*.6,2.2,1.2,'rgba(40,28,16,.3)');
     if(i===D.stairs.x&&j===D.stairs.y&&dBossFloor())dHoard(g,x,y,CW,CH,D.bossDown,t);
-    else if(i===D.stairs.x&&j===D.stairs.y){const p=CW*.1;g.fillStyle='#120d09';g.fillRect(x+p,y+p,CW-2*p,CH-2*p);const sh=(CH-2*p)/4;for(let s=0;s<3;s++){g.fillStyle=shadeHex('#6a5640',-s*.3);g.fillRect(x+p,y+p+s*sh,CW-2*p,sh)}g.strokeStyle=DOUT;g.lineWidth=1.6;g.strokeRect(x+p,y+p,CW-2*p,CH-2*p)}
+    else if(TH[i+j*DCOLS])dThingDraw(g,TH[i+j*DCOLS],x,y,CW,CH,t);
+    if(i===D.stairs.x&&j===D.stairs.y&&!dBossFloor()){const p=CW*.1;g.fillStyle='#120d09';g.fillRect(x+p,y+p,CW-2*p,CH-2*p);const sh=(CH-2*p)/4;for(let s=0;s<3;s++){g.fillStyle=shadeHex('#6a5640',-s*.3);g.fillRect(x+p,y+p+s*sh,CW-2*p,sh)}g.strokeStyle=DOUT;g.lineWidth=1.6;g.strokeRect(x+p,y+p,CW-2*p,CH-2*p)}
     const a=dark(i,j);if(a){g.fillStyle=`rgba(4,7,8,${a})`;g.fillRect(x,y,CW,CH)}}
-  const[px,py]=S(D.prx+.5,D.pry+.5);g.globalCompositeOperation='lighter';const lf=.35+.65*Math.max(0,D.lamp)/DLAMP,lg=g.createRadialGradient(px,py,4,px,py,CW*4.2*lf);lg.addColorStop(0,'rgba(255,190,110,.2)');lg.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=lg;g.fillRect(0,0,L.W,L.H);g.globalCompositeOperation='source-over';
+  const[px,py]=S(D.prx+.5,D.pry+.5);g.globalCompositeOperation='lighter';const lf=.35+.65*Math.max(0,D.lamp)/(D.lmax||DLAMP),lg=g.createRadialGradient(px,py,4,px,py,CW*4.2*lf);lg.addColorStop(0,'rgba(255,190,110,.2)');lg.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=lg;g.fillRect(0,0,L.W,L.H);g.globalCompositeOperation='source-over';
   if(D.path.length){let x=D.px,y=D.py;g.fillStyle='rgba(241,234,210,.55)';for(const[dx,dy]of D.path){x+=dx;y+=dy;const[cx,cy]=S(x+.5,y+.5);g.beginPath();g.arc(cx,cy,2.6,0,7);g.fill()}
     const[dx2,dy2]=S(D.dest.x+.5,D.dest.y+.5);g.strokeStyle='#f1ead2';g.lineWidth=2;g.beginPath();g.ellipse(dx2,dy2,CW*.32,CH*.26,0,0,7);g.stroke()}
   // next-step arrows on the ground (solid: next turn; hollow dashed: it rests first); a dashed ring means it stays
@@ -375,6 +580,7 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
     if(m.hp){const full=dFullHP(m),w=CW*.7,h=Math.max(4,CW*.11),bx=x-w/2,yy=by+Math.max(9,10.5*CW/42)+3; // a wounded monster's HP
       g.fillStyle='rgba(16,23,15,.92)';g.fillRect(bx-1,yy-1,w+2,h+2);g.fillStyle='#f1ead2';g.fillRect(bx,yy,w*Math.max(0,Math.min(1,m.hp/full)),h)}
     if(!D.pend&&dOrth(m.x,m.y,D.px,D.py))dTag(g,x,y+CH*.42,DENC[dEnc(m,'you')],m,CW/42);if(D.info===m.id){g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y-CH*.1,CW*.5,CH*.38,0,0,7);g.stroke();g.restore()}}
+  if(D.tinfo!=null){const o=D.things.find(q=>q.id===D.tinfo);if(o&&TH[o.x+o.y*DCOLS]){const[x,y]=S(o.x+.5,o.y+.5);g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y,CW*.55,CH*.5,0,0,7);g.stroke();g.restore()}}
   // pops: '!' when a monster is spotted or wakes, a puff when one is beaten, a cross on a tap you can't reach
   for(const f of D.fx){const p=f.t/f.life;const[x,y]=S(f.x,f.y);g.save();g.globalAlpha=1-p;
     if(f.puff){g.strokeStyle='#f1ead2';g.lineWidth=3;g.beginPath();g.arc(x,y,CW*(.2+p*.6),0,7);g.stroke()}
