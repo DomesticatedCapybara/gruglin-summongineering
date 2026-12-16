@@ -29,7 +29,7 @@ p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
 .tbtn.on{border-color:var(--ink);color:var(--ink);background:#2a3b2f}
 /* top bar mock */
 .top{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:16px;background:linear-gradient(#3f7552,#2f5d43)}
-.pcard{padding:7px 9px;width:170px;flex:none}
+.pcard{padding:7px 9px;flex:0 1 auto;min-width:150px;max-width:64%}
 .pcard .nm{display:flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:12px;font-weight:900;color:var(--gold);margin-bottom:4px;min-width:0}
 .pcard .nm .rk{font-size:10px;font-weight:800;color:var(--mute);overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pcard .bar{height:14px}.pcard .bar>span{font-size:11px;line-height:13px}
@@ -56,7 +56,7 @@ p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
 .seg button small{font-size:9px;font-weight:700}
 .seg button.on{border:2px solid var(--ink);background:#3a4f3e;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
 .seg button.on::after{content:'✓';font-size:10px}
-.seg button.opt{border-style:dashed}
+.seg button.dash{border-style:dashed}
 .skins{display:flex;gap:6px}
 .skins button{flex:1;border:1px solid var(--line);background:#14201a;border-radius:11px;padding:5px 2px 4px;font-size:10px;font-weight:800;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
 .skins button i{width:22px;height:22px;border-radius:50%;border:2px solid #1b1a14;display:block}
@@ -83,7 +83,8 @@ p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
 .opt .hd b{font-size:15px;color:var(--ink)}
 .opt .hd .lt{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--gold);color:#2a1d00;font-weight:900;font-size:14px}
 .opt .hd span{font-size:11px;color:var(--mute)}
-.opt canvas{display:block;border-radius:10px}
+.opt canvas{display:block;border-radius:10px;max-width:100%;height:auto}
+.opt figure{min-width:0}
 .opt figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 .opt figcaption{font-size:9px;color:var(--mute);font-weight:700}
 /* contexts */
@@ -91,7 +92,8 @@ p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
 .ctx figure{margin:0;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;align-items:center}
 .ctx figure.wide{grid-column:1/-1}
 .ctx figcaption{font-size:10px;color:var(--mute);font-weight:700;text-align:center}
-.ctx canvas{border-radius:9px;display:block}
+.ctx canvas{border-radius:9px;display:block;max-width:100%;height:auto}
+.ctx figure{min-width:0}
 .bfoot{width:100%;display:flex;gap:8px;align-items:center;background:radial-gradient(circle at 50% 0,rgba(44,66,50,.97),rgba(20,30,24,.98));border-radius:10px;padding:8px}
 .bfoot .bar{flex:1;height:16px}.bfoot .bar>span{font-size:11px;line-height:15px}
 .bfoot .spx{display:flex;gap:4px}.bfoot .spx i{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
@@ -128,7 +130,7 @@ p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
           <div class="seg" id="segLook">
             <button data-look="g">Girl<small>she / her</small></button>
             <button data-look="b">Boy<small>he / him</small></button>
-            <button data-look="t" class="opt">Either<small>they / them</small></button>
+            <button data-look="t" class="dash">Either<small>they / them</small></button>
           </div></div>
         <div class="fld"><label>Style <span class="tag">mockup only: Andy picks one</span></label>
           <div class="seg" id="segSt"></div></div>
@@ -303,7 +305,7 @@ function renderCard(){
   $('#tbName').textContent=nm||'Summongineer';$('#tbRank').textContent=nm?'· '+RANKS[RANK]:'';$('#tbRank').hidden=!nm&&RANK===0;
   if(!nm)$('#tbName').textContent=RANKS[RANK];
   $('#batTxt').textContent=`${nm||'You'} 14 / 20`;
-  for(const o of document.querySelectorAll('.opt'))o.classList.toggle('on',o.dataset.look===ME.look&&(ME.look==='t'||o.dataset.st===ME.st));
+  for(const o of document.querySelectorAll('#opts .opt'))o.classList.toggle('on',o.dataset.look===ME.look&&(ME.look==='t'||o.dataset.st===ME.st));
   $('#robes').innerHTML=Object.entries(ROBES).map(([k,[n]])=>`<div><canvas data-robe="${k}" data-w="46" data-h="46"></canvas>${n}</div>`).join('');
   renderLines()}
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -341,7 +343,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const prevCv=$('#cvPrev');prevCv.dataset.w=150;prevCv.dataset.h=150;
 function frame(ms){const t=ms/1000;
   sceneHub(prevCv,ME,t,2.15);
-  for(const o of document.querySelectorAll('.opt')){const m={...ME,look:o.dataset.look,st:o.dataset.st};
+  for(const o of document.querySelectorAll('#opts .opt')){const m={...ME,look:o.dataset.look,st:o.dataset.st};
     portrait(o.querySelector('[data-k=p]'),m,t);sceneHub(o.querySelector('[data-k=h]'),m,t,1);sceneSkill(o.querySelector('[data-k=s]'),m,t,.62)}
   sceneHub($('#xHub'),ME,t,1.1);sceneDelve($('#xDelve'),ME,t,.85);sceneSkill($('#xSkill'),ME,t,1.05);portrait($('#xBat'),ME,t);
   for(const c of document.querySelectorAll('[data-robe]'))portrait(c,{...ME,robe:c.dataset.robe},t);
