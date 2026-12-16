@@ -528,7 +528,7 @@ function buildBattle(id,after){const ph=document.getElementById(id);topbar(ph,af
     const c=st.cells[j*N+i];const e2=EL[c.t];const cx=7+i*cs+cs/2,cy=7+j*cs+cs/2;const dmg=e2==='spark'?4:e2==='moss'?0:2;
     const pr=ph.getBoundingClientRect(),br=bc.getBoundingClientRect();
     if(after){RINGS.push({g:bc,x:cx,y:cy,t:now()});burst(bc,cx,cy,ELC[e2][0],PART_SHAPE[e2],10);popS(c.t);buzz(8);
-      const sh=document.createElement('div');flyShard(ph,br.left-pr.left+cx,br.top-pr.top+cy,180+8,64+90,ELC[e2][0],()=>{if(!dmg){numPop(ph,188,170,'+2','#9be07a',22);tone(880,.12,'sine',.04,1320);return}st.hp=Math.max(0,st.hp-dmg);st.hitT=now();setHP();hpI.style.transition='width .12s';numPop(ph,188+(Math.random()-.5)*70,150-(st.pops=(st.pops||0)+1)%3*22,'-'+dmg,'#fff',dmg>3?32:24);tone(160,.07,'square',.05,80);buzz(14);
+      const sh=document.createElement('div');flyShard(ph,br.left-pr.left+cx,br.top-pr.top+cy,180+8,64+90,ELC[e2][0],()=>{if(!dmg){numPop(ph,188,170,'+2','#9be07a',22);tone(880,.12,'sine',.04,1320);return}st.hp=Math.max(0,st.hp-dmg);st.hitT=now();setHP();hpI.style.transition='width .12s';numPop(ph,188+(Math.random()-.5)*70,165+(st.pops=(st.pops||0)+1)%3*18,'-'+dmg,'#fff',dmg>3?32:24);tone(160,.07,'square',.05,80);buzz(14);
         setTimeout(()=>{st.ghost=st.hp;ghI.style.transition='width .5s ease-in';setHP();if(st.hp<=0){st.hp=st.max;st.ghost=st.max;setTimeout(setHP,700)}},420)})}
     else{if(dmg){st.hp=Math.max(0,st.hp-dmg);if(st.hp<=0)st.hp=st.max;st.ghost=st.hp;setHP();numPop0(ph,188,150,'-'+dmg)}}
     // drop a new tile in from above
