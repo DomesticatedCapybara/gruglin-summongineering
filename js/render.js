@@ -68,7 +68,7 @@ function drawGruglin(g,x,y,s,o,t){
   if(chunky){g.lineWidth=1;g.fillStyle=PHAIR;g.beginPath();g.moveTo(1,hy+7.4);g.lineTo(6.2,hy+7);g.lineTo(3.8,hy+12.4);g.closePath();g.fill();g.stroke()}
   g.lineWidth=1.6;
   // hats
-  if(o.player){const gy=boy&&St==='brow'?-3.6:0;
+  if(o.player){const gy=boy&&St==='brow';
     if(girl&&St==='hood'){ // soft hood of robe cloth, with a cream flower
       g.fillStyle=o.body;g.beginPath();g.moveTo(-12,hy+3);g.quadraticCurveTo(-14,hy-15,0,hy-17);g.quadraticCurveTo(14,hy-15,12,hy+3);g.quadraticCurveTo(10,hy-8,0,hy-9);g.quadraticCurveTo(-10,hy-8,-12,hy+3);g.closePath();g.fill();g.stroke();
       g.save();g.translate(7,hy-13);g.lineWidth=1.1;for(let i=0;i<5;i++){g.rotate(Math.PI*2/5);ellS(g,0,-3.6,2.4,3.4,PCREAM)}ellS(g,0,0,2,2,'#f2c14e');g.restore()}
@@ -84,7 +84,9 @@ function drawGruglin(g,x,y,s,o,t){
       g.lineWidth=1.3;g.fillStyle=PCREAM;g.beginPath();g.moveTo(-7,hy-9);g.lineTo(-10,hy-1);g.lineTo(-8,hy-2.5);g.lineTo(-6.5,hy-.5);g.closePath();g.fill();g.stroke();
       ellS(g,-11.5,hy-14,5,3,PCREAM,.55);ellS(g,-12,hy-6.5,5,3,PCREAM,-.55);ellS(g,-7,hy-9.8,2.4,2.4,PCREAM);g.lineWidth=1.6}
     // goggles on brow (pushed up onto the hat for the bushy brow, with thick brows under them)
-    g.fillStyle='#8a6a3a';g.fillRect(-9,hy-6.5+gy,18,3);ell(g,-3,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,4.5,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,-3,hy-5+gy,2.2,2,'#7fd3ff');ell(g,4.5,hy-5+gy,2.2,2,'#7fd3ff');
+    if(gy){ // big goggles pushed up, sitting wide on the hat: the lenses stick out past its sides (the signature outline)
+      g.fillStyle='#8a6a3a';g.fillRect(-12,hy-11.5,24,3);g.strokeRect(-12,hy-11.5,24,3);ellS(g,-9,hy-10,4.4,3.8,'#c9a04a');ellS(g,9.5,hy-10,4.4,3.8,'#c9a04a');ell(g,-9,hy-10,2.8,2.4,'#7fd3ff');ell(g,9.5,hy-10,2.8,2.4,'#7fd3ff')}
+    else{g.fillStyle='#8a6a3a';g.fillRect(-9,hy-6.5,18,3);ell(g,-3,hy-5,3.6,3.2,'#c9a04a');ell(g,4.5,hy-5,3.6,3.2,'#c9a04a');ell(g,-3,hy-5,2.2,2,'#7fd3ff');ell(g,4.5,hy-5,2.2,2,'#7fd3ff')}
     if(boy&&St==='brow'){g.fillStyle=PHAIR;g.lineWidth=1;g.beginPath();g.moveTo(.6,hy-2);g.quadraticCurveTo(4,hy-6.2,9.8,hy-3.6);g.lineTo(9.4,hy-1.4);g.quadraticCurveTo(4,hy-3.4,.8,hy-.2);g.closePath();g.fill();g.stroke();
       g.beginPath();g.moveTo(-5.4,hy-3);g.quadraticCurveTo(-3,hy-5.4,-.4,hy-3.4);g.lineTo(-.6,hy-1.2);g.quadraticCurveTo(-3,hy-2.8,-5.2,hy-1);g.closePath();g.fill();g.stroke();g.lineWidth=1.6}}
   else if(o.hat==='lumber'){g.fillStyle='#c0392b';g.beginPath();g.ellipse(0,hy-6,10,5,0,Math.PI,0);g.fill();g.stroke();g.fillStyle='#7a2418';g.fillRect(-11,hy-6.5,22,2.5)}
