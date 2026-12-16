@@ -45,6 +45,34 @@ page, `openSheet('delve')`: what a delve is for, the bank-at-the-stairs rule, st
 its Burrowglass is in the bag). Delve floors have their own notes under the map (notes/delves.md "Delve notes"),
 stored in `S.tips` as `dc_<key>`, so the Tips setting and Replay all tips cover them too.
 
+## Tactile kit
+
+PLAN_polish.md G1, `js/feel.js` (loaded after `js/audio.js`), styles at the end of `css/style.css`.
+- **Press look.** One capture-phase pointer handler puts `.press` on any `button` on `pointerdown` and takes it off on
+  `pointerup` / `pointercancel` / a 10 px move / window blur. Actions stay on `click`, so nothing fires twice. The
+  button families (`.btn`, `.seg button`, `#menu button`, `.skc`, `.iconbtn`, `#aFocus`, `#aStop`, `#goalGo`,
+  `#trayH`, `#shClose`, `.dpw`, `.waitb`, `.act`, `#ntc .nowtr`) share a lit top edge and a hard lip (`--lip`,
+  `--lit`; one shadow, no blur, listed in a `:where()` so their own rules still win). Pressed: down 3 px, squashed
+  (.93/.90), lip gone; release springs back (`cubic-bezier(.3,1.6,.5,1)`). Calm: no transform, the button darkens
+  and loses its lip. `#trayH` keeps its `translateX(-50%)` while pressed.
+- **Sound.** `uiTap()` (a 25 ms triangle tick plus `buzz('tap')`, 6 ms) on every press; a `.seg` button plays
+  `uiClack()`; a disabled button plays `uiNo()` and shakes (a brightness blink in Calm). Buttons inside `#shBody` or
+  `#mBox` tick on release instead, so scrolling a list stays quiet. `sfx('tap')` calls `uiTap()` only if no press
+  ticked in the last 150 ms (canvas taps such as `hubAct` still tick). Buzz goes through `buzz()`, so Settings →
+  Vibration gates it.
+- **Calm.** `feelSyncCalm()` keeps `body.calm` in step with `S.set.fx` on every press and click (boards also set it).
+- **Number pops.** `numPop(x, y, text, kind)` (client coordinates; kinds `gain`, `xp`, `hurt`, `heal`) and
+  `numPopAt(el, text, kind)`: overshoot to 1.35x, settle, rise and fade (Calm: a fade), size grows with the number,
+  thick dark stroke, at most 12 at once. Eating in the Bag pops `+N HP`. The village `floater()`s are drawn by
+  `drawFloat()` in the same style.
+- **Motion.** Toasts spring in (`tspring`), `#modal` fades in and its box (and `#bresult .box`) scales from .92
+  (`mpop`); Calm fades only. `.seg button.on` shows a ● as well as its colour.
+- **Pinned-note tip.** `#tip` is a parchment note at the right edge of the screen, with a brass pin at its top
+  centre. It drops in at its own spot (`pindrop`, opaque within a quarter of the drop; Calm: a short fade).
+  `feelTipShown()` (from `pumpTips`) marks a tip `long` when its text runs past three lines: it shows "▾ tap for more"
+  in place of "Turn off tips", and a tap on the note toggles `open` (the full text and "Turn off tips"). A short tip
+  shows "Turn off tips" at once. Tips were already queued one at a time (`tipQ`).
+
 ## HUD
 
 `updateHUD()` runs every 0.1 s from `frame` (it also redraws the tray when a level or the current skill changes,

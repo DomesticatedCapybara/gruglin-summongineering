@@ -201,7 +201,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
     ell(g,x,y,8,3.5,'rgba(0,0,0,.25)');g.fillStyle='#c9a04a';g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(x-8,y-12-b);g.quadraticCurveTo(x-10,y-26-b,x,y-27-b);g.quadraticCurveTo(x+10,y-26-b,x+8,y-12-b);g.closePath();g.fill();g.stroke();ell(g,x,y-27-b,4,2,'#8a6a2a');
     for(let k=0;k<3;k++){const a=time*2+k*2.1+l.seed;ell(g,x+Math.cos(a)*14,y-20-b+Math.sin(a)*8,1.6,1.6,'#fff7c0')}g.globalAlpha=1;hit(x,y,30,{lucky:l},18)}
   // floaters (gains and hits) rise over your Gruglin
-  g.textAlign='center';g.textBaseline='alphabetic';floats.forEach((f,k)=>{const a=clamp(1.4-f.t,0,1);g.globalAlpha=a;g.font='bold 12px system-ui';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const yy=my-96-f.t*26-(floats.length-1-k)*4;const xx=mx+((k%3)-1)*14;g.strokeText(f.text,xx,yy);g.fillStyle=f.col;g.fillText(f.text,xx,yy)});g.globalAlpha=1;
+  g.textAlign='center';g.textBaseline='alphabetic';floats.forEach((f,k)=>drawFloat(g,f,mx+((k%3)-1)*14,my-96-f.t*26-(floats.length-1-k)*4));g.globalAlpha=1;
   g.setTransform(DPR,0,0,DPR,0,0);
   // soft dark edge so the forest fades off rather than stopping, and a dusk tint that lifts as the village is rebuilt
   if(!S.set.lite){const vg=g.createRadialGradient(W/2,V.cy,Math.min(W,H)*.35,W/2,V.cy,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,18,12,0)');vg.addColorStop(1,'rgba(10,18,12,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H)}

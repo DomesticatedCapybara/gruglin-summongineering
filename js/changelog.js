@@ -4,6 +4,12 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.14',d:'2026-12-16',t:'Buttons you can feel',n:[
+    'Every button is a real button now: it presses in when you touch it and springs back when you let go, with a little tick (and a short buzz on phones that allow it, if Vibration is on).',
+    'Choices in Settings click into place and show a dot on the one that is picked. A button you can\'t use yet gives a soft "no" and a small shake.',
+    'Tips are a note pinned to the edge of the screen. A long one shows its first lines: tap the note to read it all.',
+    'Messages and windows spring into place, and eating food pops up how much HP it gave back. Calm board effects keep all of this still.',
+  ]},
   {v:'1.13.2',d:'2026-12-15',t:'More tips',td:'More tips, and notes in the Deep Burrows',n:[
     'A new tip explains how Hollowburrow rebuilds itself as your skills grow, and the Level up tip says when buildings come back.',
     {delve:1,t:'The door to the Deep Burrows has a tip: what a delve is for, what you keep, and that you can step out and come back.'},

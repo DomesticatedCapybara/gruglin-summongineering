@@ -1272,6 +1272,79 @@ async function run() {
     G.S.set.music = false; G.musicSync(); expect(!M.playing && !M.timer && G.musicPump(99) === 0, 'still playing with Music off');
     G.S.set.mvol = .6;
   });
+  // --- the tactile kit (PLAN_polish.md G1, js/feel.js, notes/ui.md "Tactile kit") ---
+  const press = (el, t, id = 7) => el.dispatchEvent(new W.PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, button: 0, clientX: 20, clientY: 20 }));
+  await check('tactile kit: a press adds .press and a release removes it; Calm presses without moving', () => {
+    const d = W.document, b = d.querySelector('#menu [data-sheet=bag]'); G.closeSheet(); W.closeModal(); G.S.set.fx = 'full';
+    b.style.setProperty('transition', 'none', 'important');
+    try {
+      press(b, 'pointerdown'); expect(b.classList.contains('press'), 'no .press on pointerdown');
+      expect(W.getComputedStyle(b).transform !== 'none', 'Full: the pressed button did not move');
+      press(b, 'pointerup'); expect(!b.classList.contains('press'), '.press stayed after pointerup');
+      G.S.set.fx = 'calm'; press(b, 'pointerdown');
+      expect(b.classList.contains('press') && d.body.classList.contains('calm'), 'Calm: no press, or body.calm not set');
+      expect(W.getComputedStyle(b).transform === 'none', 'Calm: the pressed button moved: ' + W.getComputedStyle(b).transform);
+      press(b, 'pointercancel'); expect(!b.classList.contains('press'), '.press stayed after pointercancel');
+      press(b, 'pointerdown'); press(b, 'pointermove'); b.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, pointerId: 7, clientX: 60, clientY: 20 }));
+      expect(!b.classList.contains('press'), 'a drag off the button kept .press');
+    } finally { b.style.removeProperty('transition'); G.S.set.fx = 'full'; W.feelSyncCalm(); W.document.querySelectorAll('.press').forEach(x => x.classList.remove('press')); }
+  });
+  await check('tactile kit: one tick per press (a clack for Settings choices, a soft no when disabled), buzz behind Vibration, no double fire', () => {
+    const d = W.document, real = { tap: W.uiTap, clack: W.uiClack, no: W.uiNo }, n = { tap: 0, clack: 0, no: 0 };
+    W.uiTap = () => { n.tap++; real.tap(); }; W.uiClack = () => n.clack++; W.uiNo = () => n.no++;
+    const vib = []; const hadVib = Object.getOwnPropertyDescriptor(W.navigator, 'vibrate'); Object.defineProperty(W.navigator, 'vibrate', { value: v => { vib.push(v); return true; }, configurable: true });
+    const haptic = G.S.set.haptic, sound = G.S.set.sound;
+    try {
+      G.S.set.sound = false; G.S.set.haptic = true; G.closeSheet();
+      const bag = d.querySelector('#menu [data-sheet=bag]');
+      press(bag, 'pointerdown'); expect(n.tap === 1, 'press ticked ' + n.tap + ' times'); expect(vib.join() === '6', 'buzz: ' + vib.join());
+      press(bag, 'pointerup'); bag.click(); expect(n.tap === 1 && G.sheetMode === 'bag', 'release or click ticked again (' + n.tap + '), or the Bag did not open once: ' + G.sheetMode);
+      W.sfx('tap'); expect(n.tap === 1, "sfx('tap') right after a press ticked again");
+      W.eval('uiTapT=-1e9'); W.sfx('tap'); expect(n.tap === 2, "sfx('tap') on its own did not tick");
+      G.S.set.haptic = false; vib.length = 0; real.tap(); expect(!vib.length, 'buzzed with Vibration off');
+      G.openSheet('settings'); const seg = d.querySelector('#shBody .seg button'); expect(seg, 'no .seg button in Settings');
+      press(seg, 'pointerdown'); expect(n.clack === 0, 'a list button ticked before release (scrolling would click)');
+      press(seg, 'pointerup'); expect(n.clack === 1 && n.tap === 2, 'seg: clack ' + n.clack + ', tap ' + n.tap);
+      const dis = d.createElement('button'); dis.setAttribute('aria-disabled', 'true'); dis.textContent = 'x'; d.getElementById('app').appendChild(dis);
+      press(dis, 'pointerdown'); expect(n.no === 1 && !dis.classList.contains('press'), 'disabled: no ' + n.no + ', pressed ' + dis.classList.contains('press')); press(dis, 'pointerup'); dis.remove();
+    } finally {
+      W.uiTap = real.tap; W.uiClack = real.clack; W.uiNo = real.no; G.S.set.haptic = haptic; G.S.set.sound = sound; G.closeSheet();
+      if (hadVib) Object.defineProperty(W.navigator, 'vibrate', hadVib); else delete W.navigator.vibrate;
+    }
+  });
+  await check('tactile kit: numPop pops a stroked number that grows with the gain, only fades in Calm, and cleans up', async () => {
+    const d = W.document; G.S.set.fx = 'full';
+    const a = W.numPop(100, 200, '+3', 'gain'), b = W.numPop(100, 200, '+500', 'gain');
+    expect(a && a.parentNode && a.textContent === '+3' && a.classList.contains('npop') && a.classList.contains('gain'), 'no pop');
+    expect(parseFloat(b.style.fontSize) > parseFloat(a.style.fontSize), 'size does not grow: ' + a.style.fontSize + ' vs ' + b.style.fontSize);
+    expect(W.getComputedStyle(a).webkitTextStrokeWidth !== '0px', 'no stroke');
+    const kf = el => el.getAnimations()[0].effect.getKeyframes();
+    if (a.getAnimations && a.getAnimations().length) expect(kf(a).some(k => /scale\(1\.35\)/.test(k.transform || '')), 'no overshoot');
+    G.S.set.fx = 'calm'; const c = W.numPop(100, 200, '-4', 'hurt');
+    if (c.getAnimations && c.getAnimations().length) expect(kf(c).every(k => !k.transform), 'the Calm pop moves');
+    G.S.set.fx = 'full';
+    for (let i = 0; i < 20; i++) W.numPop(50, 50, '+1'); expect(d.querySelectorAll('.npop').length <= 12, 'pops pile up: ' + d.querySelectorAll('.npop').length);
+    expect(await waitFor(() => !d.querySelectorAll('.npop').length, 5000), 'pops never cleaned up');
+  });
+  await check('tactile kit: tips are a pinned note; a long one opens on a tap; dialogs and toasts spring; the chosen choice shows a dot', () => {
+    const d = W.document, t = d.getElementById('tip'), tips0 = JSON.stringify(G.S.tips || {}), on0 = G.S.set.tips;
+    W.eval('tipQ=[];curTip=null'); t.hidden = true; W.closeModal(); G.closeSheet(); G.S.set.tips = true; G.S.tips = {}; G.S.set.fx = 'full'; W.feelSyncCalm();
+    try {
+      G.tip('delve'); G.pumpTips(); expect(!t.hidden && G.curTip === 'delve', 'the tip did not show');
+      expect(W.getComputedStyle(t, '::before').content !== 'none', 'no pin');
+      const offShown = () => W.getComputedStyle(d.getElementById('tipOff')).display !== 'none';
+      expect(!t.classList.contains('open') && offShown() === !t.classList.contains('long'), 'a fresh note is open, or Turn off tips is wrong (long: ' + t.classList.contains('long') + ', shown: ' + offShown() + ')');
+      if (t.classList.contains('long')) {
+        d.getElementById('tipD').click(); expect(t.classList.contains('open') && offShown(), 'a tap did not open the note');
+        d.getElementById('tipT').click(); expect(!t.classList.contains('open'), 'a second tap did not close it');
+      } else log('        (the delve tip fit in three lines here: the open/close half is skipped)');
+      d.getElementById('tipOk').click(); expect(t.hidden && !G.curTip, 'Got it did not dismiss the note');
+      G.tip('bag'); G.pumpTips(); if (G.curTip === 'bag' && !t.classList.contains('long')) expect(offShown(), 'a short tip has no Turn off tips'); d.getElementById('tipOk').click();
+      W.showModal('<p>test</p>'); expect(W.getComputedStyle(d.querySelector('#modal .box')).animationName === 'mpop', 'the dialog does not scale in'); W.closeModal();
+      W.toast('tactile test'); expect(W.getComputedStyle(d.querySelector('#toasts .toast:last-child')).animationName === 'tspring', 'the toast does not spring');
+      G.openSheet('settings'); const on = d.querySelector('#shBody .seg button.on'); expect(on && W.getComputedStyle(on, '::before').content.includes('●'), 'no dot on the chosen choice');
+    } finally { G.closeSheet(); G.S.tips = JSON.parse(tips0); G.S.set.tips = on0; W.eval('tipQ=[];curTip=null'); t.hidden = true; }
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

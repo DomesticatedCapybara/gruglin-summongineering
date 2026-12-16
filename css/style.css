@@ -191,7 +191,7 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 .dic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#10170f;border:1.5px solid #f1ead2;font:700 11px "Segoe UI Symbol",system-ui;color:#f1ead2;vertical-align:-4px}
 #dhint{flex:1;margin:0 0 6px;font-size:11px;color:var(--mute);text-align:center;text-shadow:0 1px 2px #000;pointer-events:none}#dhint[hidden]{display:none}
 .waitb{margin-left:auto;width:86px;height:62px;flex:none;border-radius:18px;border:2px solid rgba(241,234,210,.3);background:rgba(20,32,26,.9);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;line-height:1;gap:3px}
-.waitb:active{transform:scale(.94)}.waitb span{font-size:12px;font-weight:800;color:var(--ink)}.waitb small{font-size:9px;color:var(--mute);font-weight:700}
+.waitb span{font-size:12px;font-weight:800;color:var(--ink)}.waitb small{font-size:9px;color:var(--mute);font-weight:700}
 /* ---- the village hub (PLAN_hub.md H1, js/hub.js) ---- */
 #cv{cursor:grab}
 #bottom{bottom:calc(76px + var(--sb));flex-direction:column;align-items:stretch;gap:6px;padding-bottom:0}
@@ -267,3 +267,48 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 /* have/need never by colour alone (Andy is deutan) */
 .req .ok::before{content:'✓ '}.req .no::before{content:'✗ '}
 #aFocus,#aStop{font-size:13px!important;padding:2px 8px!important;line-height:1.2}
+/* ---- the tactile kit (PLAN_polish.md G1, js/feel.js, notes/ui.md "Tactile kit") ----
+   Every button family is a physical button: a lit top edge and a hard lip below (one shadow, no blur). js/feel.js sets
+   .press on pointerdown: the button moves down 3 px, squashes and loses its lip; on release it springs back.
+   Calm: no movement, the button darkens and loses its lip instead. Actions stay on click. */
+:where(.btn,.seg button,#menu button,.skc,.iconbtn,#aFocus,#aStop,#goalGo,#trayH,#shClose,.dpw,.waitb,.act,#ntc .nowtr){--lip:#0b130e;--lit:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 var(--lit),0 4px 0 var(--lip);transform-origin:50% 100%;transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .12s,filter .12s}
+.btn{background:linear-gradient(#ffd877,#e9ad35);--lip:#8a5a12;--lit:#fff6cf}
+.btn.alt{background:linear-gradient(#2c4033,#1f2d24);--lip:#0b130e;--lit:rgba(255,255,255,.13)}
+.btn.vio{background:linear-gradient(#cfb0ff,#a47ef0);--lip:#4a2f80;--lit:#efe4ff}
+.btn:disabled{--lip:#1c241e;--lit:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 var(--lit),0 2px 0 var(--lip)}
+#menu button{background:linear-gradient(#2c4033,#1d2c23)}
+#menu button.play{background:linear-gradient(#ffd877,#e3a72e);--lip:#8a5a12;--lit:#fff6cf}
+#aFocus{--lip:#8a5a12;--lit:#fff6cf}#goalGo{--lip:#8a5a12;--lit:#fff6cf}
+.seg button.on{--lip:#4a2f80;--lit:#efe4ff}
+.seg button.on::before{content:'\25CF  ';font-size:.8em} /* ● as well as the colour */
+.act.ready{box-shadow:inset 0 1px 0 var(--lit),0 4px 0 #8a5a12,0 0 12px rgba(242,193,78,.45)}
+button.press{transform:translateY(3px) scale(.93,.9)!important;box-shadow:inset 0 1px 0 var(--lit,transparent),0 1px 0 var(--lip,transparent)!important;transition:transform .05s ease-out,box-shadow .05s,filter .05s!important}
+#trayH.press{transform:translate(-50%,3px) scale(.93,.9)!important}
+body.calm button.press{transform:none!important;filter:brightness(.82)}
+body.calm #trayH.press{transform:translateX(-50%)!important}
+body.calm :where(.btn,.seg button,#menu button,.skc,.iconbtn,#aFocus,#aStop,#goalGo,#trayH,#shClose,.dpw,.waitb,.act,#ntc .nowtr){transition:box-shadow .12s,filter .12s}
+/* number pops (numPop): a thick dark stroke so they read on any background; the text carries the meaning (+ / -) */
+.npop{position:absolute;z-index:45;pointer-events:none;font-weight:900;white-space:nowrap;line-height:1;transform:translate(-50%,-50%);paint-order:stroke fill;color:#ffe08a}
+.npop.xp{color:#e2d0ff}.npop.hurt{color:#fff}.npop.heal{color:#c8f5ad}
+/* toasts and dialogs settle with a spring; the dialog scales in from .92 over a fading backdrop (Calm: fades) */
+.toast{animation:tspring .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tspring{from{opacity:0;transform:translateY(14px) scale(.9)}}
+#modal{animation:mfade .2s ease-out}
+#modal .box{animation:mpop .3s cubic-bezier(.3,1.5,.5,1)}
+#bresult .box{animation:mpop .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes mfade{from{opacity:0}}
+@keyframes mpop{from{opacity:0;transform:scale(.92)}}
+body.calm .toast,body.calm #modal .box,body.calm #bresult .box{animation:mfade .2s ease-out}
+/* tips are a parchment note pinned (pin at its top centre) at the right edge; a long one shows three lines until tapped;
+   it drops in at its own spot, opaque within a few frames */
+#tip{left:auto;right:calc(10px + var(--sr));transform:rotate(-1deg);width:min(320px,calc(100% - 20px));padding:12px 12px 10px;background:linear-gradient(#f3e4bd,#dcc592);color:#2a1a0a;border:0;border-radius:6px 6px 10px 10px;box-shadow:0 0 0 2px #24160c,0 5px 0 #6a4a22;-webkit-backdrop-filter:none;backdrop-filter:none}
+#tip::before{content:'';position:absolute;top:-8px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c0,#c89a3a 55%,#6a4a22);box-shadow:0 0 0 2px #24160c,0 3px 0 rgba(0,0,0,.35)}
+#tip .tt{font-size:14px}#tip .tt b{color:#5a3210}
+#tip p{color:#3a2a14;margin:5px 0 8px;font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#tip.open p{display:block;-webkit-line-clamp:unset}
+#tip .tr{align-items:center}#tip .tr::before{content:'';flex:1}
+#tip.long:not(.open) .tr::before{content:'\25BE  tap for more';font-size:11px;font-weight:800;color:#6a4a22}
+#tip.long:not(.open) #tipOff{display:none}
+body.calm #tip{transform:none}
+#tip{animation:pindrop .3s cubic-bezier(.3,1.5,.5,1)}body.calm #tip{animation:tipfade .15s ease-out}
+@keyframes pindrop{from{opacity:0;transform:translateY(-14px) rotate(-4deg)}25%{opacity:1}}

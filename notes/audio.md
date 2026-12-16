@@ -5,6 +5,8 @@
 `js/audio.js`: `unlockAudio` makes the one `AudioContext` (`AC`) on the first tap when Sound effects or Music is on;
 `tone` plays a short synth note; `sfx(key)` plays an effect (and its buzz through `buzz`, `HAP`). A sound never
 carries meaning alone: each comes with a pop, toast or icon. Every effect that plays calls `musicDuck(key)`.
+Button presses use the tactile kit's `uiTap` / `uiClack` / `uiNo` in `js/feel.js` (HAP `tap`, `clack`, `uino`;
+notes/ui.md "Tactile kit"); `sfx('tap')` hands over to `uiTap()` unless a press just ticked.
 
 ## Music
 

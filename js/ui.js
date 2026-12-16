@@ -141,21 +141,21 @@ function bondBar(g){const b=bondLv(g),x=S.bond[g]||0,a=25*(b-1)**2,c=25*b*b,p=b>
 function nextUnlock(k){let best=null;const l=lv(k);const c=(lvl,n)=>{if(lvl>l&&(!best||lvl<best[0]))best=[lvl,n]};
   for(const[nk,n]of Object.entries(NODES))if(n.skill===k&&!nodeHidden(nk))c(n.lvl,n.n);for(const list of Object.values(RECIPES))for(const r of list)if(r.skill===k&&!recHidden(r))c(r.lvl,ITEMS[Object.keys(r.out)[0]].n);
   if(k==='summon')for(const G of Object.values(GRUBS))c(G.lvl,'call a new Gruglin spirit');return best?`${best[1]} at ${best[0]}`:''}
-document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');if(st){S.style=st.dataset.style;stylesKey='';dirtyUI=true;sfx('tap');if(sheetMode==='hunt')renderSheet();return}const b=e.target.closest('[data-act],[data-sheet]');if(!b)return;
-  if(b.dataset.sheet){const m=b.dataset.sheet;sfx('tap');if(sheetMode===m)closeSheet();else openSheet(m);return}
+document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');if(st){S.style=st.dataset.style;stylesKey='';dirtyUI=true;if(sheetMode==='hunt')renderSheet();return}const b=e.target.closest('[data-act],[data-sheet]');if(!b)return;
+  if(b.dataset.sheet){const m=b.dataset.sheet;if(sheetMode===m)closeSheet();else openSheet(m);return}
   const a=b.dataset.a;switch(b.dataset.act){
     case'openSk':openSkill(a);break;
-    case'trayOpen':trayOpen=true;trayKey='';sfx('tap');renderTray();break;
+    case'trayOpen':trayOpen=true;trayKey='';renderTray();break;
     case'trainN':trainNode(a);renderSheet();break;
     case'trainR':{const[st,id]=a.split(':');trainRecipe(st,id);renderSheet();break}
-    case'stopT':stopTask();sfx('tap');renderSheet();break;
+    case'stopT':stopTask();renderSheet();break;
     case'hunt':huntFoe(a);renderSheet();break;
     case'playNow':closeSheet();playNow();break;
     case'lore':{const o=OBJ.find(o=>o.kind===a);openSheet('sign',o||{kind:a,label:"Fernwhisk's waystation",d:'A tiny lean-to of bark and string. Maps of the Deepwood are pinned inside, the last one half-finished. Each is signed with a careful little "F". Something here still feels warm.'});break}
     case'summon':callSpirit(a);break;
     case'closeModal':closeModal();if(S.intro&&S.hubNews)showHubNews();break;
     case'bagsel':bagSel=a;renderSheet();break;
-    case'eat':{const it=ITEMS[a];if(S.hp>=maxHP()){toast('You are already at full HP');break}take(a);S.hp=Math.min(maxHP(),S.hp+healOf(a));sfx('eat');renderSheet();break}
+    case'eat':{const it=ITEMS[a];if(S.hp>=maxHP()){toast('You are already at full HP');break}take(a);const h0=S.hp;S.hp=Math.min(maxHP(),S.hp+healOf(a));sfx('eat');numPopAt(b,'+'+Math.round(S.hp-h0)+' HP','heal');renderSheet();break}
     case'party':{if(inParty(a))S.party=S.party.filter(x=>x!==a);else if(S.party.length<partySlots())S.party.push(a);dirtyUI=true;actKey='';renderSheet();save();break}
     case'set':{let v=b.dataset.v;v=v==='true'?true:v==='false'?false:(v!==''&&!isNaN(+v)?+v:v);S.set[b.dataset.a]=v;resize();renderSheet();save();musicSync();break}
     case'zoom':hubZoom(+a);break;
@@ -196,8 +196,8 @@ $('#bspirits').addEventListener('click',e=>{const b=e.target.closest('[data-bsp]
 $('#aFocus').addEventListener('click',e=>{e.stopPropagation();if(task&&task.type==='refine'&&task.obj.kind!=='circle'){openCraft(task.obj.kind,task.rec.id);return}if(task&&task.type==='gather')openFocus(task.obj.kind)});
 $('#gearBtn').addEventListener('click',()=>sheetMode==='settings'?closeSheet():openSheet('settings'));
 $('#aStop').addEventListener('click',()=>stopTask());
-$('#trayH').addEventListener('click',()=>{trayOpen=!trayOpen;trayKey='';sfx('tap');renderTray()});
-$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){sfx('tap');if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow})}return}$('#goal').classList.toggle('min')});
+$('#trayH').addEventListener('click',()=>{trayOpen=!trayOpen;trayKey='';renderTray()});
+$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow})}return}$('#goal').classList.toggle('min')});
 $('#tipOk').addEventListener('click',dismissTip);
 $('#tipOff').addEventListener('click',()=>{S.set.tips=false;tipQ=[];dismissTip();toast('Tips off. Turn them back on in Settings.')});
 $('#actives').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)useActive(b.dataset.g)});
@@ -278,7 +278,7 @@ let tipQ=[],curTip=null;
 function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
 const BOARD_TIPS=new Set(['combo','foeread','rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
 function pumpTips(){if(D&&!B){if(curTip&&!$('#tip').hidden){tipQ.unshift(curTip);curTip=null;$('#tip').hidden=true}return} // held while the delve map is up (D3)
-  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;sfx('tip')}
+  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;feelTipShown();sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
   const mh=maxHP();$('#hpFill').style.width=clamp(S.hp/mh,0,1)*100+'%';$('#hpTxt').textContent=`${Math.ceil(S.hp)} / ${mh}`;$('#cmb').textContent='Cb '+combatLvl();
