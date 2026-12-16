@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Character C0: who are you? mockups</title>
+<!-- PLAN_character.md phase C0. A standalone mockup page: not linked from the game and not in sw.js.
+     drawG() is a copy of the game's drawGruglin (js/render.js) player branch, with the boy- and
+     girl-presenting style options added. Options: ?look=g|b|t&st=A|B|C&skin=moss|fern|bog|lichen. -->
+<style>
+:root{--bg:#14201a;--panel:#1f2d24;--panel2:#2a3b2f;--line:#3d5442;--ink:#f1ead2;--mute:#a9b79e;--gold:#f2c14e;--violet:#b98cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(circle at 50% 20%,#25342b,#0b100d) fixed;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+body.grey{filter:grayscale(1)}
+main{max-width:760px;margin:0 auto;padding:10px 10px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+h2{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--violet);margin:22px 4px 8px}
+p.note{font-size:12px;color:var(--mute);margin:4px 4px 10px;line-height:1.4}
+.glass{background:rgba(20,32,26,.86);border:1px solid rgba(241,234,210,.14);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.bar{position:relative;height:12px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.bar>span{position:absolute;inset:0;font-size:10px;line-height:11px;text-align:center;font-weight:700;text-shadow:0 1px 2px #000}
+.hp>i{background:linear-gradient(#ff8a6a,#d8402a)}
+.surge{height:5px;margin-top:4px}.surge>i{background:linear-gradient(90deg,#8a5ae0,#d9c2ff)}
+/* tools strip */
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 2px 10px}
+.tools b{font-size:15px;color:var(--gold);margin-right:auto}
+.tbtn{border:1px solid rgba(241,234,210,.2);background:rgba(0,0,0,.25);border-radius:9px;padding:4px 9px;font-size:11px;font-weight:800;color:var(--mute)}
+.tbtn.on{border-color:var(--ink);color:var(--ink);background:#2a3b2f}
+/* top bar mock */
+.top{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:16px;background:linear-gradient(#3f7552,#2f5d43)}
+.pcard{padding:7px 9px;width:170px;flex:none}
+.pcard .nm{display:flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:12px;font-weight:900;color:var(--gold);margin-bottom:4px;min-width:0}
+.pcard .nm .rk{font-size:10px;font-weight:800;color:var(--mute);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pcard .bar{height:14px}.pcard .bar>span{font-size:11px;line-height:13px}
+.act{flex:1;min-width:0;padding:7px 9px;font-size:12px;font-weight:700}
+.act .bar{margin-top:6px}.act .bar>i{background:linear-gradient(#ffe08a,#e0a530)}
+.gear{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px}
+/* the card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);max-width:440px;margin:12px auto 0}
+.card h1{margin:0 0 10px;font-size:24px;line-height:1.05;color:var(--gold);text-align:center}
+.card h1 small{display:block;font-size:12px;color:var(--violet);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+.cgrid{display:grid;grid-template-columns:1fr;gap:10px}
+.prev{position:relative;display:flex;justify-content:center}
+.prev canvas{width:150px;height:150px}
+.prev .tapme{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mute);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld>label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mute)}
+.nrow{display:flex;gap:6px}
+.nrow input{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:800;color:var(--ink);background:#14201a;border:2px solid var(--line);border-radius:11px;padding:7px 10px;outline:none}
+.nrow input:focus{border-color:var(--gold)}
+.nrow button{border:0;border-radius:11px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:800;padding:0 10px;white-space:nowrap}
+.count{font-size:10px;color:var(--mute);text-align:right;margin-top:-2px}
+.seg{display:flex;gap:5px}
+.seg button{flex:1;border:1px solid var(--line);background:#14201a;border-radius:11px;padding:7px 4px;font-size:13px;font-weight:800;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
+.seg button small{font-size:9px;font-weight:700}
+.seg button.on{border:2px solid var(--ink);background:#3a4f3e;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.seg button.on::after{content:'✓';font-size:10px}
+.seg button.opt{border-style:dashed}
+.skins{display:flex;gap:6px}
+.skins button{flex:1;border:1px solid var(--line);background:#14201a;border-radius:11px;padding:5px 2px 4px;font-size:10px;font-weight:800;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+.skins button i{width:22px;height:22px;border-radius:50%;border:2px solid #1b1a14;display:block}
+.skins button.on{border:2px solid var(--ink);color:var(--ink);background:#3a4f3e}
+.skins.optional{outline:1px dashed rgba(241,234,210,.25);outline-offset:4px;border-radius:12px}
+.tag{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.5px;color:#14201a;background:var(--violet);border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:1px;text-transform:none}
+.pro{font-size:12px;color:#ddd6bd;background:rgba(0,0,0,.2);border-radius:10px;padding:7px 9px;line-height:1.4}
+.pro b{color:var(--gold)}
+.foot{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:11px 22px;font-weight:900;font-size:15px;background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.45}
+.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.later{font-size:11px;color:var(--mute);text-align:center;margin-top:8px}
+@media (min-width:440px){
+  .cgrid{grid-template-columns:150px 1fr;align-items:start}
+  .card{max-width:520px}
+}
+/* options grid */
+.opts{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:700px){.opts{grid-template-columns:1fr 1fr}}
+.opt{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:end;padding:8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left}
+.opt.on{border:2px solid var(--gold);background:#2a3b2f}
+.opt .hd{grid-column:1/-1;display:flex;align-items:baseline;gap:6px}
+.opt .hd b{font-size:15px;color:var(--ink)}
+.opt .hd .lt{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--gold);color:#2a1d00;font-weight:900;font-size:14px}
+.opt .hd span{font-size:11px;color:var(--mute)}
+.opt canvas{display:block;border-radius:10px}
+.opt figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.opt figcaption{font-size:9px;color:var(--mute);font-weight:700}
+/* contexts */
+.ctx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctx figure{margin:0;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;align-items:center}
+.ctx figure.wide{grid-column:1/-1}
+.ctx figcaption{font-size:10px;color:var(--mute);font-weight:700;text-align:center}
+.ctx canvas{border-radius:9px;display:block}
+.bfoot{width:100%;display:flex;gap:8px;align-items:center;background:radial-gradient(circle at 50% 0,rgba(44,66,50,.97),rgba(20,30,24,.98));border-radius:10px;padding:8px}
+.bfoot .bar{flex:1;height:16px}.bfoot .bar>span{font-size:11px;line-height:15px}
+.bfoot .spx{display:flex;gap:4px}.bfoot .spx i{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+.robes{display:flex;gap:6px;justify-content:space-between;width:100%}
+.robes div{display:flex;flex-direction:column;align-items:center;font-size:9px;color:var(--mute);font-weight:700;gap:2px;text-align:center}
+.lines{font-size:12px;line-height:1.5;color:#ddd6bd;margin:0;padding:8px 10px 8px 26px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.lines li{margin:3px 0}.lines b{color:var(--gold)}.lines small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <div class="tools"><b>C0 · Who are you?</b>
+    <button class="tbtn" id="tSil" aria-pressed="false">Silhouettes</button>
+    <button class="tbtn" id="tGrey" aria-pressed="false">Greyscale</button>
+    <button class="tbtn" id="tOld" aria-pressed="false">Old save</button>
+  </div>
+
+  <div class="top">
+    <div class="pcard glass"><div class="nm"><span id="tbName">Mossbottle</span><span class="rk" id="tbRank">· Summongineer</span></div><div class="bar hp"><i style="width:90%"></i><span>18 / 20</span></div><div class="bar surge"><i style="width:40%"></i></div></div>
+    <div class="act glass">🪓 Woodcutting<div class="bar"><i style="width:55%"></i></div></div>
+    <button class="gear glass" aria-label="Settings">⚙️</button>
+  </div>
+  <p class="note" style="text-align:center;margin-top:6px">Top bar: name, then the rank in smaller grey text. <button class="tbtn" id="tRank">Next rank ▸</button></p>
+
+  <section class="card" id="card" aria-label="Who are you? card">
+    <h1><small id="cKick">A Gruglin of Hollowburrow</small>Who are you?</h1>
+    <div class="cgrid">
+      <div class="prev"><canvas id="cvPrev" width="150" height="150" role="img" aria-label="Your Gruglin"></canvas></div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div class="fld"><label for="nm">Name</label>
+          <div class="nrow"><input id="nm" maxlength="14" autocomplete="off" spellcheck="false" value="Mossbottle"><button id="roll" aria-label="Random Gruglin name">🎲 Roll</button></div>
+          <div class="count" id="cnt">10 / 14</div></div>
+        <div class="fld"><label>Look</label>
+          <div class="seg" id="segLook">
+            <button data-look="g">Girl<small>she / her</small></button>
+            <button data-look="b">Boy<small>he / him</small></button>
+            <button data-look="t" class="opt">Either<small>they / them</small></button>
+          </div></div>
+        <div class="fld"><label>Style <span class="tag">mockup only: Andy picks one</span></label>
+          <div class="seg" id="segSt"></div></div>
+        <div class="fld"><label>Skin <span class="tag">optional</span></label>
+          <div class="skins optional" id="skins"></div></div>
+        <div class="pro" id="pro"></div>
+      </div>
+    </div>
+    <div class="foot" id="foot"></div>
+    <div class="later">Change this any time: tap your Gruglin, or ⚙️ Settings → You.</div>
+  </section>
+
+  <h2>Style options, side by side</h2>
+  <p class="note">Each option at the three sizes the game draws: the village sprite, a skill scene and the portrait. Tap one to try it on in the card. "Silhouettes" above draws them as flat shapes, to check they differ by outline and not by colour.</p>
+  <div class="opts" id="opts"></div>
+
+  <h2>Everywhere you are drawn</h2>
+  <p class="note">The look you pick in the card, in every place the game draws you. The battle portrait is new: today the battle bar shows HP only.</p>
+  <div class="ctx">
+    <figure><canvas id="xHub" data-w="170" data-h="130"></canvas><figcaption>Village (hub.js)</figcaption></figure>
+    <figure><canvas id="xDelve" data-w="170" data-h="130"></canvas><figcaption>Delve map (delve.js)</figcaption></figure>
+    <figure class="wide"><canvas id="xSkill" data-w="350" data-h="140"></canvas><figcaption>Skill page scene (vignette.js)</figcaption></figure>
+    <figure class="wide"><div class="bfoot"><canvas id="xBat" data-w="44" data-h="44"></canvas><div class="bar hp"><i style="width:72%"></i><span id="batTxt">Mossbottle 14 / 20</span></div><div class="spx"><i></i><i></i></div></div><figcaption>Battle: a new portrait beside your HP bar</figcaption></figure>
+    <figure class="wide"><div class="robes" id="robes"></div><figcaption>Rummage Cart robes on this look (the signature shape stays on every robe)</figcaption></figure>
+  </div>
+
+  <h2>Text that changes</h2>
+  <ol class="lines" id="lines"></ol>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const DPR=Math.min(window.devicePixelRatio||1,2);
+/* ---- palette and options ---- */
+const OUT='#1b1a14',HAIR='#3b2a1c',CREAM='#f6e7c1',GOLD='#f2c14e',HAT='#4a3375';
+const SKINS={moss:['Moss','#7fbf4d'],fern:['Fern','#a8d66c'],bog:['Bog','#5b8c38'],lichen:['Lichen','#8fa87a']};
+const ROBES={violet:['Royal Violet','#5b3f8c'],moss:['Moss Green','#3f6b34'],ember:['Ember Red','#8a2f2a'],night:['Midnight Blue','#2a3f6e'],gold:['Gilded','#a8822a']};
+const STYLES={
+  g:{A:['Bow','a big ribbon bow on the hat, lashes'],B:['Braids','two beaded braids under the hat, lashes'],C:['Flower hood','soft hood with a flower, frilled hem, lashes']},
+  b:{A:['Bushy brow','goggles pushed up, big brows, two tusks'],B:['Floppy hat','droopy hat tip, ear tufts, stubbly chin'],C:['Chunky','broad build, wide-brim hat, chin tuft']},
+  t:{A:["Today's look",'the Summongineer as the game draws it now']}};
+const PRO={g:['she','her','her'],b:['he','him','his'],t:['they','them','their']};
+const RANKS=['Summongineer','Warren Keeper','Big Grug'];
+const q=new URLSearchParams(location.search);
+const ME={name:'Mossbottle',look:q.get('look')||'g',st:q.get('st')||'A',skin:q.get('skin')||'moss',robe:'violet'};
+let SIL=false,OLD=false,RANK=0;
+/* ---- helpers copied from js/render.js ---- */
+function shadeHex(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f<0?0:255,a=Math.abs(f);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return`rgb(${r},${g},${b})`}
+function ell(g,x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill()}
+function ellS(g,x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill();g.stroke()}
+/* ---- the Summongineer: drawGruglin's player branch plus o.pres (g|b|t) and o.st (A|B|C) ---- */
+function drawG(g,x,y,s,o,t){
+  const P=o.pres||'t',St=o.st||'A',girl=P==='g',boy=P==='b';
+  const chunky=boy&&St==='C',bw=chunky?1.2:1;
+  g.save();g.translate(x,y);
+  if(!o.noShadow)ell(g,0,0,13*s*bw,5.5*s,'rgba(0,0,0,.28)');
+  const bob=o.moving?Math.abs(Math.sin(t*11+o.seed))*3.2:Math.sin(t*2.2+o.seed)*.9;
+  g.translate(0,-bob*s);g.scale(o.dir*s,s);g.lineWidth=1.6;g.strokeStyle=OUT;
+  const sk=o.skin,sd=shadeHex(sk,-.25);
+  // feet
+  const fw=o.moving?Math.sin(t*11+o.seed)*3:0;ell(g,(-5+fw)*bw,-1,4,2.6,sd);ell(g,(5-fw)*bw,-1,4,2.6,sd);
+  // body / robe (wider for the chunky build; a frilled hem for the flower hood)
+  g.save();g.scale(bw,1);
+  if(girl&&St==='C'){g.fillStyle=o.body;for(let i=0;i<4;i++){g.beginPath();g.arc(-7.5+i*5,-2.2,3,0,Math.PI);g.fill();g.stroke()}}
+  g.fillStyle=o.body;g.beginPath();g.moveTo(-9,-2);g.quadraticCurveTo(-11,-16,-6,-19);g.lineTo(6,-19);g.quadraticCurveTo(11,-16,9,-2);g.quadraticCurveTo(0,1,-9,-2);g.closePath();g.fill();g.stroke();
+  g.strokeStyle=GOLD;g.lineWidth=1.4;g.beginPath();g.moveTo(-8.5,-4);g.quadraticCurveTo(0,-1.5,8.5,-4);g.stroke();
+  g.fillStyle='#6b4a2a';g.fillRect(-8,-11,16,3);g.fillStyle=GOLD;g.fillRect(-1.5,-11.3,3,3.6);g.lineWidth=1.6;g.strokeStyle=OUT;
+  g.restore();
+  // arm
+  const sw=o.work?Math.sin(t*9)*.6:0;
+  g.save();g.translate(7*bw,-14);g.rotate(.5+sw);ell(g,3,0,chunky?4.8:4,chunky?3:2.6,sk);g.restore();
+  const hy=-27;
+  // ears
+  g.fillStyle=sk;g.beginPath();g.moveTo(-7,hy-2);g.quadraticCurveTo(-19,hy-8,-21,hy-1);g.quadraticCurveTo(-14,hy+2,-7,hy+3);g.closePath();g.fill();g.stroke();
+  g.beginPath();g.moveTo(7,hy-2);g.quadraticCurveTo(19,hy-8,21,hy-1);g.quadraticCurveTo(14,hy+2,7,hy+3);g.closePath();g.fill();g.stroke();
+  g.fillStyle='rgba(255,150,150,.35)';g.beginPath();g.moveTo(-9,hy-1);g.quadraticCurveTo(-16,hy-4,-18,hy-1);g.quadraticCurveTo(-13,hy+1,-9,hy+1.5);g.fill();g.beginPath();g.moveTo(9,hy-1);g.quadraticCurveTo(16,hy-4,18,hy-1);g.quadraticCurveTo(13,hy+1,9,hy+1.5);g.fill();
+  if(boy&&St==='B'){g.strokeStyle=HAIR;g.lineWidth=1.5;g.beginPath();for(const sx of[-1,1]){g.moveTo(sx*19.5,hy-3);g.lineTo(sx*22.5,hy-7);g.moveTo(sx*17.5,hy-3.5);g.lineTo(sx*18.5,hy-8);g.moveTo(sx*21,hy-1.5);g.lineTo(sx*24.5,hy-3)}g.stroke();g.strokeStyle=OUT;g.lineWidth=1.6}
+  // braids hang from under the hat, behind the head
+  if(girl&&St==='B'){for(const sx of[-1,1]){const sway=Math.sin(t*2.2+sx)*.5;for(let i=0;i<3;i++)ellS(g,sx*(9+i*.6)+sway*i,hy+4+i*4.2,3.1-i*.2,2.6,HAIR);
+      ellS(g,sx*10.4+sway*3,hy+15.6,1.9,1.9,CREAM);g.fillStyle=HAIR;g.beginPath();g.moveTo(sx*9+sway*3,hy+17);g.lineTo(sx*11.8+sway*3,hy+17);g.lineTo(sx*10.4+sway*3,hy+20.5);g.closePath();g.fill();g.stroke()}}
+  // head
+  g.fillStyle=sk;g.beginPath();g.ellipse(0,hy,chunky?11.3:10.5,9.5,0,0,7);g.fill();g.stroke();
+  ell(g,0,hy+5,6,2.5,shadeHex(sk,.12));
+  // eyes
+  const blink=(Math.sin(t*.9+o.seed*3)>.985)?.2:1;
+  ell(g,-1.6,hy,2.8,3.2*blink,'#fffbe8');ell(g,5.6,hy,2.8,3.2*blink,'#fffbe8');
+  ell(g,-.4,hy+.4,1.4,1.8*blink,OUT);ell(g,6.8,hy+.4,1.4,1.8*blink,OUT);
+  if(girl&&blink>.5){g.lineWidth=1.3;g.beginPath();g.moveTo(8,hy-1.6);g.lineTo(10.8,hy-3.6);g.moveTo(8.3,hy-.4);g.lineTo(11.2,hy-1.2);g.moveTo(-4,hy-1.6);g.lineTo(-6.8,hy-3.6);g.moveTo(-4.3,hy-.4);g.lineTo(-7.2,hy-1.2);g.stroke();g.lineWidth=1.6}
+  if(girl){ell(g,-5,hy+3.6,2.1,1.3,'rgba(255,140,150,.5)');ell(g,10,hy+3.2,1.6,1.2,'rgba(255,140,150,.5)')}
+  // mouth and teeth
+  g.lineWidth=1.3;g.beginPath();g.moveTo(-1,hy+5);g.quadraticCurveTo(3,hy+7.5,7,hy+4.5);g.stroke();
+  if(boy&&St==='A'){g.lineWidth=.9;g.fillStyle='#fffbe8';for(const tx of[.6,4.6]){g.beginPath();g.moveTo(tx,hy+6.6);g.lineTo(tx+1,hy+3.2);g.lineTo(tx+2.2,hy+6.4);g.closePath();g.fill();g.stroke()}}
+  else{g.fillStyle='#fffbe8';g.fillRect(4.2,hy+4.6,1.8,2.2)}
+  if(boy&&St==='B'){g.fillStyle=shadeHex(sk,-.5);for(const[a,b]of[[-2,7],[0,8.2],[2.2,8.8],[4.4,8.6],[6.4,7.8],[8,6.6],[1,9.8],[3.4,10],[5.6,9.6]]){g.beginPath();g.arc(a,hy+b,.62,0,7);g.fill()}}
+  if(boy&&St==='C'){g.lineWidth=1;g.fillStyle=HAIR;g.beginPath();g.moveTo(1,hy+7.4);g.lineTo(6.2,hy+7);g.lineTo(3.8,hy+12.4);g.closePath();g.fill();g.stroke()}
+  g.lineWidth=1.6;
+  // headwear
+  const gy=boy&&St==='A'?-3.6:0;
+  if(girl&&St==='C'){ // soft hood in the robe colour, with a flower
+    g.fillStyle=o.body;g.beginPath();g.moveTo(-12,hy+3);g.quadraticCurveTo(-14,hy-15,0,hy-17);g.quadraticCurveTo(14,hy-15,12,hy+3);g.quadraticCurveTo(10,hy-8,0,hy-9);g.quadraticCurveTo(-10,hy-8,-12,hy+3);g.closePath();g.fill();g.stroke();
+    g.save();g.translate(7,hy-13);g.lineWidth=1.1;for(let i=0;i<5;i++){g.rotate(Math.PI*2/5);ellS(g,0,-3.6,2.4,3.4,CREAM)}ellS(g,0,0,2,2,GOLD);g.restore()}
+  else if(boy&&St==='B'){ // floppy hat, tip droops forward
+    g.fillStyle=HAT;g.beginPath();g.moveTo(-10,hy-5);g.quadraticCurveTo(-6,hy-21,4,hy-21);g.quadraticCurveTo(13,hy-20,14,hy-11);g.quadraticCurveTo(10,hy-14,6,hy-14);g.quadraticCurveTo(8,hy-9,10,hy-5);g.quadraticCurveTo(0,hy-8,-10,hy-5);g.closePath();g.fill();g.stroke();
+    ellS(g,14,hy-10,2.6,2.6,GOLD)}
+  else if(boy&&St==='C'){ // wide brim, short crown
+    ellS(g,0,hy-5.5,16,3.6,HAT);g.fillStyle=HAT;g.beginPath();g.moveTo(-8,hy-6);g.lineTo(-6,hy-17);g.quadraticCurveTo(0,hy-19.5,6,hy-17);g.lineTo(8,hy-6);g.quadraticCurveTo(0,hy-4,-8,hy-6);g.closePath();g.fill();g.stroke();
+    g.fillStyle=GOLD;g.fillRect(-7.4,hy-10,14.8,2.6)}
+  else{ // the cone hat (today's look)
+    g.fillStyle=HAT;g.beginPath();g.moveTo(-10,hy-5);g.quadraticCurveTo(-2,hy-22,8,hy-24);g.quadraticCurveTo(6,hy-14,10,hy-5);g.quadraticCurveTo(0,hy-8,-10,hy-5);g.fill();g.stroke();
+    ellS(g,9,hy-24,2.4,2.4,GOLD)}
+  if(girl&&St==='A'){ // ribbon bow at the back of the hat
+    g.lineWidth=1.3;g.fillStyle=CREAM;g.beginPath();g.moveTo(-7,hy-9);g.lineTo(-10,hy-1);g.lineTo(-8,hy-2.5);g.lineTo(-6.5,hy-.5);g.closePath();g.fill();g.stroke();
+    ellS(g,-11.5,hy-14,5,3,CREAM,.55);ellS(g,-12,hy-6.5,5,3,CREAM,-.55);ellS(g,-7,hy-9.8,2.4,2.4,CREAM);g.lineWidth=1.6}
+  // goggles (pushed up onto the hat for the bushy brow)
+  g.fillStyle='#8a6a3a';g.fillRect(-9,hy-6.5+gy,18,3);ell(g,-3,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,4.5,hy-5+gy,3.6,3.2,'#c9a04a');ell(g,-3,hy-5+gy,2.2,2,'#7fd3ff');ell(g,4.5,hy-5+gy,2.2,2,'#7fd3ff');
+  if(boy&&St==='A'){g.fillStyle=HAIR;g.lineWidth=1;g.beginPath();g.moveTo(.6,hy-2);g.quadraticCurveTo(4,hy-6.2,9.8,hy-3.6);g.lineTo(9.4,hy-1.4);g.quadraticCurveTo(4,hy-3.4,.8,hy-.2);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.moveTo(-5.4,hy-3);g.quadraticCurveTo(-3,hy-5.4,-.4,hy-3.4);g.lineTo(-.6,hy-1.2);g.quadraticCurveTo(-3,hy-2.8,-5.2,hy-1);g.closePath();g.fill();g.stroke();g.lineWidth=1.6}
+  // staff-wrench with its crystal
+  const a=-.15+sw*.6;g.save();g.translate(11*bw,-12);g.rotate(a);g.strokeStyle='#6b4a2a';g.lineWidth=2.6;g.beginPath();g.moveTo(0,10);g.lineTo(0,-24);g.stroke();
+  g.strokeStyle='#9aa3ad';g.lineWidth=2.4;g.beginPath();g.arc(0,-27,4.5,.6,Math.PI*2-.6+Math.PI);g.stroke();
+  const gl=.6+.4*Math.sin(t*4);g.fillStyle=`rgba(185,140,255,${.35*gl})`;g.beginPath();g.arc(0,-27,8,0,7);g.fill();ell(g,0,-27,2.6,3.4,'#d9c2ff');g.restore();
+  g.restore()}
+/* silhouette mode: draw the Gruglin alone, then flood it one flat colour */
+let oc=null;
+function drawLook(g,x,y,s,o,t){if(!SIL)return drawG(g,x,y,s,o,t);
+  if(!oc)oc=document.createElement('canvas');oc.width=g.canvas.width;oc.height=g.canvas.height;const c=oc.getContext('2d');c.setTransform(g.getTransform());
+  drawG(c,x,y,s,{...o,noShadow:1},t);c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#e8e0c8';c.fillRect(0,0,oc.width,oc.height);
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(oc,0,0);g.restore()}
+const lookOf=(m,extra)=>({skin:SKINS[m.skin][1],body:ROBES[m.robe][1],pres:m.look,st:m.look==='t'?'A':m.st,dir:1,seed:0,...extra});
+/* ---- scenes ---- */
+function prep(cv){const w=+cv.dataset.w,h=+cv.dataset.h;if(cv.width!==Math.round(w*DPR)){cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.width=w+'px';cv.style.height=h+'px'}const g=cv.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+function bgFill(g,w,h,c){if(SIL){g.fillStyle='#161d18';g.fillRect(0,0,w,h);return true}g.fillStyle=c;g.fillRect(0,0,w,h);return false}
+function sceneHub(cv,m,t,sc=1){const[g,w,h]=prep(cv);const cx=w/2,cy=h*.66;
+  if(!bgFill(g,w,h,'#2f5d43')){
+    const dx=w*.36,dy=dx/2;g.fillStyle='#6a4e30';g.beginPath();g.moveTo(cx-dx,cy);g.lineTo(cx,cy+dy);g.lineTo(cx+dx,cy);g.lineTo(cx+dx,cy+9);g.lineTo(cx,cy+dy+9);g.lineTo(cx-dx,cy+9);g.closePath();g.fill();
+    g.fillStyle='#5f9a46';g.strokeStyle='#3f7a34';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-dx,cy);g.lineTo(cx,cy-dy);g.lineTo(cx+dx,cy);g.lineTo(cx,cy+dy);g.closePath();g.fill();g.stroke();
+    ell(g,cx+dx*.35,cy+dy*.2,14,5,'#a98456');g.strokeStyle='#4b8040';g.lineWidth=1.4;for(const[a,b]of[[-.5,-.1],[-.2,.35],[.45,-.3]]){const x=cx+a*dx,y=cy+b*dy;g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y-5);g.moveTo(x,y);g.lineTo(x+2,y-5);g.stroke()}}
+  drawLook(g,cx,cy+4,sc,lookOf(m,{dir:-1}),t)}
+function sceneSkill(cv,m,t,sc){const[g,w,h]=prep(cv);const gy=h*.84;
+  if(!bgFill(g,w,h,'#2f5d43')){const sk=g.createLinearGradient(0,0,0,gy);sk.addColorStop(0,'#3f7552');sk.addColorStop(1,'#5a8c5a');g.fillStyle=sk;g.fillRect(0,0,w,gy);
+    ell(g,w*.2,gy-h*.32,w*.14,h*.2,'#3f7a45');ell(g,w*.08,gy-h*.22,w*.1,h*.16,'#36693d');
+    g.fillStyle='#4b8040';g.fillRect(0,gy-4,w,h-gy+4);g.fillStyle='#5f9a46';g.fillRect(0,gy-4,w,3);
+    const tx=w*.76;g.fillStyle='#6b4a2a';g.strokeStyle=OUT;g.lineWidth=1.6;g.beginPath();g.rect(tx-7,gy-h*.5,14,h*.5-2);g.fill();g.stroke();
+    ellS(g,tx,gy-h*.62,h*.26,h*.2,'#3f8a3a');ellS(g,tx-h*.14,gy-h*.52,h*.16,h*.13,'#4b9a40');ellS(g,tx+h*.15,gy-h*.5,h*.15,h*.12,'#357a35');
+    ellS(g,w*.6,gy-3,9,4,'#a07a4a');g.fillStyle='#8a6034';g.beginPath();g.rect(w*.6-9,gy-10,18,7);g.fill();g.stroke();ellS(g,w*.6,gy-10,9,3.5,'#c8a070');
+    const ch=(t*1.6)%1;if(Math.sin(t*9)>.2){g.fillStyle='#d8b27a';g.fillRect(w*.64+ch*10,gy-16-ch*8,3,2)}}
+  drawLook(g,w*.46,gy,sc,lookOf(m,{work:1}),t)}
+function sceneDelve(cv,m,t,sc){const[g,w,h]=prep(cv);const cx=w/2,cy=h*.62;
+  if(!bgFill(g,w,h,'#0d120f')){const T=22;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const x=cx+(i-j)*T,y=cy+(i+j)*T/2;g.fillStyle=(i+j)%2?'#3b3f38':'#34382f';g.strokeStyle='#22251f';g.lineWidth=1;g.beginPath();g.moveTo(x,y-T/2);g.lineTo(x+T,y);g.lineTo(x,y+T/2);g.lineTo(x-T,y);g.closePath();g.fill();g.stroke()}
+    const rg=g.createRadialGradient(cx,cy-10,10,cx,cy-10,w*.55);rg.addColorStop(0,'rgba(255,214,140,.18)');rg.addColorStop(.5,'rgba(0,0,0,.1)');rg.addColorStop(1,'rgba(5,8,6,.95)');g.fillStyle=rg;g.fillRect(0,0,w,h)}
+  drawLook(g,cx,cy+4,sc,lookOf(m,{dir:1,moving:1}),t)}
+function portrait(cv,m,t){const[g,w]=prep(cv);const r=w/2;
+  g.save();g.beginPath();g.arc(r,r,r-1,0,7);g.fillStyle=SIL?'#161d18':'#2a3b2f';g.fill();g.clip();const s=w/52;drawLook(g,r,w*.92,s,{...lookOf(m),noShadow:1},t*.3);g.restore();
+  g.strokeStyle='#3d5442';g.lineWidth=1.5;g.beginPath();g.arc(r,r,r-1,0,7);g.stroke()}
+/* ---- names ---- */
+const NA=['Mug','Snib','Bog','Twig','Nob','Fen','Wort','Grizz','Tok','Zib','Plunk','Wib','Dob','Moss','Burr','Sprig','Nettle','Gub','Ploo','Snarf','Tib','Mulch','Pudd','Rook'];
+const NB=['wick','nose','grin','sprout','kin','let','bit','tuft','toes','root','muck','bottle','button','wump','sock','bucket','nibble','pocket','thistle','ears','pot','ble','gle','by'];
+const TAKEN=['chopsy','clonk','gloop','mendle','pip','brakka','sparkwick','fernwhisk','big grug','summongineer','warren keeper'];
+function rollName(){for(;;){let a=NA[Math.random()*NA.length|0],b=NB[Math.random()*NB.length|0];if(/[aeiou]$/i.test(a)&&/^[aeiou]/i.test(b))continue;const n=a+b;if(n.length<=12&&!TAKEN.includes(n.toLowerCase())&&n!==ME.name)return n}}
+const clean=v=>v.replace(/[^\p{L}' -]/gu,'').replace(/\s{2,}/g,' ').replace(/^\s+/,'').slice(0,14);
+/* ---- card ---- */
+function renderCard(){
+  for(const b of document.querySelectorAll('#segLook button'))b.classList.toggle('on',b.dataset.look===ME.look);
+  const S=STYLES[ME.look];if(!S[ME.st])ME.st='A';
+  $('#segSt').innerHTML=Object.entries(S).map(([k,[n]])=>`<button data-st="${k}" class="${ME.st===k?'on':''}"><b>${ME.look==='t'?'':k}</b><small>${n}</small></button>`).join('');
+  $('#skins').innerHTML=Object.entries(SKINS).map(([k,[n,c]])=>`<button data-skin="${k}" class="${ME.skin===k?'on':''}"><i style="background:${c}"></i>${n}</button>`).join('');
+  const nm=ME.name.trim(),[pS,pO,pP]=PRO[ME.look];
+  $('#cnt').textContent=`${ME.name.length} / 14`;
+  $('#pro').innerHTML=nm?`<b>${esc(nm)}</b> beat this foe, so ${pS} can now hunt it on ${pP} own, even while you're away.`:'Type a name, or tap 🎲 Roll.';
+  $('#foot').innerHTML=OLD?`<button class="btn alt" id="keep">Keep as is</button><button class="btn" id="ok" ${nm?'':'disabled'}>That's me!</button>`:`<button class="btn" id="ok" ${nm?'':'disabled'}>That's me!</button>`;
+  $('#cKick').textContent=OLD?'New: you can have a name':'A Gruglin of Hollowburrow';
+  $('#tbName').textContent=nm||'Summongineer';$('#tbRank').textContent=nm?'· '+RANKS[RANK]:'';$('#tbRank').hidden=!nm&&RANK===0;
+  if(!nm)$('#tbName').textContent=RANKS[RANK];
+  $('#batTxt').textContent=`${nm||'You'} 14 / 20`;
+  for(const o of document.querySelectorAll('.opt'))o.classList.toggle('on',o.dataset.look===ME.look&&(ME.look==='t'||o.dataset.st===ME.st));
+  $('#robes').innerHTML=Object.entries(ROBES).map(([k,[n]])=>`<div><canvas data-robe="${k}" data-w="46" data-h="46"></canvas>${n}</div>`).join('');
+  renderLines()}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderLines(){const n=esc(ME.name.trim()||'Summongineer'),[pS,pO,pP]=PRO[ME.look];const L=[
+  ['Top bar',`<b>${n}</b> · ${RANKS[RANK]}`],
+  ['Intro, after the card',`Welcome to Hollowburrow, <b>${n}</b>.`],
+  ['Welcome-home and away modals',`Welcome home, <b>${n}</b>. / While you were away, <b>${n}</b>…`],
+  ['Auto-hunt unlock (board.js)',`Your Summongineer can now hunt them on <b>${pP}</b> own. <small>(today: "their")</small>`],
+  ['Hunt help (hub.js) and tip (ui.js)',`…your Summongineer then hunts it on <b>${pP}</b> own… <small>(today: "their")</small>`],
+  ['First Train hint (main.js)',`…tap Train and <b>${n}</b> gets to work. <b>${n}</b> keeps working while you're away.`],
+  ['Rummage Cart robe',`A new robe colour for <b>${n}</b>.`],
+  ['Battle bar',`<b>${n}</b> 14 / 20`]];
+  $('#lines').innerHTML=L.map(([a,b])=>`<li><small>${a}:</small> ${b}</li>`).join('')}
+/* ---- options grid ---- */
+function buildOpts(){let h='';for(const lk of['g','b','t'])for(const[k,[n,d]]of Object.entries(STYLES[lk])){const who=lk==='g'?'Girl':lk==='b'?'Boy':'Either';
+  h+=`<button class="opt" data-look="${lk}" data-st="${k}"><div class="hd">${lk==='t'?'':`<span class="lt">${k}</span>`}<b>${who} · ${n}</b><span>${d}</span></div>
+    <figure><canvas data-k="p" data-w="56" data-h="56"></canvas><figcaption>portrait</figcaption></figure>
+    <figure><canvas data-k="h" data-w="78" data-h="74"></canvas><figcaption>village</figcaption></figure>
+    <figure><canvas data-k="s" data-w="170" data-h="74"></canvas><figcaption>skill scene</figcaption></figure></button>`}
+  $('#opts').innerHTML=h}
+/* ---- events ---- */
+$('#nm').addEventListener('input',e=>{const v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;ME.name=v;renderCard()});
+$('#roll').addEventListener('click',()=>{ME.name=rollName();$('#nm').value=ME.name;renderCard()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.look&&b.closest('#segLook')){ME.look=b.dataset.look;renderCard()}
+  else if(b.dataset.st&&b.closest('#segSt')){ME.st=b.dataset.st;renderCard()}
+  else if(b.dataset.skin){ME.skin=b.dataset.skin;renderCard()}
+  else if(b.classList.contains('opt')){ME.look=b.dataset.look;ME.st=b.dataset.st;renderCard();$('#card').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(b.id==='tSil'){SIL=!SIL;b.classList.toggle('on',SIL);b.setAttribute('aria-pressed',SIL)}
+  else if(b.id==='tGrey'){const on=document.body.classList.toggle('grey');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  else if(b.id==='tOld'){OLD=!OLD;b.classList.toggle('on',OLD);b.setAttribute('aria-pressed',OLD);renderCard()}
+  else if(b.id==='tRank'){RANK=(RANK+1)%3;renderCard()}
+  else if(b.id==='ok'||b.id==='keep'){b.textContent=b.id==='ok'?'✓ Saved (mockup)':'✓ Kept (mockup)'}});
+/* ---- frame loop ---- */
+const prevCv=$('#cvPrev');prevCv.dataset.w=150;prevCv.dataset.h=150;
+function frame(ms){const t=ms/1000;
+  sceneHub(prevCv,ME,t,2.15);
+  for(const o of document.querySelectorAll('.opt')){const m={...ME,look:o.dataset.look,st:o.dataset.st};
+    portrait(o.querySelector('[data-k=p]'),m,t);sceneHub(o.querySelector('[data-k=h]'),m,t,1);sceneSkill(o.querySelector('[data-k=s]'),m,t,.62)}
+  sceneHub($('#xHub'),ME,t,1.1);sceneDelve($('#xDelve'),ME,t,.85);sceneSkill($('#xSkill'),ME,t,1.05);portrait($('#xBat'),ME,t);
+  for(const c of document.querySelectorAll('[data-robe]'))portrait(c,{...ME,robe:c.dataset.robe},t);
+  requestAnimationFrame(frame)}
+buildOpts();renderCard();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
