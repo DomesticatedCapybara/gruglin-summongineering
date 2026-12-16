@@ -216,7 +216,7 @@ body.calm .after .sheet.open{opacity:1;pointer-events:auto}
   <h2>5 · Short and wide screens (G7, layout sketch)</h2>
   <p>A fold phone's outer screen, closed: about 466 x 590 CSS px with Safari's bars. Left: the delve today at that size (small tiles in a narrow column, the tip card and Wait taking the bottom third). Middle: G7, the floor using the full width with 44 px tiles, the camera following your Gruglin, and the controls in one side column. Right: the hub with the folded tray, so the village keeps most of the height. These frames show the layout only; the art is the game's.</p>
   <div class="row">
-    <div class="col"><div class="phone wide" id="dvB"></div><div class="cap" style="width:466px"><b>Delve today, 466 x 590</b>About 30 px tiles; tip and Wait take the bottom third.</div></div>
+    <div class="col"><div class="phone wide" id="dvB"></div><div class="cap" style="width:466px"><b>Delve today, 466 x 590</b>About 20 px tiles; the tip and Wait take the bottom third.</div></div>
     <div class="col"><div class="phone wide" id="dvA"></div><div class="cap" style="width:466px"><b>Delve with G7</b>44 px tiles, the view follows you, controls in a side column, the tip is a pinned note.</div></div>
     <div class="col"><div class="phone wide" id="hbW"></div><div class="cap" style="width:466px"><b>Hub with G7</b>A two-row tray when open; folded, the village keeps 75% of the height.</div></div>
   </div>
@@ -577,7 +577,7 @@ function delveHUD(w){return `<div class="glass" style="position:absolute;left:8p
 function buildWide(){const W=466,H=590;
   const b=document.getElementById('dvB');b.insertAdjacentHTML('beforeend',delveHUD());const cb=cvs(b,W,H);cb.className='scene';
   b.insertAdjacentHTML('beforeend',`<div class="glass" style="position:absolute;left:8px;bottom:10px;width:150px;padding:8px;font-size:11px;z-index:5"><b style="color:var(--gold)">First delve</b><br>Your first delve: a quiet floor to learn the ropes. Tap a tile to walk there, or swipe for one step...</div><div class="glass" style="position:absolute;right:10px;bottom:12px;width:84px;height:64px;display:flex;align-items:center;justify-content:center;font-weight:900;z-index:5">II Wait</div>`);
-  addDraw(cb,(g,t)=>{g.fillStyle='#0c1411';g.fillRect(0,0,W,H);g.strokeStyle='rgba(255,255,255,.08)';g.setLineDash([3,3]);g.strokeRect(96,64,274,330);g.setLineDash([]);delveFloor(g,98,190,30,t)});
+  addDraw(cb,(g,t)=>{g.fillStyle='#0c1411';g.fillRect(0,0,W,H);g.strokeStyle='rgba(255,255,255,.08)';g.setLineDash([3,3]);g.strokeRect(96,64,274,330);g.setLineDash([]);delveFloor(g,134,200,22,t)});
   const a=document.getElementById('dvA');a.insertAdjacentHTML('beforeend',delveHUD());const ca=cvs(a,W,H);ca.className='scene';
   a.insertAdjacentHTML('beforeend',`<div class="dstrip" style="right:8px;top:56px;bottom:10px;width:70px;flex-direction:column;justify-content:flex-end"><div class="glass" style="width:70px;padding:6px;font-size:10px;font-weight:800;text-align:center">📌 Tip<br><span style="color:var(--mute)">tap to read</span></div><button class="btn ghost sq" style="width:70px;height:56px">II Wait</button><button class="btn ghost sq" style="width:70px;height:44px">Bag</button></div>`);
   addDraw(ca,(g,t)=>{g.fillStyle='#0c1411';g.fillRect(0,0,W,H);delveFloor(g,-4,90,44,t);g.fillStyle='rgba(255,255,255,.5)';g.font='800 10px system-ui';g.fillText('44 px tiles · the view follows you',12,H-12)});
@@ -587,7 +587,7 @@ function buildWide(){const W=466,H=590;
   menu(h,true);
   addDraw(ch,(g,t)=>{g.fillStyle='#1d3526';g.fillRect(0,0,W,H);for(const[x,y,k]of[[40,150,'pine'],[420,160,'pine'],[60,440,'twigtree'],[410,430,'mossoak'],[230,110,'pine']])try{GW.drawObj(g,{kind:k,type:'node',shake:0},x,y,t)}catch(e){}
     try{GW.vCircle(g,233,320,1);GW.vHut(g,120,260,true,1);GW.vHut(g,350,270,true,2);GW.vWell(g,330,400,1);GW.drawGruglin(g,215,335,1.1,{skin:'#7fbf4d',body:'#5b3f8c',player:1,dir:1,moving:false,seed:0},t)}catch(e){}
-    g.fillStyle='rgba(255,255,255,.5)';g.font='800 10px system-ui';g.fillText('village: 75% of the height',12,H-150)});
+    g.fillStyle='rgba(255,255,255,.5)';g.font='800 10px system-ui';g.fillText('village: 75% of the height',W-150,78)});
 }
 /* ================= start ================= */
 function start(){applyOpts();buildHub('hubB',false);buildHub('hubA',true);buildSkill('skB',false);buildSkill('skA',true);buildBattle('btB',false);buildBattle('btA',true);buildLab('labB',false);buildLab('labA',true);try{buildWide()}catch(e){console.error(e)}
