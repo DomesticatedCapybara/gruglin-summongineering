@@ -48,7 +48,8 @@ function checkBuilds(){const S_=S.built||(S.built={});const up=[];
   for(const[b,t,was]of up){VFXB.push({id:b.id,b:time});const h=Object.entries(HOME).find(([q,H])=>H[0]===b.id);if(h&&was===0&&S.grubs.includes(h[0])&&!inParty(h[0]))MOVEIN[h[0]]=time}
   if(VFXB.length>12)VFXB=VFXB.slice(-12);
   const loud=up.filter(([b])=>!b.quiet);if(loud.length){const[b,t]=loud[0];banner(t>=2?`${bName(b)} upgraded`:`Rebuilt: ${bName(b)}`,(t>=2?b.u:b.d)||'Hollowburrow feels a little less empty.');
-    sfx(t>=2?'upgrade':'repair');shake=Math.max(shake,.2);if(loud.length>1)toast(`${loud.length-1} more rebuilt in Hollowburrow`)}
+    sfx(t>=2?'upgrade':'repair');shake=Math.max(shake,.2);setTimeout(()=>tip('rebuild'),2600); // after the repair moment (v1.13.2)
+    if(loud.length>1)toast(`${loud.length-1} more rebuilt in Hollowburrow`)}
   dirtyUI=true;save();return up.length}
 
 // Moving in (H4): the spirit swings out on an arc from its drifting spot by the Circle to its new home, easing in

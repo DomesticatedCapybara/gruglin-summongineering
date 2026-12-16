@@ -38,6 +38,13 @@ a board). The first tip is `hub` (the old `move` tip is retired). `currentGoal()
 the row named by node/rec/foe/spirit gets a dashed gold outline and a 🎯 Goal tag on its page; `ui` pulses a
 button. No tip or goal may say walk or tap the tree (a test checks).
 
+v1.13.2 tips: `rebuild` (2.6 s after a loud repair moment in `checkBuilds`, so it follows the banner; says level 5
+rebuilds, level 20 upgrades, spirits move in; the `level` tip also says level 5 rebuilds), `delve` (opening the door
+page, `openSheet('delve')`: what a delve is for, the bank-at-the-stairs rule, stepping out), `glass` (`glassTip()` in
+`js/world.js`, on gaining Burrowglass or a Tinkering level, once a Burrowglass recipe is unhidden, levelled for and
+its Burrowglass is in the bag). Delve floors have their own notes under the map (notes/delves.md "Delve notes"),
+stored in `S.tips` as `dc_<key>`, so the Tips setting and Replay all tips cover them too.
+
 ## HUD
 
 `updateHUD()` runs every 0.1 s from `frame` (it also redraws the tray when a level or the current skill changes,

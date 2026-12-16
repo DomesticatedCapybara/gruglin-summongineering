@@ -235,6 +235,18 @@ wanderer's arrow, the spring, the bramble, the stairs and guard, and (from turn 
 least 2 turns before the next replaces it, and a new note stops walking with a soft `tip` sound. They are saved (`tips`,
 `coach`, `coachT`), so a resumed tutorial carries on where it was.
 
+## Delve notes (v1.13.2)
+
+Every other floor (any floor that is not the tutorial floor 1) gets first-time notes (`DNOTE`, `dNote`) in the same card,
+titled "🏮 Delve note". Each shows once per player across delves: it is stored in `S.tips` as `dc_<key>` (no save
+change), so Tips off hides them and Replay all tips brings them back. Checked in order, one a turn, at least 2 turns
+apart, each when its thing is in view: `boss` (the boss floor and hoard), `power` (a party spirit with a map power),
+`shrine`, `guarded` (a guarded chest), `trap` (a spotted trap; how spotting works), `trap_root` / `trap_pit` /
+`trap_alarm` (that kind spotted, or at once when you walk into one via `dNoteNow`; the pit's shows on the floor you
+land on), `bramble` (marked seen when the tutorial's bramble note shows), `rubble`, `pool`, `cache` (once Foraging
+notices it), `stairs` (bank, then deeper or home). Notes never stop walking, and one fades after 10 turns. Hand-made
+test floors (`delveLoad`) skip them unless `D.noteOn` is set. Burrowglass gear has a hub tip (`glass`, notes/ui.md).
+
 ## Balance (D5)
 
 Tuned with `tests/sim.html` (notes/testing.md "Balance sim"): real boards played by the best-move bot (the best move

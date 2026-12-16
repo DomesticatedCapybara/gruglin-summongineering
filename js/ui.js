@@ -14,7 +14,7 @@ function portrait(g,size=96){const key=g+size;if(portraits[key])return portraits
   const look=g==='player'?{skin:'#7fbf4d',body:robeCol(),player:1}:GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
 const itemChip=(id,sm)=>`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
 const reqHTML=(cost)=>Object.entries(cost).map(([k,n])=>`<span class="${has(k,n)?'ok':'no'}">${itemChip(k,1)} ${S.bag[k]||0}/${n} ${ITEMS[k].n}</span>`).join('');
-function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
+function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='delve')tip('delve');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
 function closeSheet(){$('#sheet').hidden=true;sheetMode=null;dirtyUI=true}
 function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');const st=body.scrollTop;let title='',h='';
   if(HUB_SHEETS[sheetMode]){const r=HUB_SHEETS[sheetMode](sheetArg);title=r[0];h=r[1]}
@@ -232,7 +232,7 @@ const TIPS={
   hub:['Welcome to Hollowburrow','Pick a skill from the tray at the bottom to open its page. Train works on something idly; 🎲 Focus plays a board for a burst. Drag the village to look around, pinch to zoom, and tap a hut or the Circle to open it. Your goal sits at the top, and Go takes you there.','#tray'],
   gather:['Working keeps going','You keep chopping, mining or fishing until you pick something else. You can close the game: work carries on while you\'re away, for up to 8 hours.'],
   bag:['Your Bag','Everything you gather goes into your Bag. A gold dot on the Bag button means something new is inside.','[data-sheet=bag]'],
-  level:['Level up!','Skills level as you use them. Higher levels work faster and unlock new trees, rocks, fish and recipes. Each skill\'s page shows what unlocks next.','#tray'],
+  level:['Level up!','Skills level as you use them. Higher levels work faster and unlock new trees, rocks, fish and recipes. Each skill\'s page shows what unlocks next. At level 5 a skill rebuilds its building in the village.','#tray'],
   fight:['Fights are automatic','You and your foe trade blows on your own. You eat food automatically below 45% HP. Pick a style at the bottom right: Stab trains Attack, Bash trains Strength, Guard trains Defense.','#styles'],
   food:['Running low?','You have no food. Catch Mudfish (Fishing) and cook them (Cooking). Food in your Bag heals you automatically mid-fight.'],
   faint:['Fainting is fine','When your HP runs out, the Circle pulls you home with full HP. You never lose items.'],
@@ -269,6 +269,9 @@ const TIPS={
   shop:['The Rummage Cart','Nana Rummage trades boosts, upgrades, trades and new looks for Shinies. Boosts you buy are used automatically on your next matching board.'],
   bounty:['The Bounty Board','The spirits pin requests to the old notice board. Finish one, then claim it for Shinies and supplies, and a new one goes up. There\'s no timer, so take them at your own pace.','#playBtn'],
   lucky:['A Lucky Find!','Something glints by your Gruglin in the village. Tap it before it fades for Shinies, Surge and a little extra loot.'],
+  rebuild:['Rebuilding Hollowburrow','When a skill reaches level 5, its building in the village is rebuilt, and at level 20 it is upgraded. Spirits you call back move into their own building once it stands, and work from there.'],
+  delve:['Delving','Delves are runs down through the burrows for Burrowglass, Shinies and supplies, with a bonus for your first full clear. Everything banked at a staircase is yours to keep: fainting only loses what you found on that floor. Step out any time with ✕, and the delve waits at the door.'],
+  glass:['Burrowglass gear','You have enough Burrowglass to make delve gear at the Tinker Bench. Every Burrowglass piece you own also adds 10 steps of light to your lantern.'],
   away:['Welcome back','While you were away, your current task and your spirits\' jobs kept going. Restoring the Spirit Hearth extends away-time to 12 hours.'],
 };
 let tipQ=[],curTip=null;

@@ -4,6 +4,12 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.13.2',d:'2026-12-15',t:'More tips',td:'More tips, and notes in the Deep Burrows',n:[
+    'A new tip explains how Hollowburrow rebuilds itself as your skills grow, and the Level up tip says when buildings come back.',
+    {delve:1,t:'The door to the Deep Burrows has a tip: what a delve is for, what you keep, and that you can step out and come back.'},
+    {delve:1,t:'Delve notes under the map explain shrines, traps, skill walls, hidden caches, guarded chests, spirit powers, the stairs and the boss floor the first time you meet each one.'},
+    {delve:1,t:'A tip tells you when you have enough Burrowglass to make your first delve gear.'},
+  ]},
   {v:'1.13.1',d:'2026-12-15',t:'Scenery and a closer look',n:[
     'Every skill page has its own scene now: a grove, a quarry, a pond, a meadow and a cosy workshop for each craft.',
     'The Map zooms: pinch, scroll or double tap to look closer, and drag to look around.',

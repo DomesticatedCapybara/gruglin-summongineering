@@ -132,7 +132,32 @@ const DTUT=[
   ['lamp',()=>D.turn>=24,'🏮 Your lantern burns a step of light each turn (the bar under the map). It is refilled on every floor; if it runs out, the dark stirs.']];
 // a note stays up for at least 2 turns before the next one replaces it
 function dTut(){if(!D||!D.tut||D.floor!==1||D.hand)return;D.tips=D.tips||[];if(D.coach&&D.turn-(D.coachT||0)<2)return;
-  for(const[k,ok,txt]of DTUT)if(!D.tips.includes(k)&&ok()){D.tips.push(k);D.coach=txt;D.coachT=D.turn;D.path=[];sfx('tip');return}}
+  for(const[k,ok,txt]of DTUT)if(!D.tips.includes(k)&&ok()){D.tips.push(k);D.coach=txt;D.coachT=D.turn;D.path=[];sfx('tip');if(k==='bramble'&&S.tips)S.tips.dc_bramble=1;return}}
+// v1.13.2: delve notes for the rest of the delve. Each shows once per player (S.tips.dc_<key>, so the Tips setting and
+// "Replay all tips" cover them), in the same card under the map, the first time its thing comes into view. Never on the
+// tutorial floor (its own notes run there), one a turn, and a note stays up 2 turns before the next replaces it.
+const dSeeT=ty=>D.things.some(t=>t.t===ty&&!dUsed(t)&&dShows(t)&&dLit(t.x,t.y));
+const dSeeTrap=k=>D.things.some(t=>t.t==='trap'&&t.kind===k&&dShows(t)&&dLit(t.x,t.y));
+const DNOTE=[
+  ['boss',()=>dBossFloor(),'♛ The boss floor. The boss guards the hoard and never leaves it: beat it, then step on the hoard. Your first clear holds a bonus.'],
+  ['power',()=>S.party.some(g=>DPOW[g]),'Your spirits have map powers: the buttons under the map. Tap one to read it, tap again to use it. Each works once a floor and takes no turn.'],
+  ['shrine',()=>dSeeT('shrine'),'🕯️ A shrine. Step on it to choose one of three boons. Each powers up one tile shape on every board for the rest of this delve.'],
+  ['guarded',()=>D.things.some(t=>t.t==='chest'&&t.g&&!dUsed(t)&&dLit(t.x,t.y)),'🧰 ⚓︎ A guarded chest: its guard never leaves it, and hits you if you stop beside it. Win the skirmish for a richer chest, or leave it be.'],
+  ['trap',()=>D.things.some(t=>t.t==='trap'&&!dUsed(t)&&dShows(t)&&dLit(t.x,t.y)),'⚠️ A trap you spotted. Walking goes around traps you know about. Foraging helps you spot them; tap one to see what it does.'],
+  ['trap_root',()=>dSeeTrap('root'),'🌱 A root trap grabs 4 tiles on your next board. Rooted tiles stay put, but you can still match them where they stand.'],
+  ['trap_pit',()=>dSeeTrap('pit'),'🕳️ A pit drops you a floor and costs a little HP, never all of it. Your finds are banked as you fall.'],
+  ['trap_alarm',()=>dSeeTrap('alarm'),'🔔 An alarm wakes every sleeper on the floor, so there is no sneaking up on them after.'],
+  ['bramble',()=>dSeeT('bramble'),'🌾 Bramble: bump it to chop through with Woodcutting. If your level is too low, it says what it needs.'],
+  ['rubble',()=>dSeeT('rubble'),'🪨 Rubble: bump it to break through with Mining. If your level is too low, it says what it needs.'],
+  ['pool',()=>dSeeT('pool'),'🌊 A pool: with enough Fishing you walk straight across. If your level is too low, tap it to see what it needs.'],
+  ['cache',()=>dSeeT('cache'),'✖️ A hidden cache! Your Foraging noticed it. Step on it to dig up what is buried there.'],
+  ['stairs',()=>!dBossFloor()&&dLit(D.stairs.x,D.stairs.y),'The stairs bank everything you found on this floor. Then you choose: go deeper for richer finds, or head home with it all safe.']];
+function dNote(){if(!D||(D.hand&&!D.noteOn)||(D.tut&&D.floor===1)||OFF||!S.set.tips)return;S.tips=S.tips||{};
+  if(D.coach&&D.turn-(D.coachT||0)<2)return;
+  for(const[k,ok,txt]of DNOTE)if(!S.tips['dc_'+k]&&ok()){S.tips['dc_'+k]=1;D.coach=txt;D.coachT=D.turn;sfx('tip');return}
+  if(D.coach&&D.turn-(D.coachT||0)>=10)D.coach=null} // a note fades after 10 turns
+// a trap you walk into gets its note at once (the pit's shows on the floor you land on)
+function dNoteNow(k){if(!D||(D.hand&&!D.noteOn)||OFF||!S.set.tips)return;S.tips=S.tips||{};if(S.tips['dc_'+k])return;const n=DNOTE.find(o=>o[0]===k);if(!n)return;S.tips['dc_'+k]=1;D.coach=n[2];D.coachT=D.turn;sfx('tip')}
 // D4: the things on a floor, from their own random stream (so the rooms and monsters of a seed stay as they were).
 // Obstacles only ever guard a dead-end nook with a chest, or a shortcut that was a wall: never the stairs or the hoard.
 // In the grid an uncleared bramble or rubble is 2 (it blocks sight), a pool 3 (it doesn't).
@@ -178,7 +203,7 @@ function closeDelve(){D=null;S.delve=null;$('#dwrap').hidden=true;dirtyUI=true}
 function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,tinfo:null,pinfo:null,things:f.things||[],used:[],spot:[],pow:[],ford:0,
   seen:new Uint8Array(DCOLS*DROWS),lit:new Uint8Array(DCOLS*DROWS),rs:(Math.imul(f.seed|0,31)+f.floor*977+12345)|0});
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dFov();dPlan();D.vis=dVisIds();dSawInit()}
-function delveFloor(n){D.floor=n;D.haul={};D.lmax=dLampMax();D.lamp=D.lmax;D.stirred=0;D.bossDown=0;D.wait=null;D.coach=null;dSetFloor(delveGen(D.seed,n,D.tut));dTut()}
+function delveFloor(n){D.floor=n;D.haul={};D.lmax=dLampMax();D.lamp=D.lmax;D.stirred=0;D.bossDown=0;D.wait=null;D.coach=null;dSetFloor(delveGen(D.seed,n,D.tut));dTut();dNote()}
 // a hand-made floor for tests: rows of '#' wall, '.' floor, '>' stairs, '@' you; mons [{type,kind,x,y}];
 // things [{t,x,y,...}] (D4: a bramble or rubble tile is made 2, a pool 3)
 function delveLoad(rows,mons,things){if(!D)D=dNew({floor:1});D.hand=1;D.wait=null;
@@ -245,7 +270,7 @@ function delveAct(dx,dy){if(!D||D.pend||D.wait||B)return'busy';const tx=D.px+dx,
   // walking stops when a monster comes into view or next to you; a new one pops "!" (with a ping)
   const fresh=D.vis.filter(id=>!before.includes(id)),boss=dBossSeen()==='new';if(fresh.length&&!boss)sfx('dspot');
   if(D.path.length&&(fresh.length||D.mons.some(m=>dLit(m.x,m.y)&&dCheb(m.x,m.y,D.px,D.py)<=1))){D.path=[];for(const id of fresh)dPop(D.mons.find(m=>m.id===id),'!')}
-  dSawNew(boss);dTut();dHUD();dSave();return ev||(dx||dy?'step':'wait')}
+  dSawNew(boss);dTut();dNote();dHUD();dSave();return ev||(dx||dy?'step':'wait')}
 // walk to a seen tile along the shortest known path (monsters you can see are walked around)
 function delveWalkTo(x,y){if(!D||D.pend||D.wait||B)return false;if(!dIn(x,y)||!D.seen[x+y*DCOLS]||(D.g[y][x]&&!dPassAt(x,y)))return false;
   // D4: walking crosses pools you can cross, and goes around traps you have spotted (unless one is where you tapped)
@@ -354,14 +379,14 @@ function dStepOn(){const t=dThing(D.px,D.py);if(!t)return null;
   if(t.t==='cache'){if(!dShows(t))return null;dOpen(t);for(const[k,n]of Object.entries(t.loot||{}))dLoot(k,n);sfx('forage');addXP('forage',5*t.lvl);dPop(t,'+'+dSum(t.loot));dToast(`You dig up a hidden cache: ${dLootTxt(t.loot)}.`);D.path=[];return'cache'}
   if(t.t==='trap'){dOpen(t);if(!D.spot.includes(t.id))D.spot.push(t.id);D.path=[];return dTrap(t)}
   return null}
-function dTrap(t){
+function dTrap(t){if(t.kind!=='pit')dNoteNow('trap_'+t.kind);
   if(t.kind==='root'){D.roots=(D.roots||0)+4;sfx('dtrap','root');dShake(0,1);dPop(t,'Rooted!');dToast('A root trap! Roots will grab 4 tiles on your next board.');return'root'}
   if(t.kind==='alarm'){for(const m of D.mons)if(m.type==='sleeper'&&!m.awake){m.awake=true;m.groggy=0;dPop(m,'!')}sfx('dtrap','alarm');dToast('An alarm! A rattle of stones wakes every sleeper.');return'alarm'}
   return dPit()}
 // a pit drops you a floor and costs some HP, never all of it; your finds are banked as you fall (forgiving)
 function dPit(){const mh=maxHP(),loss=Math.max(1,Math.round(mh*.15));D.hp=Math.max(1,D.hp-loss);const got=dBank();sfx('dtrap','pit');
   delveFloor(D.floor+1);S.delves.best=Math.max(S.delves.best||0,D.floor);
-  dToast(`A pit! You tumble down to ${dBossFloor()?'the boss floor':'floor '+D.floor} (−${loss} HP).${dSum(got)?' Your spirits caught your finds: they are banked.':''}`);dHUD();dSave();return'pit'}
+  dNoteNow('trap_pit');dToast(`A pit! You tumble down to ${dBossFloor()?'the boss floor':'floor '+D.floor} (−${loss} HP).${dSum(got)?' Your spirits caught your finds: they are banked.':''}`);dHUD();dSave();return'pit'}
 // traps next to you may be spotted at the end of a turn (better with Foraging); seeded by the floor, the trap and the turn
 const dH01=(a,b,c)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+1,0xc2b2ae35)^Math.imul(c+7,0x27d4eb2f);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return(h>>>0)/4294967296};
 function dSpot(){let n=0;const p=Math.min(.6,.25+lv('forage')*.01);
@@ -476,7 +501,7 @@ function dHUD(){if(!D)return;$('#dfloor').textContent=dBossFloor()?'Boss floor':
       el.innerHTML=`<b><span class="dic">${K.ic}</span> ${K.n}</b> · ${esc(FOES[m.kind].n)}<br><span class="muted">It ${m.ch>=0?'never leaves its chest, and hits anyone who stops beside it':K.d}.${st} ${fight}${hurt}</span>${near}`;el.hidden=false;return}}
   if(D.tinfo!=null){const t=D.things.find(o=>o.id===D.tinfo);if(t&&!dUsed(t)&&dShows(t)){el.innerHTML=dThingCard(t);el.hidden=false;return}}
   if(D.pinfo&&DPOW[D.pinfo]){const g=D.pinfo,P_=DPOW[g],u=D.pow.includes(g);el.innerHTML=`<b><span class="dic">${P_.ic}</span> ${GRUBS[g].n}: ${P_.n}</b><br><span class="muted">${GRUBS[g].n} ${P_.d}. Once a floor, and it takes no turn.</span><br><b>${u?'Used on this floor.':'Tap it again to use it.'}</b>`;el.hidden=false;return}
-  if(D.coach&&D.tut&&D.floor===1){el.innerHTML=`<b><span class="dic">🏮</span> First delve</b><br><span class="muted">${D.coach}</span>`;el.hidden=false;return}
+  if(D.coach){el.innerHTML=`<b><span class="dic">🏮</span> ${D.tut&&D.floor===1?'First delve':'Delve note'}</b><br><span class="muted">${D.coach}</span>`;el.hidden=false;return}
   el.hidden=true}
 
 /* =================== INPUT =================== */

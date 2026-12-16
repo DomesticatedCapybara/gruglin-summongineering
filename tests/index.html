@@ -1130,8 +1130,8 @@ async function run() {
       expect(G.D.tips.length >= 2 && G.D.tips[0] === 'walk', 'notes: ' + G.D.tips);
       const snap = JSON.parse(JSON.stringify(G.S.delve)); expect(snap.tut === 1 && snap.tips.length === G.D.tips.length, 'tutorial not saved');
       G.closeDelve(); G.delveResume(snap); expect(G.D.tut && G.D.px === snap.px && G.D.g[7][6] === 2 && G.D.tips.length === snap.tips.length, 'tutorial did not resume');
-      // floor 2 is an ordinary generated floor, with no notes
-      W.eval('D.wait="stairs"'); G.dDeeper(); expect(G.D.floor === 2 && JSON.stringify(G.D.g) === JSON.stringify(G.delveGen(G.D.seed, 2).g) && info().hidden, 'floor 2 after the tutorial');
+      // floor 2 is an ordinary generated floor, with no tutorial notes (v1.13.2: the delve notes may show)
+      W.eval('D.wait="stairs"'); G.dDeeper(); expect(G.D.floor === 2 && JSON.stringify(G.D.g) === JSON.stringify(G.delveGen(G.D.seed, 2).g) && (info().hidden || !/First delve/.test(info().textContent)), 'floor 2 after the tutorial: ' + info().hidden + ' ' + info().textContent);
       G.closeDelve();
       G.S.delves = { runs: 1 }; G.S.delve = null; G.enterDelve(); expect(G.D && !G.D.tut, 'a second delve is the tutorial again'); G.closeDelve();
     } finally { W.eval('closeModal()'); G.S.beaten = keep.b; G.S.grubs = keep.g; G.S.delves = keep.d; G.S.delve = keep.dl; }
@@ -1153,6 +1153,77 @@ async function run() {
     expect(m.v === G.SAVE_V && G.SAVE_V === 7 && m.delve.tut === 0 && m.delve.tips.length === 0 && m.delve.bossSeen === 0, 'migrate v6: ' + JSON.stringify(m.delve).slice(0, 160));
     G.delveResume(m.delve); expect(G.D && !G.D.tut && G.D.turn === old.turn, 'a v1.11 run did not resume'); G.closeDelve();
     const bossRun = Object.assign({}, old, { floor: G.DFLOORS + 1 }); expect(G.migrate({ v: 6, xp: {}, seen: {}, set: {}, delve: bossRun }).delve.bossSeen === 1, 'a boss-floor run would hear the horn again');
+  });
+  // --- v1.13.2: tutorials for the rebuild, the delve door, delve floors 2+ and Burrowglass gear (notes/ui.md "Tips") ---
+  await check('v1.13.2: delve notes show once each, when their thing comes into view, never on the tutorial floor or with tips off', () => {
+    const keep = { tips: Object.assign({}, G.S.tips), on: G.S.set.tips, party: G.S.party.slice(), fg: G.S.xp.forage };
+    const note = () => (G.D && G.D.coach) || '';
+    const fresh = (rows, things, mons) => { thingsAt(rows, things, mons); G.D.noteOn = 1; G.D.coach = null; return G.D; };
+    const wait3 = () => { for (let i = 0; i < 3; i++) G.delveAct(0, 0); };
+    try {
+      G.S.set.tips = true; G.S.party = []; G.openDelve(51); for (const k of Object.keys(G.S.tips)) if (k.startsWith('dc_')) delete G.S.tips[k];
+      // a shrine out of sight gets no note; walking it into view does, once
+      fresh(at(ROOM, 1, 1, '@'), [{ t: 'shrine', x: 9, y: 7, offer: ['bedrock'] }]);
+      G.delveAct(0, 0); expect(!G.S.tips.dc_shrine && !note(), 'a note before the shrine was seen: ' + note());
+      for (let i = 0; i < 12 && !W.eval('dLit(9,7)'); i++) G.delveAct(i % 2 ? 0 : 1, i % 2 ? 1 : 0);
+      expect(W.eval('dLit(9,7)'), 'never saw the shrine');
+      expect(G.S.tips.dc_shrine === 1 && /shrine/.test(note()), 'no shrine note: ' + note());
+      expect(/Delve note/.test(doc().getElementById('dinfo').textContent), 'the note card: ' + doc().getElementById('dinfo').textContent);
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'shrine', x: 5, y: 4, offer: ['bedrock'] }]); wait3(); expect(!/shrine/.test(note()), 'the shrine note came twice');
+      // walking into a trap gives its kind's note at once
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'root', x: 4, y: 4 }]); G.delveAct(1, 0); expect(G.S.tips.dc_trap_root && /root trap/i.test(note()), 'root trap note: ' + note());
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'alarm', x: 4, y: 4 }]); G.delveAct(1, 0); expect(G.S.tips.dc_trap_alarm && /alarm/i.test(note()), 'alarm note: ' + note());
+      // a spotted trap: first how spotting works, then (2 turns on) its kind
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'trap', kind: 'pit', x: 6, y: 4 }]); G.D.spot.push(0); G.delveAct(0, 0);
+      expect(G.S.tips.dc_trap && /spotted/.test(note()), 'spotting note: ' + note()); G.delveAct(0, 0); expect(!G.S.tips.dc_trap_pit, 'two notes in a row');
+      G.delveAct(0, 0); expect(G.S.tips.dc_trap_pit && /pit/i.test(note()), 'pit note: ' + note());
+      // obstacles, a hidden cache and a guarded chest
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'rubble', x: 5, y: 4, lvl: 99 }]); G.delveAct(0, 0); expect(G.S.tips.dc_rubble && /Mining/.test(note()), 'rubble note: ' + note());
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'pool', x: 5, y: 4, lvl: 99 }]); G.delveAct(0, 0); expect(G.S.tips.dc_pool && /Fishing/.test(note()), 'pool note: ' + note());
+      G.S.xp.forage = 0; fresh(at(ROOM, 3, 4, '@'), [{ t: 'cache', x: 5, y: 4, lvl: 99, loot: { shiny: 1 } }]); G.delveAct(0, 0); expect(!G.S.tips.dc_cache, 'a cache note before it was noticed');
+      G.D.things[0].lvl = 1; G.delveAct(0, 0); expect(G.S.tips.dc_cache && /cache/.test(note()), 'cache note: ' + note());
+      fresh(at(ROOM, 3, 4, '@'), [{ t: 'chest', x: 6, y: 4, g: 1, loot: { shiny: 1 } }], [{ type: 'guard', x: 7, y: 4, ch: 0 }]); G.delveAct(0, 0);
+      expect(G.S.tips.dc_guarded && /guarded chest/.test(note()), 'guarded chest note: ' + note());
+      // the stairs choice, spirit powers (only with a spirit in the party) and the boss floor
+      fresh(at(ROOM, 7, 7, '@'), []); G.delveAct(0, 0); expect(G.S.tips.dc_stairs && /deeper/.test(note()), 'stairs note: ' + note());
+      wait3(); expect(!G.S.tips.dc_power, 'a powers note with no spirit');
+      G.S.party = ['clonk']; G.D.coach = null; G.delveAct(0, 0); expect(G.S.tips.dc_power && /map powers/.test(note()), 'powers note: ' + note());
+      G.D.floor = G.DFLOORS + 1; G.D.coach = null; G.delveAct(0, 0); expect(G.S.tips.dc_boss && /hoard/.test(note()), 'boss floor note: ' + note()); G.closeDelve();
+      // tips off: no notes
+      delete G.S.tips.dc_shrine; G.S.set.tips = false; G.openDelve(52); fresh(at(ROOM, 3, 4, '@'), [{ t: 'shrine', x: 5, y: 4, offer: ['bedrock'] }]); wait3();
+      expect(!G.S.tips.dc_shrine && !note(), 'a note with tips off'); G.closeDelve(); G.S.set.tips = true;
+      // the tutorial floor keeps its own notes only; the next floor gets the delve notes
+      for (const k of Object.keys(G.S.tips)) if (k.startsWith('dc_')) delete G.S.tips[k];
+      G.openDelve(53, true); for (let i = 0; i < 4; i++) G.delveAct(0, 0);
+      expect(Object.keys(G.S.tips).every(k => !k.startsWith('dc_') || k === 'dc_bramble'), 'delve notes on the tutorial floor: ' + Object.keys(G.S.tips));
+      W.eval('D.wait="stairs"'); G.dDeeper(); expect(G.D.floor === 2 && G.S.tips.dc_power && /map powers/.test(note()), 'no powers note on floor 2: ' + note());
+      W.eval('closeModal()'); G.closeDelve();
+      // they ride in the save, so "Replay all tips" (S.tips = {}) brings them back
+      expect(JSON.parse(W.localStorage.getItem('grublin-save-test')).tips.dc_power === 1, 'delve notes not saved');
+      for (const t of W.eval('DNOTE')) expect(t[2].length < 170 && !/Elder|Thornback|Grubcrab/.test(t[2]), 'note too long or names a foe: ' + t[0]);
+    } finally { if (G.D) G.closeDelve(); G.S.tips = keep.tips; G.S.set.tips = keep.on; G.S.party = keep.party; G.S.xp.forage = keep.fg; }
+  });
+  await check('v1.13.2: the delve door, rebuild and Burrowglass gear tips show once, at the right moment', async () => {
+    const keep = { tips: Object.assign({}, G.S.tips), on: G.S.set.tips, xp: Object.assign({}, G.S.xp), built: Object.assign({}, G.S.built), bag: Object.assign({}, G.S.bag) };
+    const clear = () => W.eval('S.tips=S.tips||{};for(const q of tipQ)S.tips[q]=1;if(curTip)dismissTip();tipQ.length=0'); // as if each was read
+    const queued = id => G.tipQ.includes(id) || G.curTip === id;
+    try {
+      G.S.set.tips = true; W.eval('if(curTip)dismissTip();tipQ.length=0'); for (const k of ['delve', 'rebuild', 'glass']) delete G.S.tips[k];
+      const T = W.eval('TIPS'); expect(T.delve && T.rebuild && T.glass && !/Elder|Thornback|boss/i.test(T.delve[1] + T.rebuild[1] + T.glass[1]), 'tips missing or name a foe');
+      expect(/level 5/.test(T.level[1]) && /level 5/.test(T.rebuild[1]) && /level 20/.test(T.rebuild[1]), 'the level-up and rebuild tips do not say when buildings come back');
+      // the door page: once
+      W.eval("openSheet('delve')"); expect(queued('delve'), 'no door tip'); W.eval('closeSheet()'); clear();
+      W.eval("openSheet('delve')"); expect(!queued('delve'), 'the door tip came twice'); W.eval('closeSheet()');
+      // a rebuild: the tip follows the repair moment
+      G.S.xp.woodcut = 0; delete G.S.built.lean; G.checkBuilds(); clear();
+      G.S.xp.woodcut = W.eval('XPT[5]'); expect(G.checkBuilds() >= 1 && !queued('rebuild'), 'the rebuild tip came before the repair moment');
+      expect(await waitFor(() => queued('rebuild'), 5000), 'no rebuild tip after the repair moment'); clear();
+      G.S.xp.woodcut = W.eval('XPT[20]'); G.checkBuilds(); await sleep(3000); expect(!queued('rebuild'), 'the rebuild tip came twice');
+      // Burrowglass gear: only once a piece can be made
+      G.S.built.door = 1; G.S.xp.tinker = 0; G.S.bag.burrowglass = 0; W.eval("give('burrowglass',20,0,0,true)"); expect(!queued('glass'), 'glass tip below the Tinkering level');
+      G.S.bag.burrowglass = 0; G.S.xp.tinker = W.eval('XPT[10]'); W.eval('glassTip()'); expect(!queued('glass'), 'glass tip with no Burrowglass');
+      W.eval("give('burrowglass',6,0,0,true)"); expect(queued('glass'), 'no glass tip'); clear(); W.eval("give('burrowglass',6,0,0,true)"); expect(!queued('glass'), 'the glass tip came twice');
+    } finally { clear(); G.S.tips = keep.tips; G.S.set.tips = keep.on; G.S.xp = keep.xp; G.S.built = keep.built; G.S.bag = keep.bag; }
   });
   await check('music: the sequencer turns the village theme into notes and schedules them', () => {
     const err = G.musicCheck('village'); expect(!err.length, 'parse: ' + err.join('; '));
