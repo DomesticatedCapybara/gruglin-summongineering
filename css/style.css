@@ -224,7 +224,7 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 .skc .xb{position:absolute;left:6px;right:6px;bottom:4px;height:4px;border-radius:9px;background:rgba(0,0,0,.5);overflow:hidden}
 .skc .xb>u{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
 .skc.tr{border:2px solid var(--ink);background:#3a4f3e}.skc.tr::after{content:'▶';position:absolute;right:5px;top:3px;font-size:9px;color:var(--ink)}
-.grp:last-child .chips{grid-template-columns:minmax(0,1fr)}
+.grp.sum .chips{grid-template-columns:minmax(0,1fr)}
 .skc{min-width:0}.skc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}.skc .ico{flex:none}
 #tip{bottom:calc(84px + var(--sb))}
 #sheet{bottom:calc(74px + var(--sb));border-bottom:1px solid var(--line);border-radius:20px;padding-bottom:0;max-height:min(70%,640px)}
@@ -468,3 +468,14 @@ body:not(.notrans):not(.calm) #bwrap{animation:none}
 #trfade.dusk{background:linear-gradient(#2b1f45,#5a3550 55%,#c27a4a)}#trfade.calmc{background:#070d0a}
 body:not(.notrans):not(.calm) #bresult .box{animation:bstamp .42s cubic-bezier(.3,1.2,.5,1)}
 @keyframes bstamp{0%{opacity:0;transform:scale(1.5) rotate(-3deg)}45%{opacity:1;transform:scale(.95) rotate(.5deg)}70%{transform:scale(1.02)}100%{transform:none}}
+/* ---- the guide's reveals (PLAN_guide.md phase 2, notes/ui.md "Tips and goals") ---- */
+#menu button[hidden],#cmb[hidden]{display:none}
+/* NEW: dark text on a light tag with a notched corner, so shape and brightness carry it, not hue */
+.skc .newt,#menu button.isnew::after{position:absolute;top:1px;right:1px;padding:1px 3px 1px 6px;font-size:8px;line-height:9px;font-weight:900;letter-spacing:.4px;color:#1a1008;background:#ffe08a;border-radius:0 6px 0 4px;clip-path:polygon(5px 0,100% 0,100% 100%,0 100%,0 5px);pointer-events:none;z-index:2}
+#menu button.isnew::after{content:'NEW';top:3px;right:4px;font-size:9px;line-height:11px}
+.skc .newt{top:-6px;right:0} /* on the chip's top edge, clear of the level number */
+.skc.isnew.tr::after{display:none}
+.skc.isnew{border-color:rgba(255,224,138,.7)}
+.popin{animation:popin .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
+body.calm .popin{animation:popfade .3s ease-out}@keyframes popfade{0%{opacity:0}100%{opacity:1}}

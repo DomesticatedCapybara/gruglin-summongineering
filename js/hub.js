@@ -38,7 +38,7 @@ function callSpirit(g){const G=GRUBS[g];if(lv('summon')<G.lvl||!Object.entries(G
 function huntFoe(k){if(!S.beaten[k]){toast(`Win a battle against a ${FOES[k].n} first`);sfx('no');return}setRegion(foePlace(k));const f=nearestFoe(k);if(f){startFight(f);sfx('tap')}}
 function restoreBurrow(rid){const R=RESTORE[rid];if(!R||R_(rid))return;if(lv(R.req[0])<R.req[1]){toast(`Needs ${SKILLS[R.req[0]].n} ${R.req[1]}`);return}
   if(!Object.entries(R.cost).every(([k,n])=>has(k,n))){toast('Not enough materials');sfx('no');return}setRegion('hub');const o=OBJ.find(o=>o.rid===rid);if(o)startRestore(o)}
-function openSkill(k){if(COMBAT.has(k)){openSheet('hunt');return}openSheet('skill',k)}
+function openSkill(k){NEWSK.delete(k);if(COMBAT.has(k)){openSheet('hunt');return}openSheet('skill',k)}
 // The Play button: a board for whatever you're doing, else the Play sheet (bounties and every board)
 function playNow(){if(task&&task.type==='gather'){openFocus(task.obj.kind);return true}if(task&&task.type==='refine'&&task.obj.kind!=='circle'&&!ITEMS[Object.keys(task.rec.out)[0]].gear){openCraft(task.obj.kind,task.rec.id);return true}if(task&&task.type==='fight'){openBattle(task.foe.kind);return true}return false}
 
@@ -348,9 +348,13 @@ function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow
 /* ---- the skill tray: compact chips by group, folds down to a handle ---- */
 let trayOpen=true,trayKey='';
 function renderTray(){renderNow();const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
-  const key=trayOpen+'|'+cur+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;trayKey=key;
-  $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=trayOpen?'▾ Skills':'▴ Skills';
-  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}">${icoHTML(k,22)}<b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u data-xpb="tray:${k}" style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('');rewardScan($('#trayB'))}
+  guideSync();const shown=Object.keys(SKILLS).filter(skillShown),nw=[...NEWSK].filter(k=>SKILLS[k]);
+  const key=trayOpen+'|'+cur+'|'+shown.join(',')+'|'+nw.join(',')+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;
+  const before=new Set([...$('#trayB').querySelectorAll('.skc')].map(b=>b.dataset.a));trayKey=key;
+  $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=(trayOpen?'▾ Skills':'▴ Skills')+(!trayOpen&&nw.length?' · NEW':'');
+  // the guide (PLAN_guide.md D1): only the skills brought in so far, a group only once it has one; a skill that
+  // arrives this session pops in with a NEW tag (text and a notched corner) until it is tapped
+  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>[gn,ks.filter(k=>shown.includes(k))]).filter(([,ks])=>ks.length).map(([gn,ks])=>`<div class="grp${gn==='Summoning'?' sum':''}"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k)),n=NEWSK.has(k);return`<button class="skc${on?' tr':''}${n?' isnew':''}${n&&before.size&&!before.has(k)?' popin':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}${n?', new':''}">${icoHTML(k,22)}<b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}${n?'<span class="newt" aria-hidden="true">NEW</span>':''}<span class="xb"><u data-xpb="tray:${k}" style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('');rewardScan($('#trayB'))}
 function xpFrac(k){const l=lv(k),x=S.xp[k]||0,a=XPT[l],b=XPT[l+1]||a+1;return l>=MAXL?1:clamp((x-a)/(b-a),0,1)}
 
 /* =================== PAGES: skills, Hunt, Map =================== */
@@ -374,7 +378,7 @@ function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-v
     if(sk==='summon'){h+=`<div class="plh">🔮 ${ST.n}</div>`;let shown=false;
       for(const g of GRUB_ORDER){const G=GRUBS[g];if(S.grubs.includes(g))continue;const lok=lv('summon')>=G.lvl;const can=lok&&Object.entries(G.cost).every(([k,n])=>has(k,n));shown=true;const gl=GOAL.spirit===g;
         h+=`<div class="card${gl?' goal':''}"><div class="gcard"><img src="${lok?portrait(g):portraitSil()}" alt=""><div style="flex:1;min-width:0"><div class="t">${lok?G.n:'???'} <small>${lok?G.title:''}</small>${goalMark(gl)}</div>
-        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${G.act.d}</p><div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:`<p class="muted">Reach Summongineering ${G.lvl} to learn this summoning.</p>`}</div></div></div>`;break}
+        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${actD(g)}</p><div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:`<p class="muted">Reach Summongineering ${G.lvl} to learn this summoning.</p>`}</div></div></div>`;break}
       if(!shown)h+=`<p class="muted small">Every spirit that lingers in Hollowburrow has answered.</p>`;h+=`<div class="plh">🧿 Bind charms</div>`}
     else h+=`<div class="plh">🏡 Hollowburrow · ${ST.n}</div>`;
     for(const r of RECIPES[st]){if(recHidden(r))continue;const out=Object.keys(r.out)[0],lock=lv(sk)<r.lvl,ok=hasInputs(r),on=task&&task.type==='refine'&&task.rec===r,gl=GOAL.rec===r.id&&!on;
@@ -383,23 +387,23 @@ function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-v
   const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp)){const G=GRUBS[sp];h+=`<div class="spc"><img src="${portrait(sp)}" alt=""><div style="flex:1;min-width:0"><b>${G.n}</b> <small>${G.passive}</small>${bondBar(sp)}${inParty(sp)?'<small>In your party.</small>':HOME[sp]&&!homeOf(sp)?'<small>🔮 Drifting by the Circle until it has a home again.</small>':`<small>🛠️ ${JOBS[sp].d} while not in your party.</small>`}</div></div>`}
   return[`${S_.i} ${S_.n}`,h]}
 function stars3(k){return`<span class="st3">${starStr(S.foeStars[k]||0)}</span>`}
-function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatLvl()}</b> · Max hit <b>${maxHit()}</b> · Defense <b>${pDef()}</b> · Max HP <b>${maxHP()}</b> · Foes defeated <b>${S.kills}</b>
+function huntPageHTML(){let h=!skillShown('attack')?`<div class="card small">Max HP <b>${maxHP()}</b> · Max hit <b>${maxHit()}</b><div class="small muted" style="margin-top:4px">Pests have crept into the village. Pick one below and tap Battle.</div></div>`:`<div class="card small">Combat level <b>${combatLvl()}</b> · Max hit <b>${maxHit()}</b> · Defense <b>${pDef()}</b> · Max HP <b>${maxHP()}</b> · Foes defeated <b>${S.kills}</b>
     <div class="cbl">${['attack','strength','defense','vitality'].map(k=>`<span>${icoHTML(k,18)} ${SKILLS[k].n} <b>${lv(k)}</b></span>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Fighting style (trains a skill on auto-hunts):</div><div class="seg sm" style="margin-top:4px">${Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${S.style===k?'● ':''}${icoHTML(v[2],16,'bare')} ${v[1]}</button>`).join('')}</div><div class="small muted" style="margin-top:3px">${(STYLES[S.style]||STYLES.stab)[3]}</div></div>`;
   for(const pl of placeList()){const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${P_.foeSpot?' · '+P_.foeSpot:''}</div>`;
-    for(const k of P_.foes){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;
+    for(const k of P_.foes.filter(foeShown)){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;
       h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><canvas class="fvig" data-vig="foe:${k}" width="192" height="128" role="img" aria-label="${F.n} in its haunt"></canvas><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?`<span class="tag boss">${icoHTML('boss',12,'bare')} BOSS</span>`:''}${tough?`<span class="tag tough">${icoHTML('tough',12,'bare')} TOUGH</span>`:''}${goalMark(gl)}
         <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div></div>
         <div class="bcol"><button class="btn" data-act="battle" data-a="${k}">${icoHTML('hunt',14,'bare')} Battle</button>${on?`<button class="btn alt" data-act="stopT">${icoHTML('stop',14,'bare')} Stop</button>`:bt?`<button class="btn alt" data-act="hunt" data-a="${k}">${icoHTML('auto',14,'bare')} Auto</button>`:`<span class="lk sm" aria-label="Win a battle to unlock auto-hunting">${icoHTML('lock',13,'bare')} Auto</span>`}</div></div>`}}
   h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock ${icoHTML('auto',13,'bare')} Auto: ${esc(meWho())} then hunts it on ${pro('own')} own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
   return['⚔️ Hunt',h]}
-function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl);return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
+function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl&&skillShown(NODES[k].skill));return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.filter(foeShown).map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
   let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Pinch or drag the map to look closer; tap a place on it, or anything below, to open its page.</p>`;
   // Hollowburrow: what's there (spots, foes, stations) and what has been rebuilt; rubble is never named or counted, so
   // the Map never gives away how much is left to rebuild (H4)
   const built=BUILDS.filter(b=>b.tier(S)&&!b.reveal),rubble=BUILDS.filter(b=>!b.tier(S)&&!b.hidden0).length;
   const bAct=b=>b.kind==='burrow'?`data-act="burrow" data-a="${b.rid}"`:b.kind==='camp'?`data-act="mapGo" data-a="root"`:`data-act="openSk" data-a="${b.sk}"`;
-  h+=`<div class="card" id="mp-hub"><div class="mt">🏡 Hollowburrow <small>Home, such as it is.</small></div><div class="small muted">The old warren: the grove, the quarry, the pond, the meadow and Gloom Hollow, with the workshops and the Summoning Circle.</div>${chipsOf('hub')}
+  h+=`<div class="card" id="mp-hub"><div class="mt">🏡 Hollowburrow <small>Home, such as it is.</small></div><div class="small muted">The old warren: ${hubSpots().join(', ').replace(/, ([^,]*)$/,' and $1')}, with the workshops and the Summoning Circle.</div>${chipsOf('hub')}
     <div class="mh">${icoHTML('rebuilt',16,'bare')} Rebuilt <small>${built.length}</small></div><div class="mchips">${built.length?built.map(b=>`<button class="mc bd" ${bAct(b)}><span class="bi">${bIcon(b)}</span>${esc(bName(b))}${b.tier(S)>=2?' <span class="upg" aria-label="upgraded">▲ upgraded</span>':''}</button>`).join(''):'<span class="small muted">Nothing yet. Train your skills and the village comes back.</span>'}</div>
     ${rubble?'<div class="small muted" style="margin-top:6px">🧱 Rubble still lies about the village.</div>':''}
     <div class="mh">🧌 Spirits at home</div><div class="small">${S.grubs.length?S.grubs.map(q=>{const H_=homeOf(q);return`${GRUBS[q].n}: ${inParty(q)?'with you':H_?bName(BUILD_BY[H_[0]]):'by the Circle'}`}).join(' · '):'<span class="muted">The Circle waits for its first spirit.</span>'}</div></div>`;
@@ -410,6 +414,8 @@ function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filte
   if(bTier('door'))h+=`<div class="card" id="mp-door"><div class="mt">🕳️ The Deep Burrows <small>Open</small></div><div class="small muted">A door in the hillside west of the village. The old burrows run deep below it.</div><div style="margin-top:8px"><button class="btn alt" data-sheet="delve">Look inside</button></div></div>`;
   if(deepFound())h+=`<div class="card" id="mp-deep"><div class="mt">🌲 The Deepwood <small>Old trees, older things.</small></div><div class="small muted">Past the Rootway. The creatures here hit hard, so bring food.</div>${chipsOf('deep')}<div style="margin-top:8px"><button class="btn alt" data-act="lore" data-a="waystation">🛖 Fernwhisk's waystation</button></div></div>`;
   return['🗺️ Map',h]}
+// The Hollowburrow spots the player knows (the guide brings them in with their skills; Gloom Hollow with the reveal)
+function hubSpots(){const sp=PLACES.hub.spot,l=Object.keys(sp).filter(skillShown).map(k=>sp[k]);if(huntShown())l.push(PLACES.hub.foeSpot);return l.length?l:['the grove']}
 const HUB_SHEETS={skill:a=>skillPageHTML(a),hunt:()=>huntPageHTML(),map:()=>mapPageHTML()};
 // One-time note for island saves (set by migrate v<3); waits behind the While-you-were-away box.
 function showHubNews(){showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>Welcome home${meName()?', '+esc(meName()):''}</small>Hollowburrow has changed</h1>

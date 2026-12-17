@@ -25,7 +25,7 @@ function boot(){
   restoreTask(S.task);renderTray();icoWarm();
   if(!S.intro){showModal(`<img class="hero" src="${portrait('player',280)}" alt=""><h1><small>Gruglin</small>Summongineering</h1>
     <p>You are the <b>Summongineer</b>, the last Gruglin left in Hollowburrow. The warren was once loud and full, until the King's soldiers came and marched every other Gruglin away down the Bogroad. You were the only one they missed.</p>
-    <p>The burrows stand empty, but the Summoning Circle still hums, and the spirits of the Gruglins who lived and died here still answer it. Gather, refine and fight to collect what the Circle needs, then call those spirits back as companions. Each one brings a passive bonus and an active ability.</p>
+    <p>The burrows stand empty, but the Summoning Circle still hums, and the spirits of the Gruglins who lived and died here still answer it. Gather and refine what the Circle needs, then call those spirits back as companions. Each one brings a passive bonus and an active ability.</p>
     <p class="small muted">Pick a skill from the tray at the bottom, then tap Train and ${esc(meWho())} gets to work. ${esc(meWho(1))} keeps working while you're away.</p>
     <button class="btn" data-act="begin">Begin</button>`)}
   else if(loaded&&loaded.t){catchUp((Date.now()-loaded.t)/1000,true)}

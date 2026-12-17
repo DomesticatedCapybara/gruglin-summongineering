@@ -79,6 +79,19 @@ async function run() {
     expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'the player save changed');
   });
 
+  // The guide (PLAN_guide.md phase 2) hides skills, Hunt and foes from a new save until it brings them in. The checks
+  // below assume an established player, so the test save ends the guide here (as an old save does); the guide checks
+  // near the end start from fresh saves of their own.
+  await check('guide reveals: a new game starts with no Hunt and an intro that never mentions fights', () => {
+    const d = W.document; W.updateHUD();
+    expect(!d.getElementById('modal').hidden && /Summoning Circle/.test(d.getElementById('mBox').textContent), 'no intro modal');
+    expect(!/fight|hunt|battle/i.test(d.getElementById('mBox').textContent), 'the intro mentions fights: ' + d.getElementById('mBox').textContent);
+    expect(d.getElementById('huntBtn').hidden && d.getElementById('cmb').hidden, 'Hunt or the combat level shows on a new game');
+    expect([...d.querySelectorAll('#trayB .skc')].map(b => b.dataset.a).join() === 'woodcut', 'the first tray: ' + d.getElementById('trayB').textContent);
+    G.S.guide.done = 1; W.eval('trayKey=""'); W.updateHUD();
+    expect(!d.getElementById('huntBtn').hidden && d.querySelectorAll('#trayB .skc').length === 13, 'ending the guide did not show everything');
+  });
+
   await check('an invalid swap costs no move; a valid swap does', () => {
     G.openFocus(focusNode()); settle();
     const valid = new Set(G.bAllMoves().map(([a, b]) => a + '|' + b));
@@ -2030,6 +2043,133 @@ async function run() {
           expect(/Clonk/.test(g.t), tag + ': not a Clonk goal: ' + g.t); goCheck(g, tag);
         }
       } finally { useS(s0); }
+    });
+
+    // --- the guide's reveals (phase 2) ---
+    const COMBAT = ['attack', 'strength', 'defense', 'vitality'];
+    const textOf = html => { const el = doc().createElement('div'); el.innerHTML = html; return el.textContent; };
+    const quietFrame = () => { W.eval('closeModal();tipQ=[];curTip=null'); doc().getElementById('tip').hidden = true; };
+    // what the guide should show at its current step, worked out here from the step table (not from the game's own
+    // reveal code): skills of the steps reached, combat after the first win, Hunt after the pantry step, foes in order
+    const expected = () => {
+      const st = W.eval('guideStep()'), GU = W.eval('GUIDE'), i = st ? GU.findIndex(x => x.id === st.id) : GU.length;
+      const sk = new Set(GU.slice(0, i + 1).filter(x => x.sk).map(x => x.sk)), won = Object.keys(G.S.beaten).some(k => G.S.beaten[k]);
+      if (won) COMBAT.forEach(k => sk.add(k));
+      const hunt = i > GU.findIndex(x => x.id === 'co1'), foes = [];
+      if (hunt) foes.push('mudslug'); if (G.S.grubs.includes('gloop') || G.S.beaten.thornback) foes.push('thornback'); if (G.S.beaten.thornback || G.S.beaten.grubcrab) foes.push('grubcrab');
+      return { id: st ? st.id : 'done', sk, hunt, foes };
+    };
+    const hiddenWords = e => {
+      const w = Object.keys(W.eval('SKILLS')).filter(k => k !== 'summon' && !e.sk.has(k)).map(k => W.eval('SKILLS')[k].n)
+        .concat(Object.keys(G.FOES).filter(k => !e.foes.includes(k)).map(k => G.FOES[k].n));
+      if (!e.hunt) w.push('Gloom Hollow', 'fight', 'Fight', 'hunt', 'Hunt', 'battle', 'Battle', 'foe', 'Foe', 'combat', 'Combat');
+      return w;
+    };
+    const scan = (where, text, e) => { for (const w of hiddenWords(e)) expect(!new RegExp('\\b' + w).test(text), e.id + ': ' + where + ' names "' + w + '": ' + text.slice(Math.max(0, text.search(new RegExp('\\b' + w)) - 60)).slice(0, 140)); };
+    // tips that can show at this point: not the Deepwood, delve or boss ones, not a hidden skill's board tip, and
+    // the fight ones only once fights are shown
+    const tipIds = e => Object.keys(W.eval('TIPS')).filter(id => {
+      if (['deep', 'delve', 'glass', 'boss', 'trick_bramblewolf', 'trick_rotstump', 'trick_oldgnarl'].includes(id)) return false;
+      if (id.startsWith('fb_')) return e.sk.has(id.slice(3));
+      if (id.startsWith('trick_')) return e.foes.includes(id.slice(6));
+      if (id === 'fight') return e.sk.has('attack');
+      if (['food', 'faint', 'battle', 'foeread', 'autohunt'].includes(id)) return e.hunt;
+      return true; });
+    const revealScan = e => {
+      quietFrame(); W.eval('trayOpen=true;trayKey="";if(task)stopTask();GOAL=currentGoal()'); W.updateHUD();
+      const chips = [...doc().querySelectorAll('#trayB .skc')].map(b => b.dataset.a).sort();
+      expect(chips.join() === [...e.sk].sort().join(), e.id + ': the tray shows ' + chips.join() + ', expected ' + [...e.sk].sort().join());
+      scan('the tray', doc().getElementById('tray').textContent + ' ' + chips.map(k => doc().querySelector(`#trayB .skc[data-a=${k}]`).getAttribute('aria-label')).join(' '), e);
+      scan('the goal', G.currentGoal().t, e);
+      for (const id of tipIds(e)) scan('the ' + id + ' tip', W.meTip(id).join(' '), e);
+      scan('the Cookpot', W.eval('stationD("cookpot")'), e);
+      G.openSheet('map'); scan('the Map', sheetText() + ' ' + W.eval('hubSpots()').join(' '), e);
+      expect(doc().getElementById('huntBtn').hidden === !e.hunt && doc().getElementById('cmb').hidden === !e.hunt, e.id + ': Hunt shows ' + !doc().getElementById('huntBtn').hidden + ', expected ' + e.hunt);
+      if (e.hunt) { G.openSheet('hunt'); scan('Hunt', sheetText(), e); const rows = [...doc().querySelectorAll('#shBody .hr [data-act=battle]')].map(b => b.dataset.a);
+        expect(rows.join() === e.foes.join(), e.id + ': Hunt lists ' + rows.join() + ', expected ' + e.foes.join()); }
+      scan('the changelog', textOf(W.eval('changelogHTML()')), e);
+      // opening Play finishes the Bounty Board step (i3), so what shows is worked out again after it opens
+      G.S.bounties = []; G.openSheet('play'); const e2 = expected(); scan('the Play sheet and bounties', sheetText(), e2);
+      const bs = []; for (let n = 0; n < 40; n++) bs.push(W.eval('newBounty()').d); scan('a bounty', bs.join(' | '), e2); G.S.bounties = [];
+      G.closeSheet();
+    };
+    await check('guide reveals: at every step, nothing hidden shows in the tray, goal, tips, Map, Hunt, bounties or changelog', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
+      try {
+        useS(freshS()); const seen = [];
+        for (let n = 0; n < 80; n++) {
+          const st = W.eval('guideStep()'); if (!st) break; const e = expected(); seen.push(e.id + (e.hunt ? '+hunt' : '')); revealScan(e); grant(st);
+        }
+        expect(seen.includes('w1') && seen.includes('co1') && seen.includes('h0+hunt') && !seen.includes('co1+hunt'), 'the walk missed the reveal: ' + seen.join(' '));
+      } finally { useS(s0); W.eval('tipQ=' + tq + ';trayKey=""'); W.updateHUD(); }
+    });
+    await check('guide reveals: a skill the guide brings in pops into the tray with a NEW tag; Hunt joins the bar the same way', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); quietFrame(); W.eval('trayOpen=true;trayKey=""'); W.updateHUD();
+        expect(!doc().querySelector('#trayB .skc[data-a=carpentry]'), 'Carpentry shows before its step');
+        G.give('twiglog', 10, 0, 0, true); W.updateHUD();
+        const c = doc().querySelector('#trayB .skc[data-a=carpentry]');
+        expect(c && c.classList.contains('isnew') && c.classList.contains('popin') && c.querySelector('.newt').textContent === 'NEW', 'no NEW tag on Carpentry: ' + (c && c.outerHTML.slice(0, 200)));
+        expect(/new/.test(c.getAttribute('aria-label')), 'the NEW tag is not read out');
+        W.eval('trayOpen=false;trayKey=""'); W.updateHUD(); expect(/NEW/.test(doc().getElementById('trayH').textContent), 'the folded tray does not say NEW');
+        W.eval('trayOpen=true;trayKey=""'); G.openSkill('carpentry'); G.closeSheet(); W.eval('trayKey=""'); W.updateHUD();
+        expect(!doc().querySelector('#trayB .skc[data-a=carpentry]').classList.contains('isnew'), 'the NEW tag stays after opening Carpentry');
+        // the combat reveal: the pantry step done, Hunt pops into the bar with its own NEW tag
+        G.S.guide.step = 'co1'; const g = { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, mudfish: 5, roastfish: 5, chatchet: 1, cpick: 1 };
+        for (const [k, n] of Object.entries(g)) G.S.got[k] = n; G.S.grubs = ['chopsy', 'clonk']; G.S.xp.tinker = W.eval('XPT')[3]; G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, burrow: 1 };
+        W.updateHUD(); const hb = doc().getElementById('huntBtn');
+        expect(!hb.hidden && hb.classList.contains('isnew') && getComputedStyle(hb, '::after').content.includes('NEW'), 'Hunt did not join the bar with a NEW tag');
+        G.openSheet('hunt'); G.closeSheet(); W.updateHUD(); expect(!hb.classList.contains('isnew'), 'Hunt keeps its NEW tag after opening it');
+      } finally { useS(s0); W.eval('trayKey=""'); W.updateHUD(); }
+    });
+    const showsAll = tag => {
+      quietFrame(); W.eval('trayOpen=true;trayKey=""'); W.updateHUD();
+      expect(doc().querySelectorAll('#trayB .skc').length === 13 && !doc().querySelector('#trayB .isnew'), tag + ': the tray does not show all 13 skills');
+      expect(!doc().getElementById('huntBtn').hidden && !doc().getElementById('cmb').hidden, tag + ': Hunt is hidden');
+      expect(W.eval('knownFoes()').join() === 'mudslug,thornback,grubcrab', tag + ': foes ' + W.eval('knownFoes()'));
+      G.openSheet('map'); expect(/Gloom Hollow/.test(sheetText()) && /Copper Rock/.test(sheetText()), tag + ': the Map hides places');
+      G.openSheet('hunt'); expect(doc().querySelectorAll('#shBody .hr').length === 3 && /Combat level/.test(sheetText()), tag + ': Hunt hides foes');
+      expect(/⚔️ Hunt/.test(textOf(W.eval('changelogHTML()'))) && /fights/.test(W.eval('stationD("cookpot")')), tag + ': the changelog or Cookpot is still quiet');
+      G.closeSheet();
+    };
+    await check('guide reveals: Settings -> Guide off (after a confirm) shows everything', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); quietFrame(); G.openSheet('settings'); click('#guideOffBtn');
+        expect(!doc().getElementById('modal').hidden && /Show every skill now\?/.test(doc().getElementById('mBox').textContent), 'no confirm');
+        click('#mBox [data-act=closeModal]'); expect(!G.S.guide.done, 'Keep the guide turned it off');
+        click('#guideOffBtn'); click('#mBox [data-act=guideOffYes]'); expect(G.S.guide.done === 1 && doc().getElementById('modal').hidden, 'the guide is still on');
+        expect(doc().getElementById('guideOffBtn').classList.contains('on'), 'Settings does not show Guide off');
+        showsAll('guide off');
+      } finally { useS(s0); W.eval('trayKey=""'); W.updateHUD(); }
+    });
+    await check('guide reveals: an old save shows everything, exactly as before', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        const m = G.migrate({ v: 8, intro: true, xp: { woodcut: 50 }, set: {}, got: { twiglog: 3 }, bag: { twiglog: 3 }, grubs: [], party: [] });
+        m.set = G.S.set; m.tips = { ...G.S.tips }; useS(m); showsAll('old save');
+      } finally { useS(s0); W.eval('trayKey=""'); W.updateHUD(); }
+    });
+    await check('guide reveals: the bottom bar and tray fit with fewer buttons at 466x590 and 280x653', async () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), d = doc(), app = () => d.getElementById('app').getBoundingClientRect();
+      try {
+        for (const [w, h] of [[466, 590], [280, 653]]) for (const at of ['w1', 'reveal']) {
+          frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(60); W.resize();
+          useS(freshS()); G.S.set.frame = 'off';
+          if (at === 'reveal') { G.S.guide.step = 'co1'; Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, mudfish: 5, roastfish: 5, chatchet: 1, cpick: 1 }); G.S.grubs = ['chopsy', 'clonk']; G.S.xp.tinker = W.eval('XPT')[3]; G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, burrow: 1 }; }
+          quietFrame(); W.eval('trayOpen=true;trayKey=""'); W.updateHUD(); G.hubRender();
+          const tag = w + 'x' + h + ' ' + at, A = app(), bs = [...d.querySelectorAll('#menu button')].filter(b => !b.hidden), mr = d.getElementById('menu').getBoundingClientRect();
+          expect(bs.length === (at === 'w1' ? 4 : 5), tag + ': ' + bs.length + ' buttons');
+          await sleep(600); // the Hunt button's pop-in scales it
+          for (const b of bs) { const r = b.getBoundingClientRect(); expect(b.offsetWidth >= 44 && r.left >= A.left - 1 && r.right <= A.right + 1 && Math.abs(b.offsetHeight - bs[0].offsetHeight) < 1, tag + ': ' + b.dataset.sheet + ' is ' + b.offsetWidth + ' wide'); }
+          expect(Math.abs(bs[bs.length - 1].getBoundingClientRect().right - mr.right) < 2, tag + ': the bar leaves a gap');
+          for (const el of d.querySelectorAll('#tray,#trayB,.grp,.chips,.skc')) { const r = el.getBoundingClientRect(); if (!r.width) continue; expect(el.scrollWidth <= el.clientWidth + 1 && r.right <= A.right + 1, tag + ': ' + (el.id || el.className) + ' overflows'); }
+          if (at === 'w1') { const c = d.querySelector('#trayB .skc'); expect(c.offsetWidth < c.parentNode.offsetWidth / 2, tag + ': a lone chip stretches across its group'); }
+          const nt = d.querySelector('.skc .newt'); if (nt) { const r = nt.getBoundingClientRect(), c = nt.closest('.skc').getBoundingClientRect(), tb = d.getElementById('trayB').getBoundingClientRect(), lv = nt.closest('.skc').querySelector('b').getBoundingClientRect();
+            expect(r.right <= c.right + 4 && r.top >= tb.top && r.bottom <= c.top + 6 && r.right <= A.right, tag + ': the NEW tag is clipped or off its chip'); expect(r.bottom <= lv.top + 1 || r.left >= lv.right - 1, tag + ': the NEW tag covers the level'); }
+        }
+      } finally { frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); useS(s0); W.eval('trayKey=""'); W.updateHUD(); }
     });
   }
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));

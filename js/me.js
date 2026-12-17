@@ -23,7 +23,7 @@ function meTop(){const n=meName(),e=$('#pme'),pc=$('#pcard'),r=$('#pname'),k=n+'
   if(!n)return;pc.style.minWidth=Math.ceil(e.getBoundingClientRect().width+($('#cmb').getBoundingClientRect().width||36)+30)+'px';
   if(r.scrollWidth>r.clientWidth+1)w.classList.add('two')}
 // tip text with your name and pronouns (pumpTips in js/ui.js shows it with textContent)
-function meTip(id){const[t,d]=TIPS[id],n=meName();if(!n)return[t,d];
+function meTip(id){const[t,d]=(TIPS_Q[id]&&!huntShown()&&TIPS_Q[id])||TIPS[id],n=meName();if(!n)return[t,d];
   if(id==='hub')return[`${t}, ${n}`,d.replace('Train works on something idly',`Train puts ${n} to work idly`)];
   if(id==='autohunt')return[t,d.replace('your Summongineer can now hunt it on their own',`${n} can now hunt it on ${pro('own')} own`)];
   return[t,d]}

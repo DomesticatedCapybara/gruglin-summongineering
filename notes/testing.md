@@ -158,6 +158,14 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   layer but still grades; Calm never redraws a still layer; full redraws every third frame. The hub's median frame
   time over 60 frames (every building up) is logged as `hubDraws` (fails only over 12 ms: the pane is noisy; the aim
   is about 4 ms). Skill vignettes take the grade and the soft shadow sprite.
+- The guide's reveals (PLAN_guide.md phase 2): right after boot, a new game has no Hunt button or combat level, a tray
+  of Woodcutting only and an intro with no fights; then the test save sets `S.guide.done` (like an old save), so
+  every other check sees everything. Near the end, a fresh save walks every guide step and at each one compares the
+  tray with the skills the step table has reached, and scans the goal, every tip that can show then, the Cookpot,
+  Map, Hunt (its foes in order), the Play sheet, 40 new bounties and the changelog for a hidden skill, an unknown
+  foe or (before the reveal) Gloom Hollow, fight, hunt, battle, foe or combat. A new skill gets a NEW tag that
+  opening it clears; Hunt joins the bar the same way. Guide off (after its confirm) and an old save show
+  everything. The bar and tray fit with 4 and 5 buttons at 466x590 and 280x653.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

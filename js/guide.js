@@ -59,9 +59,9 @@ function nextNeed(item,qty=1,d=0){const have=S.bag[item]||0;if(have>=qty)return 
   const rf=recipeFor(item);if(rf){const r=rf.r,sk=r.skill;if(lv(sk)<r.lvl)return levelNeed(sk,r.lvl,d+1);
     if(hasInputs(r))return{t:`${GVERB[sk]} ${I.gear?'a ':''}${gPl(I.n,qty)}${pr}`,go:{sk},rec:r.id};
     const batches=Math.ceil((qty-have)/r.out[item]);for(const[k,q]of Object.entries(r.in))if(!has(k,q))return nextNeed(k,q*batches,d+1)}
-  const foes=Object.keys(FOES).filter(k=>FOES[k].drop[0]===item&&placeList().includes(foePlace(k))).sort((a,b)=>FOES[a].lvl-FOES[b].lvl);
+  const foes=Object.keys(FOES).filter(k=>FOES[k].drop[0]===item&&placeList().includes(foePlace(k))&&foeShown(k)).sort((a,b)=>FOES[a].lvl-FOES[b].lvl);
   if(foes.length)return{t:`Hunt ${FOES[foes[0]].n}s for ${gPl(I.n,qty)}${pr}`,go:{sheet:'hunt'},foe:foes[0]};
-  if(item==='ember'){const f=Object.keys(FOES).filter(k=>FOES[k].ember&&!FOES[k].boss&&placeList().includes(foePlace(k))).sort((a,b)=>FOES[b].ember-FOES[a].ember)[0];
+  if(item==='ember'){const f=Object.keys(FOES).filter(k=>FOES[k].ember&&!FOES[k].boss&&placeList().includes(foePlace(k))&&foeShown(k)).sort((a,b)=>FOES[b].ember-FOES[a].ember)[0];
     if(f)return{t:`Hunt ${FOES[f].n}s for ${gPl(I.n,qty)}${pr}`,go:{sheet:'hunt'},foe:f}}
   if(item==='shiny')return{t:`Earn Shinies on the Bounty Board${pr}`,go:{sheet:'play'},ui:'#playBtn'};
   return{t:`Find ${I.n}${pr}`,go:{sheet:'map'}}}
@@ -116,3 +116,38 @@ function chainGoal(){const g=S.got,n=k=>g[k]||0;
   if(deepFound()&&!S.gnarl&&combatLvl()>=18)return{t:'Old Gnarl guards the Deepwood (level 30)',go:{sheet:'hunt'},foe:'oldgnarl'};
   for(const gid of GRUB_ORDER)if(!S.grubs.includes(gid))return spiritGoal(gid);
   return{t:'Every spirit has answered. Keep training!',go:{sheet:'map'}}}
+
+/* =================== REVEALS (phase 2) =================== */
+// While the guide runs, the player sees only what it has brought in so far (PLAN_guide.md choices A1, D1): the tray
+// holds the skills introduced so far, Hunt and the combat skills wait for the reveal (after the pantry step, co1), and
+// foes come in order (D4: FOES[k].show). guideOff() (the guide is done, turned off in Settings, or a save from before
+// it, F1) shows everything, exactly as before. A safety net: a skill with XP, or a foe beaten, always shows.
+const guideOff=()=>!S.guide||!!S.guide.done;
+function guideIdx(){if(guideOff())return GUIDE.length;const st=guideStep();return st?GUIDE_BY[st.id]:GUIDE.length}
+const usedSkill=k=>(S.xp[k]||0)>0;
+const anyBeaten=()=>Object.keys(S.beaten||{}).some(k=>S.beaten[k]);
+function huntShown(){return guideOff()||anyBeaten()||[...COMBAT].some(usedSkill)||guideIdx()>GUIDE_BY.co1}
+function skillShown(k){if(guideOff()||usedSkill(k)||(S.guide.intro||{})[k])return true;
+  if(COMBAT.has(k))return anyBeaten(); // the Combat group joins the tray with the first win (step h1)
+  const i=guideIdx();for(let j=0;j<=i&&j<GUIDE.length;j++)if(GUIDE[j].sk===k)return true;return false}
+function foeShown(k){if(guideOff()||S.beaten[k])return true;const s=FOES[k].show;if(!s)return true;if(!huntShown())return false;
+  return s==='reveal'||(s==='gloop'?S.grubs.includes('gloop'):!!S.beaten[s])}
+// Words that would give away something not yet shown (the surprise-reveal rule); guideHides(text) returns the first
+// one found, or ''. Summongineering is the game's own name, so it never counts.
+function guideHidden(){const w=[];for(const k of Object.keys(SKILLS))if(k!=='summon'&&!skillShown(k))w.push(SKILLS[k].n);
+  for(const k of Object.keys(FOES))if(!knownFoes().includes(k))w.push(FOES[k].n);
+  if(!huntShown())w.push('Gloom Hollow','fight','Fight','hunt','Hunt','battle','Battle','foe','Foe','combat','Combat');return w}
+function guideHides(text){if(guideOff())return'';for(const w of guideHidden())if(new RegExp('\\b'+w).test(text))return w;return''}
+// NEW tags (text and a notched corner, never colour alone): a skill (or the Hunt button) that the guide brought in
+// during this session keeps its tag until it is tapped. guideSync() records each newly shown skill in S.guide.intro.
+const NEWSK=new Set();let guideSynced=false;
+function guideSync(){if(guideOff()){NEWSK.clear();guideSynced=true;return}const gi=S.guide.intro||(S.guide.intro={});
+  const fresh=!Object.values(S.xp).some(x=>x>0); // a brand-new game tags its first skill; a loaded one tags nothing old
+  for(const k of Object.keys(SKILLS))if(!gi[k]&&skillShown(k)){gi[k]=1;if(guideSynced||fresh)NEWSK.add(k)}
+  const hs=huntShown();if(hs&&!gi.hunt){gi.hunt=1;if(guideSynced)NEWSK.add('hunt')}guideSynced=true}
+// Settings -> Guide: Off (one way, after a confirm) ends the guide, so everything shows.
+function guideTurnOff(){if(!S.guide)return;S.guide.done=1;S.guide.step=null;NEWSK.clear();trayKey='';dirtyUI=true;save()}
+// Texts that name fights have a quiet twin (dq) for before the reveal (D3): the Cookpot, Clonk's Rock Toss.
+const stationD=st=>(!huntShown()&&STATIONS[st].dq)||STATIONS[st].d;
+const actD=g=>(!huntShown()&&GRUBS[g].act.dq)||GRUBS[g].act.d;
+const empD=g=>(!huntShown()&&EMP_Q[g])||EMP[g];

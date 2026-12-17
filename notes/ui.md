@@ -20,7 +20,7 @@ is marked `on`: a border and a ▲ notch, not just colour). The old `station`, `
 ## Settings
 
 Sound effects, Music (On / Off and a volume slider, `#mvol`, with its percent in text: notes/audio.md), tips, vibration, board speed, board effects (Full / Calm, notes/board.md), install help, graphics (Lite), preview frame (phone frames for
-testing on a computer), camera zoom, What's new, move your save, start over. Values live in `S.set`.
+testing on a computer), camera zoom, What's new, move your save, start over, and Guide (On / Off, one way: notes "Tips and goals"). Values live in `S.set` (the guide in `S.guide`).
 
 ## Changelog
 
@@ -48,7 +48,29 @@ pulses a button.
   disabled. Texts are short (aim ≤ 48 characters) with progress as ` · 6/10`.
 - **Steps are data:** `done` is `{got}`, `{lv}`, `{own}`, `{seen}`, `{beaten}` or `{spirit}`, and `skip()` passes a
   step that can't apply. Tests grant each kind and walk a fresh save to the end; `line`/`who` wait for phase 3.
-- Phase 1 changes no reveals: the tray, Hunt and Map still show everything (phase 2).
+- **Reveals (phase 2, v1.24, `js/guide.js`).** While the guide runs, the player sees only what it has brought in:
+  - `skillShown(k)`: a step's `sk` shows from that step on; the Combat group with the first win (h1); a skill with XP or in
+    `S.guide.intro` always shows (safety net, so nothing used is ever taken away). The tray drops hidden chips and
+    empty groups.
+  - `huntShown()`: the Hunt button (`#huntBtn`, hidden with `#cmb`) and fight wording come after the pantry step (co1);
+    a win or combat XP also counts. Before the first win the Hunt card shows only Max HP and Max hit (no combat skills).
+  - `foeShown(k)` reads `FOES[k].show` (D4): Mudslug at the reveal, Thornback once Gloop is called, Grubcrab once a
+    Thornback is beaten. `knownFoes()` (Play, bounties), Hunt, Map chips and `nextNeed` all filter by it.
+  - Map: node chips of shown skills only; `hubSpots()` names the known spots in the Hollowburrow line and on the drawn
+    map (Gloom Hollow with the reveal). Bounties and the Play sheet's board lists skip hidden skills; the shop hides
+    Battle Brew until the reveal.
+  - Texts with a quiet twin before the reveal (D3): `stationD` (Cookpot), `actD` / `empD` (Clonk's Rock Toss),
+    `TIPS_Q` (gearboard, through `meTip`). The intro modal and the `gather` tip no longer mention fights or skills.
+  - `guideHides(text)` names the first hidden word in a text (hidden skills except Summongineering, the game's name;
+    unknown foes; before the reveal Gloom Hollow, fight, hunt, battle, foe, combat). The changelog drops lines it
+    flags and skips entries left empty ("Updates" for a flagged title).
+  - **NEW tags:** `guideSync()` (every tray render and HUD tick) records newly shown skills in `S.guide.intro`; one that
+    arrives this session (or the first skill of a brand-new game) goes in `NEWSK`: its chip gets `.isnew`, a NEW text
+    tag with a notched corner and a `popin`, and the folded tray handle says "· NEW". The Hunt button gets the same
+    tag at the reveal. Opening the skill (or Hunt, which clears the combat chips too) removes it.
+  - `guideOff()` (guide done, Settings -> Guide off, or a save from before the guide) shows everything as before.
+    Settings -> Guide Off asks "Show every skill now?" and is one way (`guideTurnOff`).
+  - The reveal *moment* (banner, sound, view swing) is phase 4; here things simply appear.
 
 No tip or goal may say walk or tap the tree (a test checks).
 

@@ -69,10 +69,11 @@ const NODES={
   troutspot:{n:'Gloomtrout Run',skill:'fishing',lvl:20,t:5,xp:40,item:'gloomtrout'},
   wisppatch:{n:'Wispbloom Patch',skill:'forage',lvl:22,t:5,xp:46,item:'wispbloom'},
 };
+// dq: a station's text before the guide's combat reveal (D3), read through stationD() in js/guide.js.
 const STATIONS={
   smelter:{n:'Grub Smelter',d:'Melt ore down into bars.'},
   sawbench:{n:'Sawbench',d:'Saw logs into planks.'},
-  cookpot:{n:'Cookpot',d:'Cook food. Food heals you automatically in fights.'},
+  cookpot:{n:'Cookpot',d:'Cook food. Food heals you automatically in fights.',dq:'Cook food. A full belly keeps you on your feet.'},
   tinker:{n:'Tinker Bench',d:'Build tools and gear. Your best gear is equipped automatically.'},
   circle:{n:'Summoning Circle',d:'Bind charms and call back the spirits of Gruglins who once lived here.'},
 };
@@ -126,10 +127,12 @@ const RECIPES={
     {id:'wispcharm',skill:'summon',lvl:22,t:5,xp:50,in:{wispbloom:2,pelt:1},out:{wispcharm:1}},
   ],
 };
+// show (PLAN_guide.md D4): when a guided player first sees the foe: 'reveal' (the combat reveal), 'gloop' (once
+// Gloop is called) or a foe key (once that foe is beaten). guideOff() shows every foe (js/guide.js foeShown).
 const FOES={
-  mudslug:{n:'Mudslug',lvl:1,hp:8,atk:2,def:0,spd:3,xp:12,drop:['goo',1,1],ember:.06,shiny:[.15,1,1]},
-  thornback:{n:'Thornback',lvl:6,hp:28,atk:4,def:4,spd:2.6,xp:30,drop:['thorn',1,2],ember:.09,shiny:[.25,1,2],spines:1},
-  grubcrab:{n:'Grubcrab',lvl:12,hp:60,atk:8,def:10,spd:2.4,xp:65,drop:['chitin',1,2],ember:.14,shiny:[.35,1,3]},
+  mudslug:{n:'Mudslug',show:'reveal',lvl:1,hp:8,atk:2,def:0,spd:3,xp:12,drop:['goo',1,1],ember:.06,shiny:[.15,1,1]},
+  thornback:{n:'Thornback',show:'gloop',lvl:6,hp:28,atk:4,def:4,spd:2.6,xp:30,drop:['thorn',1,2],ember:.09,shiny:[.25,1,2],spines:1},
+  grubcrab:{n:'Grubcrab',show:'thornback',lvl:12,hp:60,atk:8,def:10,spd:2.4,xp:65,drop:['chitin',1,2],ember:.14,shiny:[.35,1,3]},
   bramblewolf:{n:'Bramblewolf',lvl:18,hp:85,atk:11,def:16,spd:1.9,xp:120,drop:['pelt',1,1],ember:.12,shiny:[.45,2,4]},
   rotstump:{n:'Rotstump',lvl:22,hp:140,atk:13,def:24,spd:3,xp:170,drop:['heartwood',1,2],ember:.15,shiny:[.5,2,5]},
   oldgnarl:{n:'Old Gnarl',lvl:30,hp:800,atk:18,def:30,spd:2.8,xp:950,drop:['gnarlheart',1,1],ember:1,shiny:[1,15,30],boss:1,resp:120},
@@ -140,7 +143,7 @@ const GRUBS={
     passive:'Woodcutting is 20% faster.',act:{n:'Timber!',cd:60,d:'Instantly fells 5 logs from the best tree you can cut.'}},
   clonk:{sk:'mining',lore:'Dug half the tunnels under Hollowburrow. Hums while digging, even as a spirit.',n:'Clonk',title:'the Rockgrub',lvl:4,cost:{copper:10,twigplank:4,grubcharm:4},xp:120,
     look:{skin:'#8fa86a',body:'#5d6470',hat:'helmet',acc:'pick'},
-    passive:'15% chance to mine double ore.',act:{n:'Rock Toss',cd:45,d:'In a fight: hurls a rock for 12 + your max hit. Otherwise: digs up 4 of your best ore.'}},
+    passive:'15% chance to mine double ore.',act:{n:'Rock Toss',cd:45,d:'In a fight: hurls a rock for 12 + your max hit. Otherwise: digs up 4 of your best ore.',dq:'Digs up 4 of your best ore.'}},
   gloop:{sk:'fishing',lore:'Lived more in the pond than out of it. Swears the mudfish remember him.',n:'Gloop',title:'the Pondgrub',lvl:7,cost:{mudfish:8,goo:6,grubcharm:6},xp:200,
     look:{skin:'#5fbfa8',body:'#2f6f88',hat:'snorkel',acc:'none'},
     passive:'Fishing is 15% faster, and Gloop catches a Mudfish on its own every 45 seconds.',act:{n:'Bubble Shield',cd:60,d:'Blocks the next 25 damage for 30 seconds.'}},
@@ -161,6 +164,8 @@ const GRUBS={
     passive:'Gathering skills work 10% faster and give 10% more xp.',act:{n:'Wildcall',cd:120,d:'Doubles gathering speed for 20 seconds.'}},
 };
 const GRUB_ORDER=Object.keys(GRUBS).sort((a,b)=>GRUBS[a].lvl-GRUBS[b].lvl);
+// EMP_Q: the same, before the guide's combat reveal (PLAN_guide.md D3)
+const EMP_Q={clonk:'Rock Toss digs 7 ore.'};
 const EMP={chopsy:'Timber! fells 8 logs.',clonk:'Rock Toss hits twice as hard, or digs 7 ore.',gloop:'Bubble Shield blocks 45.',mendle:'Mossy Mend heals 75%.',pip:'Junk Barrage throws 8 times.',brakka:'Belly Slam hits for 4×.',sparkwick:'Overclock lasts 35 seconds.',fernwhisk:'Wildcall lasts 35 seconds.'};
 const JOBS={
   chopsy:{d:'Chopping in the grove',t:40,at:[9.6,9.3],run:()=>[bestNode('woodcut',0,19).item,1]},

@@ -206,7 +206,7 @@ function mapVig(g){const deep=deepFound();const z=MV.z,ox=MV.x,oy=MV.y;if(g.canv
   g.restore();
   // the known spots, named in ink that grows a little with the zoom but never fills the view
   g.font=`italic 700 ${(8*Math.min(z,1.4)).toFixed(1)}px Georgia,serif`;g.fillStyle='rgba(60,40,20,.75)';g.textAlign='center';g.textBaseline='alphabetic';
-  for(const[t,x,y]of[['the grove',122,140],['the quarry',248,128],['the pond',236,172],['the meadow',150,176],['Gloom Hollow',300,166]]){const[sx,sy]=mapToScr(x,y);if(sx>-60&&sx<MW+60&&sy>-10&&sy<MH+10)g.fillText(t,sx,sy)}
+  const known=hubSpots();for(const[t,x,y]of[['the grove',122,140],['the quarry',248,128],['the pond',236,172],['the meadow',150,176],['Gloom Hollow',300,166]]){if(!known.includes(t))continue;const[sx,sy]=mapToScr(x,y);if(sx>-60&&sx<MW+60&&sy>-10&&sy<MH+10)g.fillText(t,sx,sy)}
   // zoomed in, rebuilt buildings get their names (rubble never does); pins, names and the compass stay one size
   if(z>=1.8){g.font='700 7px system-ui';g.textAlign='center';g.textBaseline='top';for(const[b,x,y]of huts){const[sx,sy]=mapToScr(x,y);g.fillStyle='rgba(241,234,210,.8)';const w=g.measureText(bName(b)).width+4;g.fillRect(sx-w/2,sy+4,w,9);g.fillStyle='#2a2216';g.fillText(bName(b),sx,sy+5)}}
   MAPPINS=mapPins();for(const p of MAPPINS){const[sx,sy]=mapToScr(p.x,p.y);if(sx<-20||sx>MW+20||sy<-20||sy>MH+20)continue;g.save();g.translate(sx,sy);g.fillStyle='#2a2216';g.strokeStyle='#f1ead2';g.lineWidth=1.4;

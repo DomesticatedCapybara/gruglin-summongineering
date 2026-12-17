@@ -2,8 +2,16 @@
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 // Player-facing lines only, and no spoilers: never name a foe, area or mechanic a new player hasn't unlocked.
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
+// While the guide runs (PLAN_guide.md), a line that names something not yet shown (guideHides: a skill, a foe, fights)
+// is left out, and an entry with no line left is skipped, so new players never read ahead.
 'use strict';
 const CHANGELOG=[
+  {v:'1.24',d:'2026-12-16',t:'One step at a time',n:[
+    'New players start small: the skill tray holds only the skills you have met so far, and each new one pops in with a NEW tag.',
+    'The Map, the Bounty Board and this list only talk about what you have already found.',
+    'Settings has a new Guide switch. Turn it off to see every skill at once.',
+    'Saves that began before this version see everything, just as before.',
+  ]},
   {v:'1.23',d:'2026-12-16',t:'Clearer goals',n:[
     'Go always takes you somewhere useful. When a goal needs something you don\'t have yet, it points at the first thing you can do right now, with its row outlined.',
     'New players get a gentler start: one skill leads to the next, each step building on the last.',
@@ -173,5 +181,6 @@ const CHANGELOG=[
     'The game has its own web page and installs to your home screen.',
     'Once opened, it works offline.']}
 ];
-function changelogHTML(){const open=delveOpen();return`<div class="seg" style="margin-bottom:8px"><button data-sheet="settings">‹ Settings</button></div>`+CHANGELOG.map(e=>{const ls=e.n.filter(l=>typeof l==='string'||!l.delve||open).map(l=>typeof l==='string'?l:l.t);
-    return`<div class="card"><div style="font-weight:700">v${e.v} · ${esc(open&&e.td?e.td:e.t)}</div><div class="small muted">${e.d}</div><ul class="small" style="margin:6px 0 0;padding-left:18px">${ls.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join('')}
+function changelogHTML(){const open=delveOpen();return`<div class="seg" style="margin-bottom:8px"><button data-sheet="settings">‹ Settings</button></div>`+CHANGELOG.map(e=>{const ls=e.n.filter(l=>typeof l==='string'||!l.delve||open).map(l=>typeof l==='string'?l:l.t).filter(l=>!guideHides(l));
+    if(!ls.length)return'';const ttl=open&&e.td?e.td:e.t;
+    return`<div class="card"><div style="font-weight:700">v${e.v} · ${esc(guideHides(ttl)?'Updates':ttl)}</div><div class="small muted">${e.d}</div><ul class="small" style="margin:6px 0 0;padding-left:18px">${ls.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join('')}
