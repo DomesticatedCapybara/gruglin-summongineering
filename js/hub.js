@@ -245,7 +245,7 @@ const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l
 function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
   return`<div class="lvc"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
 const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
-function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: your Gruglin at work"></canvas>`+levelCard(sk);
+function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: ${esc(meName()||'your Gruglin')} at work"></canvas>`+levelCard(sk);
   if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;
       const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${pl==='hub'&&P_.spot[sk]?' · '+P_.spot[sk]:''}</div>`;
       for(const k of kinds){const N_=NODES[k],lock=lv(sk)<N_.lvl,on=task&&task.type==='gather'&&task.obj.kind===k,gl=GOAL.node===k&&!on;
@@ -272,7 +272,7 @@ function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatL
       h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><canvas class="fvig" data-vig="foe:${k}" width="192" height="128" role="img" aria-label="${F.n} in its haunt"></canvas><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?'<span class="tag boss">👑 BOSS</span>':''}${tough?'<span class="tag tough">⚠ TOUGH</span>':''}${goalMark(gl)}
         <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div></div>
         <div class="bcol"><button class="btn" data-act="battle" data-a="${k}">⚔️ Battle</button>${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:bt?`<button class="btn alt" data-act="hunt" data-a="${k}">🔁 Auto</button>`:`<span class="lk sm" aria-label="Win a battle to unlock auto-hunting">🔒 Auto</span>`}</div></div>`}}
-  h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock 🔁 Auto: your Summongineer then hunts it on their own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
+  h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock 🔁 Auto: ${esc(meWho())} then hunts it on ${pro('own')} own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
   return['⚔️ Hunt',h]}
 function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filter(k=>nodePlace(k)===pl);return`<div class="mchips">${nodes.map(k=>{const N_=NODES[k];return`<button class="mc" data-act="openSk" data-a="${N_.skill}"><img src="${nodeThumb(k)}" alt="">${N_.n}</button>`}).join('')}${PLACES[pl].foes.map(k=>`<button class="mc" data-sheet="hunt"><img src="${foePortrait(k)}" alt="">${FOES[k].n}</button>`).join('')}</div>`};
   let h=`<canvas class="vig mapc" data-vig="map:" width="748" height="400" role="img" aria-label="A map of the places you know"></canvas><p class="small muted" style="margin:0 2px 8px">The places you know. Pinch or drag the map to look closer; tap a place on it, or anything below, to open its page.</p>`;
@@ -293,7 +293,7 @@ function mapPageHTML(){const chipsOf=(pl)=>{const nodes=Object.keys(NODES).filte
   return['🗺️ Map',h]}
 const HUB_SHEETS={skill:a=>skillPageHTML(a),hunt:()=>huntPageHTML(),map:()=>mapPageHTML()};
 // One-time note for island saves (set by migrate v<3); waits behind the While-you-were-away box.
-function showHubNews(){showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>Welcome home</small>Hollowburrow has changed</h1>
+function showHubNews(){showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>Welcome home${meName()?', '+esc(meName()):''}</small>Hollowburrow has changed</h1>
     <p>No more walking. The village is your home base now, and everything you had came with you.</p>
     <p class="small">Pick a skill from the tray at the bottom to open its page: <b>Train</b> works on something idly, <b>🎲 Focus</b> plays a board. <b>⚔️ Hunt</b> lists foes and <b>🗺️ Map</b> lists places. Drag the village to look around and pinch to zoom.</p>
     <button class="btn" data-act="hubNews">Let's go</button>`);}

@@ -1513,6 +1513,93 @@ async function run() {
     expect(!dq('#meCv') && G.S.meAsk === 0 && G.S.me.name === '', 'the card showed again on the next load');
     quietTips();
   });
+  // --- name and pronouns in text (PLAN_character.md C3, js/me.js) ---
+  await check('character C3: pro() gives each look\'s words', () => {
+    const want = { g: 'she her her hers herself s is has', b: 'he him his his himself s is has', t: 'they them their theirs themself  are have' };
+    for (const k of ['g', 'b', 't']) { const got = ['they', 'them', 'own', 'owns', 'self', 's', 'is', 'has'].map(f => W.eval(`pro(${JSON.stringify(f)},${JSON.stringify(k)})`)).join(' '); expect(got === want[k], k + ': ' + got); }
+    const keep = G.S.me;
+    try { G.S.me = null; expect(W.eval('pro("own")') === 'their' && W.eval('meWho()') === 'your Summongineer' && W.eval('meWho(1)') === 'Your Summongineer', 'no look should say their / your Summongineer');
+      W.eval('setMe({name:"Snib",look:"b",st:"brow",skin:"moss"})'); expect(W.eval('pro("own")') === 'his' && W.eval('meWho(1)') === 'Snib', 'Boy: ' + W.eval('pro("own")'));
+    } finally { G.S.me = keep; W.eval('for(const k in portraits)delete portraits[k]'); }
+  });
+  await check('character C3: the top bar shows "Name · rank", the rank alone with no name, and fits at 390x780 and 466x590', () => {
+    const keep = { me: G.S.me, xp: G.S.xp.summon, w: frame.style.width, h: frame.style.height }, hud = () => W.eval('updateHUD()'), r = s => dq(s).getBoundingClientRect();
+    try {
+      G.S.me = null; hud(); expect(dq('#pme').hidden && !dq('#pcard').classList.contains('named') && dq('#pname').textContent === 'Summongineer', 'no name: not the rank alone');
+      W.eval('setMe({name:"Mugbottle",look:"g",st:"braids",skin:"moss"})'); hud();
+      expect(!dq('#pme').hidden && dq('#pme').textContent === 'Mugbottle' && dq('#pcard').classList.contains('named') && dq('#pname').textContent === 'Summongineer', 'name not shown: ' + dq('#pcard .nm').textContent);
+      const cs = e => W.getComputedStyle(dq(e));
+      W.eval('setMe({name:"Tok"})'); hud(); expect(!dq('#pcard .who').classList.contains('two') && W.getComputedStyle(dq('#pname'), '::before').content.includes('·'), 'a short name: the rank is not on the same line after a middle dot');
+      W.eval('setMe({name:"Mugbottle"})'); hud();
+      expect(parseFloat(cs('#pme').fontSize) > parseFloat(cs('#pname').fontSize) && +cs('#pme').fontWeight > +cs('#pname').fontWeight && cs('#pname').textOverflow === 'ellipsis', 'the name and rank differ by colour alone, or the rank does not shorten');
+      let x = 0; while (G.lv('summon') < 15) { x += 200; G.S.xp.summon = x; } hud();
+      expect(dq('#pname').textContent === 'Warren Keeper', 'rank: ' + dq('#pname').textContent);
+      for (const nm of ['Mugbottlewicks', 'Wwwwwwwwwwwwww']) {
+        W.eval(`setMe({name:${JSON.stringify(nm)}})`); hud();
+        for (const [w, h] of [[390, 780], [466, 590]]) {
+          frame.style.width = w + 'px'; frame.style.height = h + 'px';
+          const pm = dq('#pme'), pc = r('#pcard'), a = r('#action'), gb = r('#gearBtn');
+          expect(pm.scrollWidth <= pm.clientWidth + 1 && r('#pme').right <= pc.right, `${nm} at ${w}x${h}: the name is cut`);
+          expect(r('#cmb').right <= pc.right + 1, `${nm} at ${w}x${h}: the combat level spills out`);
+          const rk = dq('#pname'); expect(dq('#pcard .who').classList.contains('two') && rk.scrollWidth <= rk.clientWidth + 1 && r('#pname').top >= r('#pme').bottom - 2, `${nm} at ${w}x${h}: the rank is not whole on its own line`);
+          expect(a.left >= pc.right && a.width >= 80 && gb.right <= W.innerWidth + 1, `${nm} at ${w}x${h}: the action card is squeezed off (${Math.round(a.width)} px, gear at ${Math.round(gb.right)})`);
+        }
+      }
+      W.eval('setMe({name:""})'); hud(); expect(dq('#pme').hidden && !dq('#pcard').classList.contains('named') && !dq('#pcard').style.minWidth, 'clearing the name leaves the wide card');
+    } finally { frame.style.width = keep.w; frame.style.height = keep.h; G.S.me = keep.me; G.S.xp.summon = keep.xp; hud(); W.eval('for(const k in portraits)delete portraits[k]'); }
+  });
+  await check('character C3: the three pronoun lines use each look\'s word and your name', () => {
+    const keep = G.S.me;
+    try {
+      for (const [k, own, st] of [['g', 'her', 'braids'], ['b', 'his', 'brow'], ['t', 'their', 'cone']]) {
+        W.eval(`setMe({name:"Mug O'Wick",look:"${k}",st:"${st}",skin:"moss"})`);
+        const help = W.eval('[].concat(huntPageHTML()).join(" ")'); expect(help.includes(`Mug O&#39;Wick then hunts it on ${own} own`), k + ' hunt help: ' + (help.match(/unlock 🔁 Auto:[^.]*/) || [''])[0]);
+        const t = W.eval('meTip("autohunt")')[1]; expect(t.includes(`so Mug O'Wick can now hunt it on ${own} own`), k + ' tip: ' + t);
+        strong(); G.openBattle('mudslug'); settle(); W.eval('bResult(true,3,{},"",true)');
+        const res = dq('#bresult').textContent; expect(res.includes(`Mug O'Wick can now hunt them on ${own} own.`), k + ' result: ' + res);
+        G.bClose();
+      }
+      G.S.me = null; strong(); G.openBattle('mudslug'); settle(); W.eval('bResult(true,3,{},"",true)');
+      expect(dq('#bresult').textContent.includes('Your Summongineer can now hunt them on their own.'), 'no name: ' + dq('#bresult').textContent); G.bClose();
+      expect(W.eval('[].concat(huntPageHTML()).join(" ")').includes('your Summongineer then hunts it on their own,') && W.eval('meTip("autohunt")')[1] === W.eval('TIPS.autohunt[1]'), 'no name: the help text or tip changed');
+    } finally { if (G.B) G.bClose(); G.S.me = keep; W.eval('for(const k in portraits)delete portraits[k]'); }
+  });
+  await check('character C3: every name line uses the name, and falls back to today\'s words without one', () => {
+    const keep = G.S.me, small = () => dq('#mBox h1 small').textContent;
+    const lines = () => {
+      const o = {}; W.eval('showHubNews()'); o.home = small(); W.eval('closeModal()');
+      G.trainNode(focusNode()); W.eval('catchUp(1800,true)'); o.away = modalUp() ? small() : '(no away box)'; W.eval('closeModal()');
+      o.hub = W.eval('meTip("hub")').join(' | '); o.intro = W.eval('meWho()') + ' / ' + W.eval('meWho(1)');
+      G.openSheet('shop'); o.robe = (dq('#shBody').textContent.match(/A new robe color for [^.]*\./) || [''])[0]; G.closeSheet();
+      G.openSkill('woodcut'); o.aria = dq('#shBody canvas.vig').getAttribute('aria-label'); G.closeSheet();
+      strong(); G.openBattle('mudslug'); settle(); G.bHUD(true); o.bar = dq('#bptxt').textContent; G.bClose();
+      return o;
+    };
+    try {
+      G.S.me = null; const a = lines();
+      expect(a.home === 'Welcome home' && a.away === 'While you were away' && a.hub === W.eval('TIPS.hub.slice(0,2).join(" | ")') && a.intro === 'your Summongineer / Your Summongineer'
+        && a.robe === 'A new robe color for your Summongineer.' && /: your Gruglin at work$/.test(a.aria) && /^\d+ \/ \d+/.test(a.bar), 'no-name fallback: ' + JSON.stringify(a));
+      W.eval(`setMe({name:"Mug O'Wick",look:"g",st:"bow",skin:"fern"})`); const b = lines();
+      expect(b.home === "Welcome home, Mug O'Wick" && b.away === "While you were away, Mug O'Wick…" && b.hub.startsWith("Welcome to Hollowburrow, Mug O'Wick | ") && b.hub.includes("Train puts Mug O'Wick to work idly")
+        && b.robe === "A new robe color for Mug O'Wick." && /: Mug O'Wick at work$/.test(b.aria) && /^Mug O'Wick \d+ \/ \d+/.test(b.bar), 'with a name: ' + JSON.stringify(b));
+    } finally { if (G.B) G.bClose(); W.eval('closeModal()'); G.closeSheet(); quietTips(); G.S.me = keep; W.eval('for(const k in portraits)delete portraits[k]'); }
+  });
+  await check('character C3: the battle portrait draws your Gruglin beside the HP bar', () => {
+    const keep = G.S.me;
+    try {
+      for (const m of [null, { name: 'Snib', look: 'b', st: 'chunky', skin: 'bog' }]) {
+        G.S.me = m; W.eval('for(const k in portraits)delete portraits[k]');
+        strong(); G.openBattle('mudslug'); settle(); G.bHUD(true);
+        const im = dq('#bpimg'), src = im.getAttribute('src'); expect(src && src.startsWith('data:image/png') && src === W.eval('portrait("player",80)'), 'no portrait: ' + String(src).slice(0, 30));
+        const ir = im.getBoundingClientRect(), br = dq('#bplayer .pbar').getBoundingClientRect();
+        expect(Math.round(ir.width) === 40 && ir.right <= br.left && Math.abs((ir.top + ir.bottom) / 2 - (br.top + br.bottom) / 2) < 6, 'the portrait is not a 40 px picture beside the HP bar');
+        const c = W.document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'), img = new W.Image(); img.src = src;
+        G.bClose();
+        if (img.complete && img.naturalWidth) { x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, 80, 80).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; expect(n > 600, 'the portrait is blank'); }
+      }
+    } finally { if (G.B) G.bClose(); G.S.me = keep; W.eval('for(const k in portraits)delete portraits[k]'); }
+    expect(!errs.length, errs.join(' | '));
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

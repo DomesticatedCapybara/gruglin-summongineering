@@ -1,7 +1,7 @@
 // Gruglin Summongineering: Shared helpers and constants used by every other script.
 // Classic script; all js/ files share one top-level scope (notes/code.md).
 'use strict';
-const VERSION='1.15';
+const VERSION='1.16';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);

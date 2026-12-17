@@ -5,8 +5,28 @@
 'use strict';
 const ME_MAX=14;
 const ME_LOOKN={g:'Girl',b:'Boy',t:'Either'};
-// [the button's small text, his/her/their, him/her/them]: only the card's own preview line uses these (C3 adds pro())
-const ME_PRO={g:['she / her','her','her'],b:['he / him','his','him'],t:['they / them','their','them']};
+// pronouns (C3): pro('they') she/he/they, pro('them') her/him/them, pro('own') her/his/their, pro('owns'), pro('self'),
+// and verb helpers for a "they" subject: pro('s') '' for they ("she hunts", "they hunt"), pro('is'), pro('has'), pro('was').
+// look defaults to yours (meOf().look); the card passes its draft look. New third-person lines must use this.
+const PRO={they:['she','he','they'],them:['her','him','them'],own:['her','his','their'],owns:['hers','his','theirs'],self:['herself','himself','themself'],
+  s:['s','s',''],es:['es','es',''],is:['is','is','are'],has:['has','has','have'],was:['was','was','were']};
+function pro(k,look){const i={g:0,b:1,t:2}[look||meOf().look];return PRO[k]?PRO[k][i==null?2:i]:''}
+// your name, or the fallback words when there is none (raw text: esc() it for HTML, not for textContent)
+const meName=()=>meOf().name;
+const meWho=cap=>meName()||(cap?'Your Summongineer':'your Summongineer');
+// the top bar (js/ui.js sets the rank in #pname): "Name · rank", the rank alone with no name
+// #pcard is 170 px with a name; a very wide name widens it instead of being cut. When the rank does not fit whole
+// beside the name, it moves to a small second line under it (.two) and shortens there only if it must.
+let meTopK='';if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{meTopK=''});
+function meTop(){const n=meName(),e=$('#pme'),pc=$('#pcard'),r=$('#pname'),k=n+'|'+r.textContent+'|'+$('#cmb').textContent;if(!e||k===meTopK)return;meTopK=k;
+  e.textContent=n;e.hidden=!n;pc.classList.toggle('named',!!n);const w=pc.querySelector('.who');w.classList.remove('two');pc.style.minWidth='';
+  if(!n)return;pc.style.minWidth=Math.ceil(e.getBoundingClientRect().width+($('#cmb').getBoundingClientRect().width||36)+30)+'px';
+  if(r.scrollWidth>r.clientWidth+1)w.classList.add('two')}
+// tip text with your name and pronouns (pumpTips in js/ui.js shows it with textContent)
+function meTip(id){const[t,d]=TIPS[id],n=meName();if(!n)return[t,d];
+  if(id==='hub')return[`${t}, ${n}`,d.replace('Train works on something idly',`Train puts ${n} to work idly`)];
+  if(id==='autohunt')return[t,d.replace('your Summongineer can now hunt it on their own',`${n} can now hunt it on ${pro('own')} own`)];
+  return[t,d]}
 const meStName=(look,st)=>st==='cone'?'Cone hat':PLOOKS[look][st];
 // random names: two halves, never a spirit's name or a rank title
 const ME_NA=['Mug','Snib','Bog','Twig','Nob','Fen','Wort','Grizz','Tok','Zib','Plunk','Wib','Dob','Moss','Burr','Sprig','Nettle','Gub','Ploo','Snarf','Tib','Mulch','Pudd','Rook'];
@@ -38,10 +58,10 @@ function openMe(mode){const m=meOf();meMode=mode;
     <p class="melater">Change this any time: tap your Gruglin, or ⚙️ Settings → You.</p></div>`);
   meSync()}
 function meSync(){if(!meD||!$('#meCv'))return;const on=(a,b)=>a===b?' class="on" aria-pressed="true"':' aria-pressed="false"';
-  $('#meLook').innerHTML=['g','b','t'].map(k=>`<button data-me="look" data-v="${k}"${on(meD.look,k)}>${ME_LOOKN[k]}<small>${ME_PRO[k][0]}</small></button>`).join('');
+  $('#meLook').innerHTML=['g','b','t'].map(k=>`<button data-me="look" data-v="${k}"${on(meD.look,k)}>${ME_LOOKN[k]}<small>${pro('they',k)} / ${pro('them',k)}</small></button>`).join('');
   $('#meSt').innerHTML=Object.keys(PLOOKS[meD.look]).map(k=>`<button data-me="st" data-v="${k}"${on(meD.st,k)}>${meStName(meD.look,k)}</button>`).join('');
   $('#meSkin').innerHTML=Object.entries(PSKINS).map(([k,[n,c]])=>`<button data-me="skin" data-v="${k}"${on(meD.skin,k)}><i style="background:${c}"></i>${n}</button>`).join('');
-  const bad=meCheck(meD.name),nm=meD.name.trim(),[,pos,obj]=ME_PRO[meD.look];
+  const bad=meCheck(meD.name),nm=meD.name.trim(),pos=pro('own',meD.look),obj=pro('them',meD.look);
   $('#meCnt').textContent=`${meD.name.length} / ${ME_MAX}`;$('#meMsg').textContent=bad&&nm?'⚠ '+bad:'';
   $('#meName').setAttribute('aria-invalid',bad?'true':'false');$('#meOk').disabled=!!bad;
   $('#mePro').innerHTML=bad?esc(nm?bad:'Type a name, or tap 🎲 Roll.'):`<b>${esc(nm)}</b> picks up ${pos} staff-wrench. Hollowburrow needs ${obj}.`;

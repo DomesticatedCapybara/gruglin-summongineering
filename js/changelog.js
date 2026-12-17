@@ -4,6 +4,12 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.16',d:'2026-12-16',t:'Your name, everywhere',n:[
+    'Your Gruglin\'s name shows at the top of the screen, with your rank beside or under it.',
+    'Your portrait sits beside your HP bar on every board, with your name on the bar.',
+    'Hollowburrow greets you by name, and the lines about your Gruglin say she, he or they to match the look you picked.',
+    'Change your name or look any time: tap your Gruglin, or ⚙️ Settings → You.',
+  ]},
   {v:'1.15',d:'2026-12-16',t:'Who are you? And short screens',n:[
     'Name your Gruglin: pick a name, a look (girl, boy or either), a style and a skin.',
     'Change it any time: tap your Gruglin in the village, or ⚙️ Settings → You.',

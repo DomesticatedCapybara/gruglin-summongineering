@@ -273,3 +273,25 @@ for `meAsk` 1 (ask) or 2 (new) when the intro is done, no board or delve is open
 (after the away and welcome-home boxes) and after a click on a `closeModal` or `hubNews` button, so it always waits
 behind those boxes. **Settings -> You** (`meRowHTML()`, the first row of Settings) shows your portrait, name and look
 with a Change button. A tip showing when the card opens goes back to the front of the queue and shows after it.
+
+## Name and pronouns in text (PLAN_character.md C3)
+
+Helpers in `js/me.js`: `meName()` (your name, or `''`), `meWho(cap)` (the name, else "your Summongineer" / "Your
+Summongineer") and `pro(k,look)`: `they` she/he/they, `them` her/him/them, `own` her/his/their, `owns`, `self`, and verb
+helpers for a "they" subject (`s` gives `''` for they, `is`, `has`, `was`). `look` defaults to yours; no `S.me` reads as
+Either. **New third-person lines must use `pro()`** and say the name through `meWho()`, so they fall back to today's words.
+These return raw text: `esc()` them in HTML, not in `textContent` (esc there would show `&#39;` for a name like O'Mug).
+
+- **Top bar:** `<b id="pme">` before `#pname` (still the rank, set in `updateHUD`); `meTop()` shows it and adds
+  `#pcard.named` (170 px). The name is 12 px and weight 900; the rank is 10 px, grey, after a `·` and shortens with an
+  ellipsis. When the rank does not fit whole beside the name, `meTop()` adds `.two` to `.who` and the rank moves to a small
+  second line under the name, with no dot. A very wide name sets `#pcard` `min-width` so the name is never cut. No name:
+  the rank alone, 146 px. `meTop()` re-measures only when the name, rank or combat level text changes (and once fonts load).
+- **Pronoun lines:** the auto-hunt line in `bResult` (`js/board.js`), the Hunt help text (`huntPageHTML`) and the
+  `autohunt` tip. Each says `meWho()` as the subject, so the verb stays singular for every look.
+- **Name lines** (each falls back without a name): the `hub` tip title "Welcome to Hollowburrow, Name" and its Train
+  sentence (`meTip()`, used by `pumpTips`), the welcome-home and away headings, the intro's Train line (`meWho`; a new
+  game has no name yet there), the robe line at the Rummage Cart (its `d` is a function), `#bptxt` "Name 14 / 20" (the name in a smaller `.bpn` span with a gap) and
+  the skill scene's aria-label "Name at work".
+- **Battle portrait:** `<img id="bpimg">` in `#bplayer`, 40 px, round, beside the HP bar on every board; `bHUD` sets it
+  to `portrait('player',80)` (cleared with the cache when your look changes).

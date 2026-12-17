@@ -25,3 +25,17 @@
 .mefoot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #modal .mecard .melater{text-align:center;margin:6px 0 0;font-size:11px;color:var(--mute)}
 @media (max-height:620px){#modal .mecard h1{font-size:20px;margin-bottom:4px}.mesec{margin:6px 2px 3px}#meCv{width:84px;height:84px}#modal .mefoot .btn{padding:10px 22px;margin-top:6px}}
+/* C3: "Name · rank" in the top bar. The name is bold and bigger; the rank is smaller, dimmer and shortens first. */
+#pcard.named{width:170px}
+#pcard .who{display:flex;align-items:baseline;gap:4px;min-width:0;overflow:hidden}
+#pme{flex:none;font-weight:900;font-size:12px}
+#pcard.named #pname{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:700;color:var(--mute)}
+#pcard.named #pname::before{content:'\00B7\00A0'}
+#pcard #cmb{flex:none}
+#pcard .who.two{flex-direction:column;align-items:flex-start;gap:0}
+#pcard.named .who.two #pname{max-width:100%;line-height:1.1}
+#pcard.named .who.two #pname::before{content:none} /* on its own line the rank needs no dot */
+/* C3: your portrait beside the HP bar on boards */
+#bplayer{display:flex;align-items:center;gap:8px}#bplayer .pbar{flex:1;min-width:0}
+#bptxt .bpn{font-size:10px;font-weight:700;opacity:.85;margin-right:8px;letter-spacing:.2px}
+#bpimg{width:40px;height:40px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 70%,#3b5a40,#16221a);border:1px solid var(--line)}

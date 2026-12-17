@@ -1,6 +1,6 @@
 # PLAN_character: your Gruglin's name and look
 
-Status: **C1 and C2 built (look, save and the card); C3 next.** Mockup: `mockups/gruglin_c0.html`. In C1 a style id is a word
+Status: **C1, C2 and C3 built (look, save, the card, name and pronouns in text).** Mockup: `mockups/gruglin_c0.html`. In C1 a style id is a word
 (`braids`, `bow`, `hood`, `brow`, `floppy`, `chunky`, `cone`) stored as `S.me.st`, not a mockup letter.
 
 Today the player's Gruglin has no name. The top bar shows a rank title (`#pname` in `js/ui.js`:
@@ -77,7 +77,7 @@ inner detail, so none of them is the only cue in any option.
   after a middle dot. The rank shortens with an ellipsis when it doesn't fit, never the name.
   `#pcard` grows from 146 to about 170 px wide; the action card beside it shrinks.
   A save with no name shows the rank alone, as today.
-- **Banners and modals that speak to you** (proposal; Andy can cut any):
+- **Banners and modals that speak to you.** Andy (2026-12-16): "Keep all seven". All ship in C3:
   - The intro's last line, after the card: "Welcome to Hollowburrow, Name."
   - Welcome-home modal (`showHubNews`, `js/hub.js`): "Welcome home, Name".
   - While-you-were-away modal (`js/save.js`): "While you were away, Name…" as the small heading.

@@ -519,7 +519,7 @@ function bResult(won,stars,loot,line,first,extra=''){const el=$('#bresult');cons
     ${won?`<div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>`:`<p class="muted">The ${esc(B.F.n)} was too much this time. Match Moss to heal and Stone to block, or come back stronger.</p>`}
     ${Object.keys(loot).length?`<div class="gains">${Object.entries(loot).map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}</div>`:''}
     ${line?`<p class="small">${line}</p>`:''}${extra?`<p class="small" style="color:var(--gold)">${extra}</p>`:''}
-    ${first?`<p class="small" style="color:var(--gold)">Auto-hunt unlocked for ${esc(B.F.n)}s! Your Summongineer can now hunt them on their own.</p>`:''}
+    ${first?`<p class="small" style="color:var(--gold)">Auto-hunt unlocked for ${esc(B.F.n)}s! ${esc(meWho(1))} can now hunt them on ${pro('own')} own.</p>`:''}
     <div class="row">${isB&&B.delve?'':isB?`<button class="btn alt" data-act="bAgain">${won?'Battle again':'Try again'}</button>${S.beaten[B.kind]?`<button class="btn alt" data-act="bAuto">Auto-hunt</button>`:''}`:`<button class="btn alt" data-act="bAgainF">Play again</button>`}<button class="btn" data-act="bDone">Done</button></div></div>`;
   if(B.fl&&B.fl.length)B.resWait=1;else el.hidden=false;dirtyUI=true}
 function bMechText(){const sk=B.theme,tn=e=>tName(e,sk);
@@ -534,8 +534,8 @@ function bHUD(force){if(!B)return;bRushBtn();const isB=B.mode==='battle',PD=B.pe
   $('#btitle').textContent=isB?`${B.F.n} · level ${B.F.lvl}`:`${B.sprite?'Workshop':'Focus'}: ${B.N.n}`;
   const bar=$('#bebar');if(isB){bar.style.width=clamp(EH/(Math.round(B.F.hp*(B.F.boss?2.2:3.5))),0,1)*100+'%';$('#betxt').textContent=`${Math.max(0,Math.ceil(EH))} HP`;$('#bsub').textContent=B.delve?dBattleSub():''}
   else{const st=FOCUS_STARS.filter(t=>SC>=t).length,nx=FOCUS_STARS[st];bar.style.width=clamp(SC/FOCUS_STARS[2],0,1)*100+'%';$('#betxt').textContent=`${SC} pts ${'★'.repeat(st)}`;$('#bsub').textContent=`${Math.max(0,B.max-B.moves)} moves left · match ${THEME[B.theme].tgt}${bMechText()}${nx?` · next ★ ${nx}`:''}`}
-  $('#bpbar').style.width=isB?clamp(PH/B.pmax,0,1)*100+'%':'100%';$('#bptxt').textContent=isB?`${Math.max(0,Math.ceil(PH))} / ${B.pmax}${BL>0?` · 🛡 ${BL}`:''}`:`Mastery ${'★'.repeat(S.mastery[B.node]||0)||'none yet'}`;
-  $('#bplayer').hidden=!isB&&false;
+  $('#bpbar').style.width=isB?clamp(PH/B.pmax,0,1)*100+'%':'100%';{const bt=$('#bptxt'),h=isB?`${meName()?`<span class="bpn">${esc(meName())} </span>`:''}${Math.max(0,Math.ceil(PH))} / ${B.pmax}${BL>0?` · 🛡 ${BL}`:''}`:`Mastery ${'★'.repeat(S.mastery[B.node]||0)||'none yet'}`;if(bt.dataset.h!==h){bt.dataset.h=h;bt.innerHTML=h}}
+  $('#bplayer').hidden=!isB&&false;{const pi=$('#bpimg'),pu=portrait('player',80);if(pi&&pi.getAttribute('src')!==pu)pi.src=pu}
   const sp=$('#bspirits');const key=S.party.join(',');if(force||sp.dataset.k!==key){sp.dataset.k=key;sp.innerHTML=S.party.length?S.party.map(g=>`<button class="bsp" data-bsp="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><i class="ring"></i><b class="tap">TAP</b><span>${GRUBS[g].act.n}</span><em><img src="${tileIconURL(GEL[g])}" alt="${ELN[GEL[g]]}"></em></button>`).join(''):`<p class="small muted">Spirits in your party charge up here when you match their tiles.</p>`}
   for(const b of sp.querySelectorAll('.bsp')){const g=b.dataset.bsp,c=Math.max(0,(B.charge[g]||0)-(PD.ch[g]||0));b.style.setProperty('--p',Math.round(c*100)+'%');b.classList.toggle('full',c>=1);b.setAttribute('aria-label',GRUBS[g].act.n+(c>=1?': ready, tap to use':''))}
   document.body.classList.toggle('calm',bCalm());bIntent()}

@@ -100,7 +100,7 @@ const SHOP=[
   {sec:'Trades',id:'ember',n:'Summoning Ember',i:'✨',p:25,d:'Used for Ember Cores.',kind:'item',give:['ember',1]},
   {sec:'Trades',id:'grubcharm',n:'2 Grubcharms',i:'🧿',p:10,d:'Skip some charm binding.',kind:'item',give:['grubcharm',2]},
   {sec:'Trades',id:'thornsigil',n:'Thornsigil',i:'🔱',p:14,d:'For calling spirits and clearing the Rootway.',kind:'item',give:['thornsigil',1]},
-  ...Object.entries(ROBES).filter(([k])=>k!=='violet').map(([k,[n,c]])=>({sec:'Style',id:'robe_'+k,n:n+' robe',i:'🧥',col:c,p:k==='gold'?60:30,d:'A new robe color for your Summongineer.',kind:'robe',v:k})),
+  ...Object.entries(ROBES).filter(([k])=>k!=='violet').map(([k,[n,c]])=>({sec:'Style',id:'robe_'+k,n:n+' robe',i:'🧥',col:c,p:k==='gold'?60:30,d:()=>`A new robe color for ${esc(meWho())}.`,kind:'robe',v:k})),
   ...Object.entries(AURAS).filter(([k])=>k!=='pale').map(([k,[n,c]])=>({sec:'Style',id:'aura_'+k,n:n+' glow',i:'✨',col:`rgb(${c})`,p:25,d:'A new glow for your spirits.',kind:'aura',v:k}))];
 function shopHTML(){let h=`<p class="small muted" style="margin:0 2px 8px">Nana Rummage never stopped trading, even after she passed on. She takes Shinies for nearly anything. You have <b style="color:var(--gold)">${S.bag.shiny||0} 🪙</b>.</p>`;
   const armed=[];if(S.boost.tonic)armed.push(`🧪 Focus Tonic ×${S.boost.tonic}`);if(S.boost.brew)armed.push(`🍺 Battle Brew ×${S.boost.brew}`);if(S.luckyT>0)armed.push(`🍀 Lucky Charm ${Math.ceil(S.luckyT/60)} min`);
@@ -108,7 +108,7 @@ function shopHTML(){let h=`<p class="small muted" style="margin:0 2px 8px">Nana 
   let sec='';for(const it of SHOP){if(it.sec!==sec){sec=it.sec;h+=`<div class="sec">${sec}</div>`}
     const owned=(it.kind==='up'&&S.up[it.id])||((it.kind==='robe'||it.kind==='aura')&&S.owned[it.id]);const wearing=(it.kind==='robe'&&S.cos.robe===it.v)||(it.kind==='aura'&&S.cos.aura===it.v);
     const btn=it.kind==='up'&&owned?`<button class="btn alt" disabled>Owned</button>`:(it.kind==='robe'||it.kind==='aura')&&owned?`<button class="btn ${wearing?'':'alt'}" data-act="wear" data-a="${it.id}">${wearing?'Wearing':'Wear'}</button>`:`<button class="btn" data-act="buy" data-a="${it.id}" ${has('shiny',it.p)?'':'disabled'}>${it.p} 🪙</button>`;
-    h+=`<div class="card"><div class="prow"><span class="it" style="--c:${it.col||'#3a4a3d'}">${it.i}</span><div class="body"><div style="font-weight:800">${it.n}</div><div class="small muted">${it.d}</div></div>${btn}</div></div>`}
+    h+=`<div class="card"><div class="prow"><span class="it" style="--c:${it.col||'#3a4a3d'}">${it.i}</span><div class="body"><div style="font-weight:800">${it.n}</div><div class="small muted">${typeof it.d==="function"?it.d():it.d}</div></div>${btn}</div></div>`}
   h+=`<div class="sec">Defaults</div><div class="seg"><button data-act="wear" data-a="robe_violet">Royal Violet robe</button><button data-act="wear" data-a="aura_pale">Pale Blue glow</button></div>`;return h}
 function buyShop(id){const it=SHOP.find(x=>x.id===id);if(!it||!has('shiny',it.p))return;take('shiny',it.p);sfx('summon');
   if(it.kind==='boost')S.boost[id]=(S.boost[id]||0)+1;
@@ -298,7 +298,7 @@ let tipQ=[],curTip=null;
 function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
 const BOARD_TIPS=new Set(['combo','foeread','rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
 function pumpTips(){if(D&&!B){if(curTip&&!$('#tip').hidden){tipQ.unshift(curTip);curTip=null;$('#tip').hidden=true}return} // held while the delve map is up (D3)
-  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=TIPS[curTip];$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;feelTipShown();sfx('tip')}
+  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=meTip(curTip);$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;feelTipShown();sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
   const mh=maxHP();$('#hpFill').style.width=clamp(S.hp/mh,0,1)*100+'%';$('#hpTxt').textContent=`${Math.ceil(S.hp)} / ${mh}`;$('#cmb').textContent='Cb '+combatLvl();
@@ -320,7 +320,7 @@ function updateHUD(){
   for(const q of want){const el=document.querySelector(q);if(el&&!el.hidden)el.classList.add('pulse')}
   $('#tip').classList.toggle('top',!!B);$('#tip').classList.toggle('up',!!B&&!$('#brush').hidden);$('#surgeFill').style.width=(S.surge||0)+'%';$('#aFocus').hidden=!(task&&(task.type==='gather'||(task.type==='refine'&&task.obj.kind!=='circle')));if(B)bHUD();
   pumpTips();
-  $('#pname').textContent=lv('summon')>=30?'Big Grug':lv('summon')>=15?'Warren Keeper':'Summongineer';
+  $('#pname').textContent=lv('summon')>=30?'Big Grug':lv('summon')>=15?'Warren Keeper':'Summongineer';meTop();
   const fighting=task&&task.type==='fight';const sb=$('#styles');sb.hidden=!fighting;
   if(fighting&&stylesKey!==S.style){stylesKey=S.style;sb.innerHTML=Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${v[0]} ${v[1]}</button>`).join('')}
   const boss=fighting&&task.foe.F.boss&&task.arrived;$('#bossbar').hidden=!boss;$('#goal').hidden=!!boss;
