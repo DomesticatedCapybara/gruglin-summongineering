@@ -4,7 +4,9 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
-  {v:'1.15',d:'2026-12-16',t:'Short, wide and narrow screens',n:[
+  {v:'1.15',d:'2026-12-16',t:'Who are you? And short screens',n:[
+    'Name your Gruglin: pick a name, a look (girl, boy or either), a style and a skin.',
+    'Change it any time: tap your Gruglin in the village, or ⚙️ Settings → You.',
     'On short screens (like a foldable\'s outer screen) the skill tray is two rows of chips, and the rest scroll, so you see more of the village.',
     'On short screens a tip is a one-line note above the skill tray: tap it to read the rest.',
     'On very narrow screens the task at the top is its icon in a progress ring, and skill rows put their buttons under the name.',
