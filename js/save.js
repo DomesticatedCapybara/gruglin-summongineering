@@ -55,7 +55,7 @@ function catchUp(sec,show){sec=Math.min(sec,((R_('neighbors')?12:8)+(S.up&&S.up.
   const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
   tip('away');showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>While you were away${meName()?', '+esc(meName())+'…':''}</small>${fmt(sec)}</h1>
     ${hadTask&&!task?'<p class="small muted">Your task stopped partway (out of materials or you fainted).</p>':''}${awayLucky?`<p class="small" style="color:var(--gold)">${awayLucky} Lucky Find${awayLucky>1?'s are':' is'} waiting near you. Tap ${awayLucky>1?'them':'it'} before ${awayLucky>1?'they fade':'it fades'}!</p>`:''}
-    <div class="gains">${items.map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}${xps.map(([k,v])=>`<div>${SKILLS[k].i} +${Math.round(v)} ${SKILLS[k].n} xp${L.lv[k]?` <b style="color:var(--gold)">→ ${L.lv[k]}</b>`:''}</div>`).join('')}</div>
+    <div class="gains">${items.map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}${xps.map(([k,v])=>`<div>${icoHTML(k,22)} +${Math.round(v)} ${SKILLS[k].n} xp${L.lv[k]?` <b style="color:var(--gold)">→ ${L.lv[k]}</b>`:''}</div>`).join('')}</div>
     ${Object.keys(L.bond).length?`<p class="small">${Object.entries(L.bond).map(([g,b])=>`${GRUBS[g].n} reached Bond ${b}`).join(', ')}.</p>`:''}${Object.keys(L.ate).length?`<p class="small muted">Ate ${Object.entries(L.ate).map(([k,v])=>`${v} ${ITEMS[k].n}`).join(', ')}.</p>`:''}${L.faints?`<p class="small muted">Fainted ${L.faints} time${L.faints>1?'s':''}.</p>`:''}
     <button class="btn" data-act="closeModal">Collect</button>`)}
 let hiddenAt=0;

@@ -138,6 +138,35 @@ PLAN_polish.md G3, the G3 block in `js/hub.js` (after `let HIT`), plus `vBuildin
   (a fade) and the page stay.
 - **Speed:** transforms and pooled state only; nothing new is allocated per frame (strings, arrays or objects).
 
+## Drawn icons and wooden panels (G4a)
+
+PLAN_polish.md G4, first half (G4b, board tiles, the wooden tray and tags, comes next). `js/icons.js`, loaded after `data.js`.
+
+- **One icon sheet, drawn by us.** `ICON[id](g,l)` draws in a 32-unit box: ink outline `ICO_LW` (Andy's B, chunky), warm
+  fills, light top left and shade bottom right (`icoMat`). Keys: every `ITEMS` id, every `SKILLS` id, and the bar keys
+  `bag gruglins hunt map play` (`ICO_BAR`, with their emoji fallbacks).
+- **Backing:** a round wooden token (Andy's B) unless `{bare:1}` (class `bare` on the HTML form). The alpha-mask test
+  uses bare icons, since every token has the same round outline.
+- **Silhouettes, not colours:** each item has its own shape. Families that share a shape carry a stamped badge at the
+  bottom right: copper round, iron square, moonsilver crescent, burrowglass diamond, chitin a point, wisp a four-point star
+  (hatchets, picks, rods, gloves). Logs and planks differ by twig, moss, glow spores, roots or notched ends; bars by
+  stack and stamp. The closest pair (copper and iron pick) differs by 33 px at 40 px; the test needs 24.
+- **Canvas:** `drawIcon(g,id,x,y,s,o)`. **HTML:** `icoHTML(id,s,cls)` writes `<i class="ico" data-i data-s>` with the
+  emoji inside as the fallback and the text form (textContent is unchanged). A `MutationObserver` on `body` fills each
+  new one (`icoFill`) from `icoURL(id,s)`, a PNG dataURL cached per id, pixel size and backing, drawn at
+  `devicePixelRatio` (up to 3). A missing id warns once (`ICO_WARNED`) and keeps the emoji (`.miss`).
+- **Speed:** `icoWarm()` (boot) draws the bar, skill sizes and what the Bag holds in idle slices, so a sheet opens
+  without drawing. Reopening a sheet draws nothing new (tested).
+- **Where:** the bottom bar, tray chips, the level card (`.lvc .lvi`), the skill page title, `itemChip` (Bag, recipes,
+  results, gains; `.it.drawn` drops the coloured square), node rows, the Bag flight (G2), the level-up stamp, ribbon
+  and unlock card. Still text for now: the action bar, canvas floaters, village signs, toasts, buffs and shop goods.
+- **Reveals:** an icon is only drawn where the code already shows that item; the sheet is a lookup, never a list.
+- **Palette and type** (`:root` in style.css): `--out --wood --wood2 --woodlt --straw --parch --parch2 --felt --felt2
+  --hp --xp` beside the older `--ink --mute --gold --violet --panel --panel2 --line`; radii `--r1/2/3` 8, 12, 18; type
+  `--t1..--t5` 10, 12, 14, 18, 26. Older one-off hexes in the early rules still stand; fold them in when touching them.
+- **Panels:** no blurred glass. HUD `.glass` panels are felt in a dark wooden rim with a hard ink shadow; sheets and
+  dialogs are felt in a wooden frame, with a wooden plank header (`.sh-head`); cards are lifted felt.
+
 ## Screen sizes (G7)
 
 PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).

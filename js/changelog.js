@@ -4,6 +4,12 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.19',d:'2026-12-16',t:'Drawn icons and wooden panels',n:[
+    'Every item, skill and button in the bottom bar has its own drawn icon now, on a round wooden token, in the same chunky style as the village.',
+    'Each item has its own shape, so you can tell them apart without the colours: logs, planks and ores differ, and tools carry a stamp for their metal.',
+    'The level card on each skill page shows the skill\'s icon.',
+    'Panels are dark felt in wooden frames instead of frosted glass, with wooden page headers.',
+  ]},
   {v:'1.18',d:'2026-12-16',t:'A village that reacts',n:[
     'Tap a building and it squashes and springs back, with a puff of dust, its own sound and its name over it. Its page opens after the bounce, or at once if you tap again.',
     'Tap your Gruglin for a hop and a heart. Tap twice quickly for a wave.',

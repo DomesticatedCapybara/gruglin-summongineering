@@ -1765,6 +1765,52 @@ async function run() {
     } finally { if (G.B) G.bClose(); G.S.me = keep; W.eval('for(const k in portraits)delete portraits[k]'); }
     expect(!errs.length, errs.join(' | '));
   });
+  // --- drawn icons and wood-and-felt panels (PLAN_polish.md G4a, js/icons.js, notes/ui.md "Drawn icons") ---
+  const icoKeys = () => W.eval('[...Object.keys(ITEMS),...Object.keys(SKILLS),...Object.keys(ICO_BAR)]');
+  const icoAlpha = (id, s, bare) => { const c = W.document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); W.drawIcon(x, id, s / 2, s / 2, s, { bare }); return x.getImageData(0, 0, s, s).data; };
+  await check('G4a: every item, skill and bottom-bar key has a drawn icon, and none fell back', async () => {
+    const miss = icoKeys().filter(k => !W.hasIcon(k)); expect(!miss.length, 'no icon for: ' + miss.join(', '));
+    const warned = Object.keys(W.eval('ICO_WARNED')); expect(!warned.length, 'icon missing warnings: ' + warned.join(', '));
+    const bar = [...dq('#menu').children].map(b => b.querySelector('.ico.on') ? '' : b.dataset.sheet).filter(Boolean); expect(!bar.length, 'bottom-bar buttons without a drawn icon: ' + bar.join(', '));
+    expect(!W.document.querySelector('.ico.miss'), 'an .ico fell back to its emoji');
+  });
+  await check('G4a: icons render at 16, 20, 30 and 40 px with no blank canvas (token and bare)', () => {
+    const bad = [];
+    for (const k of icoKeys()) for (const s of [16, 20, 30, 40]) for (const bare of [false, true]) {
+      const d = icoAlpha(k, s, bare); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
+      if (n < s * s * (bare ? .08 : .5)) bad.push(k + '@' + s + (bare ? ' bare' : '') + ' (' + n + ')');
+    }
+    expect(!bad.length, 'blank or near-blank: ' + bad.slice(0, 12).join(', '));
+    const u = W.icoURL('twiglog', 30); expect(/^data:image\/png/.test(u) && u === W.icoURL('twiglog', 30), 'icoURL is not a cached PNG dataURL');
+  });
+  await check('G4a: no two item icons have the same alpha mask (every item differs by silhouette)', () => {
+    const S_ = 40, ids = Object.keys(G.ITEMS), m = {};
+    for (const k of ids) { const d = icoAlpha(k, S_, true), b = new Uint8Array(S_ * S_); for (let i = 0; i < b.length; i++) b[i] = d[i * 4 + 3] > 128 ? 1 : 0; m[k] = b; }
+    const same = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = m[ids[i]], b = m[ids[j]]; let n = 0; for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) n++; if (n < 24) same.push(ids[i] + '~' + ids[j] + ' (' + n + ')'); }
+    expect(!same.length, 'too alike: ' + same.join(', '));
+    let lo = 1e9, lp = ''; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = m[ids[i]], b = m[ids[j]]; let n = 0; for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) n++; if (n < lo) { lo = n; lp = ids[i] + '~' + ids[j]; } }
+    log('        (the closest two item icons, ' + lp + ', differ by ' + lo + ' pixels at 40 px)');
+  });
+  await check('G4a: the Bag, tray, level card, skill title and a flight to the Bag use drawn icons; a reopened sheet draws nothing new', async () => {
+    try {
+      W.eval("give('twiglog',2);give('copper',1)"); W.flyFlush(); G.openSheet('bag'); await sleep(0);
+      const chips = W.document.querySelectorAll('#shBody .it.drawn .ico.on'); expect(chips.length >= 2 && /url\("?data:image\/png/.test(chips[0].style.backgroundImage), 'Bag chips are not drawn: ' + chips.length);
+      expect(W.document.querySelector('#shBody .it.drawn .ico').textContent === G.ITEMS[chips[0].dataset.i].i, 'the emoji fallback is not kept as the text');
+      const n0 = W.eval('Object.keys(ICO_URL).length'); G.closeSheet(); G.openSheet('bag'); await sleep(0); expect(W.eval('Object.keys(ICO_URL).length') === n0, 'reopening the Bag drew icons again');
+      G.closeSheet(); G.openSheet('skill', 'woodcut'); await sleep(0);
+      expect(dq('#shBody .lvc .lvi .ico.on') && dq('#shTitle .ico.on[data-i=woodcut]'), 'the level card or the title has no drawn skill icon');
+      W.eval('trayKey=""'); W.renderTray(); await sleep(0); expect(W.document.querySelectorAll('#trayB .skc .ico.on').length === W.eval('Object.keys(SKILLS).length'), 'tray chips without drawn icons');
+      W.eval("flyLastT=-1e9;flyToBag('twiglog',1)"); await sleep(0); const f = dq('.rwfly .ico.on[data-i=twiglog]'); W.flyFlush(); expect(f, 'the flight to the Bag has no drawn icon');
+      if (!W.eval('deepFound()')) { G.closeSheet(); G.openSheet('skill', 'mining'); await sleep(0); expect(!W.document.querySelector('#shBody .ico[data-i=moonstone],#shBody .ico[data-i=burrowglass]'), 'a hidden item icon shows on the Mining page'); }
+    } finally { W.flyFlush(); G.closeSheet(); }
+  });
+  await check('G4a: panels are wood and felt with no blurred glass; the :root palette, radii and type scale exist', () => {
+    const cs = W.getComputedStyle(dq('#pcard')), r = W.getComputedStyle(W.document.documentElement);
+    expect(!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || ''), 'the HUD still uses blurred glass');
+    const need = ['--out', '--wood', '--wood2', '--straw', '--parch', '--felt', '--felt2', '--gold', '--violet', '--hp', '--xp', '--ink', '--mute', '--panel', '--r1', '--r2', '--r3', '--t1', '--t2', '--t3', '--t4', '--t5'];
+    const miss = need.filter(k => !r.getPropertyValue(k).trim()); expect(!miss.length, 'missing :root names: ' + miss.join(', '));
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

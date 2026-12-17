@@ -12,7 +12,7 @@ function closeModal(){$('#modal').hidden=true}
 const portraits={};
 function portrait(g,size=96){const key=g+size;if(portraits[key])return portraits[key];const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');const s=size/52;
   const look=g==='player'?meLook():GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
-const itemChip=(id,sm)=>`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
+const itemChip=(id,sm)=>hasIcon(id)?`<span class="it drawn${sm?' sm':''}">${icoHTML(id,sm?22:40)}</span>`:`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
 const reqHTML=(cost)=>Object.entries(cost).map(([k,n])=>`<span class="${has(k,n)?'ok':'no'}">${itemChip(k,1)} ${S.bag[k]||0}/${n} ${ITEMS[k].n}</span>`).join('');
 function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='delve')tip('delve');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
 function closeSheet(){$('#sheet').hidden=true;sheetMode=null;dirtyUI=true}
@@ -30,7 +30,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
   else if(sheetMode==='shop'){title='Rummage Cart';S.seen.shop=1;tip('shop');h+=shopHTML()}
   else if(sheetMode==='bag'){title='Bag';h+=`<button class="btn alt" data-act="openShop" style="width:100%;margin-bottom:6px">🛒 Rummage Cart · ${S.bag.shiny||0} 🪙</button>`;
     h+=`<div class="sec">Equipped</div><div class="grid">${Object.entries(SLOTS).map(([s,n])=>{const e=equipped(s);return`<div class="cell">${e?itemChip(e):'<span class="it" style="--c:#2a352d;opacity:.5">–</span>'}<small>${e?ITEMS[e].n:n}</small></div>`}).join('')}</div>`;
-    {const eq=Object.keys(SLOTS).map(sl=>[sl,equipped(sl)]).filter(x=>x[1]);h+=eq.length?`<div class="sec">Gear on the boards</div>${eq.map(([sl,id])=>`<div class="card small"><b>${ITEMS[id].i} ${ITEMS[id].n}</b><div class="muted" style="margin-top:3px">${gearBoardText(sl,id)}</div></div>`).join('')}`:`<p class="small muted">Make gear at the Tinker Bench. Each piece enchants a tile type on match-3 boards.</p>`}
+    {const eq=Object.keys(SLOTS).map(sl=>[sl,equipped(sl)]).filter(x=>x[1]);h+=eq.length?`<div class="sec">Gear on the boards</div>${eq.map(([sl,id])=>`<div class="card small"><b>${icoHTML(id,20)} ${ITEMS[id].n}</b><div class="muted" style="margin-top:3px">${gearBoardText(sl,id)}</div></div>`).join('')}`:`<p class="small muted">Make gear at the Tinker Bench. Each piece enchants a tile type on match-3 boards.</p>`}
     const ids=Object.keys(S.bag).filter(k=>!ITEMS[k].gear||true);
     if(bagSel&&!S.bag[bagSel])bagSel=null;
     if(bagSel){const it=ITEMS[bagSel];h+=`<div class="sec">Item</div><div class="card"><div class="info">${itemChip(bagSel)}<div style="flex:1"><b>${it.n}</b> ×${S.bag[bagSel]}<div class="small muted">${itemDesc(bagSel)}</div></div>${it.heal?`<button class="btn" data-act="eat" data-a="${bagSel}">Eat</button>`:''}</div></div>`}
@@ -60,7 +60,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="seg" style="margin-top:6px"><button data-act="copySave">Copy code</button><button data-act="loadSave">Load pasted code</button></div>
       <div class="sec">Danger zone</div><button class="btn alt" data-act="reset" id="resetBtn">Start over</button>
       <p class="small muted">Gruglin Summongineering v${VERSION}. Progress saves on this device automatically.</p>`}
-  $('#shTitle').textContent=title;body.innerHTML=h;body.scrollTop=resetScroll?0:st;rewardScan(body)}
+  if(sheetMode==='skill'&&SKILLS[sheetArg])$('#shTitle').innerHTML=icoHTML(sheetArg,24)+' '+esc(SKILLS[sheetArg].n);else $('#shTitle').textContent=title;body.innerHTML=h;body.scrollTop=resetScroll?0:st;rewardScan(body)}
 let silURL=null;function portraitSil(){if(silURL)return silURL;const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.translate(48,82);drawGruglin(x,0,0,96/52,{skin:'#1b271f',body:'#1b271f',dir:1,seed:1},0);x.globalCompositeOperation='source-atop';x.fillStyle='#0f1612';x.fillRect(-60,-90,120,100);return silURL=c.toDataURL()}
 /* ---------- bounty board ---------- */
 function knownFoes(){return['mudslug','thornback','grubcrab'].concat(deepFound()?['bramblewolf','rotstump','oldgnarl']:[])}
@@ -137,7 +137,7 @@ function signHTML(o){let h=`<p style="margin-top:0">${esc(o.d)}</p>`;
     if(R_(o.rid))h+=`<div class="card"><b>${B.n}</b> <span class="muted small">(restored)</span><div class="small" style="margin-top:4px">${B.d}</div></div><p class="small muted">Warm light spills from the window again. Hollowburrow feels a little less empty.</p>`;
     else{const lok=lv(B.req[0])>=B.req[1],can=lok&&Object.entries(B.cost).every(([k,n])=>has(k,n));
       h+=`<div class="card"><div class="t" style="font-weight:800">Restore as the ${B.n}</div><div class="small" style="margin:4px 0">${B.d}</div>
-      <div class="req"><span class="${lok?'ok':'no'}">${SKILLS[B.req[0]].i} ${SKILLS[B.req[0]].n} ${B.req[1]}</span>${reqHTML(B.cost)}</div>
+      <div class="req"><span class="${lok?'ok':'no'}">${icoHTML(B.req[0],16)} ${SKILLS[B.req[0]].n} ${B.req[1]}</span>${reqHTML(B.cost)}</div>
       <div style="margin-top:8px"><button class="btn" data-act="restore" ${can?'':'disabled'}>Restore</button></div></div>`}}
   else if(o.kind==='waystation'&&!S.grubs.includes('fernwhisk'))h+=`<p class="small muted">If her spirit lingers anywhere, the Summoning Circle back home could reach it.</p>`;
   return h}

@@ -312,7 +312,7 @@ let trayOpen=true,trayKey='';
 function renderTray(){renderNow();const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
   const key=trayOpen+'|'+cur+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;trayKey=key;
   $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=trayOpen?'▾ Skills':'▴ Skills';
-  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}"><i>${SKILLS[k].i}</i><b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u data-xpb="tray:${k}" style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('');rewardScan($('#trayB'))}
+  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}">${icoHTML(k,22)}<b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u data-xpb="tray:${k}" style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('');rewardScan($('#trayB'))}
 function xpFrac(k){const l=lv(k),x=S.xp[k]||0,a=XPT[l],b=XPT[l+1]||a+1;return l>=MAXL?1:clamp((x-a)/(b-a),0,1)}
 
 /* =================== PAGES: skills, Hunt, Map =================== */
@@ -324,13 +324,13 @@ function nodeThumb(k){if(thumbs[k])return thumbs[k];const c=document.createEleme
 function spiritFor(sk){for(const[g,G]of Object.entries(GRUBS)){if(G.sk===sk||(G.sk==='refine'&&REFINE.has(sk)&&sk!=='summon'))return g}return null}
 const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l}</span>`;
 function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
-  return`<div class="lvc"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> <span data-roll="lv:${sk}">${l}</span></b><span><span data-roll="xp:${sk}">${x.toLocaleString()}</span>${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i data-xpb="lvc:${sk}" style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
+  return`<div class="lvc"><div class="lvi">${icoHTML(sk,40)}</div><div class="lvb"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> <span data-roll="lv:${sk}">${l}</span></b><span><span data-roll="xp:${sk}">${x.toLocaleString()}</span>${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i data-xpb="lvc:${sk}" style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div></div>`}
 const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
 function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: ${esc(meName()||'your Gruglin')} at work"></canvas>`+levelCard(sk);
   if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;
       const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${pl==='hub'&&P_.spot[sk]?' · '+P_.spot[sk]:''}</div>`;
       for(const k of kinds){const N_=NODES[k],lock=lv(sk)<N_.lvl,on=task&&task.type==='gather'&&task.obj.kind===k,gl=GOAL.node===k&&!on;
-        h+=`<div class="rw${on?' on':''}${lock?' lock':''}${gl?' goal':''}"><img src="${nodeThumb(k)}" alt=""><div class="bd"><b>${N_.n}${goalMark(gl)}</b><small>${lock?'Needs level '+N_.lvl:'Lv '+N_.lvl} · ${N_.t}s · ${N_.xp} XP · ${ITEMS[N_.item].i} ${ITEMS[N_.item].n}</small>${lock?'':`<small class="st3">${starStr(S.mastery[k]||0)} <span class="muted">mastery</span></small>`}</div>
+        h+=`<div class="rw${on?' on':''}${lock?' lock':''}${gl?' goal':''}"><img src="${nodeThumb(k)}" alt=""><div class="bd"><b>${N_.n}${goalMark(gl)}</b><small>${lock?'Needs level '+N_.lvl:'Lv '+N_.lvl} · ${N_.t}s · ${N_.xp} XP · ${icoHTML(N_.item,16)} ${ITEMS[N_.item].n}</small>${lock?'':`<small class="st3">${starStr(S.mastery[k]||0)} <span class="muted">mastery</span></small>`}</div>
         ${lock?lockBtn(N_.lvl):`${on?`<button class="btn alt" data-act="stopT">■ Stop</button>`:`<button class="btn" data-act="trainN" data-a="${k}">Train</button>`}<button class="btn alt" data-act="focus" data-a="${k}">🎲 Focus</button>`}</div>`}}}
   else{const st=STATION_OF[sk];const ST=STATIONS[st];
     if(sk==='summon'){h+=`<div class="plh">🔮 ${ST.n}</div>`;let shown=false;
@@ -346,7 +346,7 @@ function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-v
   return[`${S_.i} ${S_.n}`,h]}
 function stars3(k){return`<span class="st3">${starStr(S.foeStars[k]||0)}</span>`}
 function huntPageHTML(){let h=`<div class="card small">Combat level <b>${combatLvl()}</b> · Max hit <b>${maxHit()}</b> · Defense <b>${pDef()}</b> · Max HP <b>${maxHP()}</b> · Foes defeated <b>${S.kills}</b>
-    <div class="cbl">${['attack','strength','defense','vitality'].map(k=>`<span>${SKILLS[k].i} ${SKILLS[k].n} <b>${lv(k)}</b></span>`).join('')}</div>
+    <div class="cbl">${['attack','strength','defense','vitality'].map(k=>`<span>${icoHTML(k,18)} ${SKILLS[k].n} <b>${lv(k)}</b></span>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Fighting style (trains a skill on auto-hunts):</div><div class="seg sm" style="margin-top:4px">${Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${S.style===k?'● ':''}${v[0]} ${v[1]}</button>`).join('')}</div><div class="small muted" style="margin-top:3px">${(STYLES[S.style]||STYLES.stab)[3]}</div></div>`;
   for(const pl of placeList()){const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${P_.foeSpot?' · '+P_.foeSpot:''}</div>`;
     for(const k of P_.foes){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;

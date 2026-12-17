@@ -61,7 +61,7 @@ function flyToBag(id,n,quiet){if(OFF||!ITEMS[id])return null;const bag=rwBag(),b
   const now=performance.now(),last=FLY[FLY.length-1];
   if(last&&(now-flyLastT<FLY_GAP||FLY.length>=FLY_MAX)){last.n+=n;last.lab.textContent='+'+last.n;last.lab.hidden=false;return last}
   if(now-flyLastT<FLY_GAP){bagCatch(n,true);return null}
-  flyLastT=now;const to=rwPt(br,.45),el=document.createElement('div');el.className='rwfly';el.innerHTML=`<i>${ITEMS[id].i}</i><b hidden>+${n}</b>`;rwApp().appendChild(el);
+  flyLastT=now;const to=rwPt(br,.45),el=document.createElement('div');el.className='rwfly';el.innerHTML=`${icoHTML(id,30)}<b hidden>+${n}</b>`;rwApp().appendChild(el);
   const f={id,n,el,lab:el.querySelector('b'),done:false};FLY.push(f);
   const mx=(src.x+to.x)/2+rnd(-30,30),my=Math.min(src.y,to.y)-70-rnd(0,40),D_=520+rnd(0,120),K=[];
   for(let s=0;s<=10;s++){const q=s/10,e=q*q*(3-2*q),x=(1-e)*(1-e)*src.x+2*(1-e)*e*mx+e*e*to.x,y=(1-e)*(1-e)*src.y+2*(1-e)*e*my+e*e*to.y;
@@ -78,8 +78,8 @@ function meHop(){if(rwCalm())return 0;const t=(performance.now()-meCheerT)/1000;
 /* ---- the level-up moment: A (big) when something unlocks, B (a ribbon) otherwise; one at a time, never over a board ---- */
 const LVQ=[];let lvNow=null;
 // what a level opens, with an icon; the same filters as unlocksAt(), which names only what the player may know
-function unlockList(sk,l){const r=[];for(const[nk,n]of Object.entries(NODES))if(n.skill===sk&&n.lvl===l&&!nodeHidden(nk))r.push({n:n.n,i:ITEMS[n.item].i});
-  for(const list of Object.values(RECIPES))for(const x of list)if(x.skill===sk&&x.lvl===l&&x.lvl>1&&!recHidden(x)){const o=Object.keys(x.out)[0];r.push({n:ITEMS[o].n,i:ITEMS[o].i})}
+function unlockList(sk,l){const r=[];for(const[nk,n]of Object.entries(NODES))if(n.skill===sk&&n.lvl===l&&!nodeHidden(nk))r.push({n:n.n,i:ITEMS[n.item].i,id:n.item});
+  for(const list of Object.values(RECIPES))for(const x of list)if(x.skill===sk&&x.lvl===l&&x.lvl>1&&!recHidden(x)){const o=Object.keys(x.out)[0];r.push({n:ITEMS[o].n,i:ITEMS[o].i,id:o})}
   if(sk==='summon'){for(const[g,G]of Object.entries(GRUBS))if(G.lvl===l)r.push({n:`call ${G.n}'s spirit`,g});if(l===12)r.push({n:'a 3rd party slot',i:'➕'})}
   return r}
 // addXP calls this when a skill goes from level a to b; two levels at once give one moment showing the top level
@@ -93,8 +93,8 @@ function lvDone(m){if(!m||lvNow!==m)return;clearTimeout(m.tm);const el=m.el;lvNo
 const LV_SHAPE={woodcut:['splinter','#c8955a'],carpentry:['splinter','#c8955a'],mining:['chip','#a9b2bc'],smelt:['chip','#f0a050'],fishing:['drop','#5cc0f0'],cooking:['drop','#f2c14e'],forage:['leaf','#86dc5e'],summon:['star','#b98cff'],tinker:['chip','#ffd84f']};
 function lvBig(m){const Sk=SKILLS[m.sk],L=document.createElement('div');L.id='lvup';L.setAttribute('role','dialog');L.setAttribute('aria-label',`${Sk.n} level ${m.l}`);
   const shown=m.un.slice(0,3),more=m.un.length-shown.length;
-  L.innerHTML=`<div class="dim"></div><div class="rays"></div><div class="ring"></div><div class="stamp"><small><i>${Sk.i}</i> ${esc(Sk.n)}</small><b>${m.l}</b><small class="lw">Level up!</small></div>
-    <div class="unl"><small>Unlocked</small>${shown.map(u=>`<div class="u">${u.g?`<img src="${portrait(u.g)}" alt="">`:`<span class="ui">${u.i}</span>`}<span>${esc(u.n)}</span></div>`).join('')}${more>0?`<div class="mo">and ${more} more</div>`:''}</div>
+  L.innerHTML=`<div class="dim"></div><div class="rays"></div><div class="ring"></div><div class="stamp"><small>${icoHTML(m.sk,22)} ${esc(Sk.n)}</small><b>${m.l}</b><small class="lw">Level up!</small></div>
+    <div class="unl"><small>Unlocked</small>${shown.map(u=>`<div class="u">${u.g?`<img src="${portrait(u.g)}" alt="">`:`<span class="ui">${u.id?icoHTML(u.id,30):u.i}</span>`}<span>${esc(u.n)}</span></div>`).join('')}${more>0?`<div class="mo">and ${more} more</div>`:''}</div>
     <div class="tapon">Tap to carry on</div>`;
   if(rwCalm())L.classList.add('calm');rwApp().appendChild(L);m.el=L;L.addEventListener('click',()=>lvDone(m));
   if(!rwCalm()){const[sh,col]=LV_SHAPE[m.sk]||['star','#ffd84f'],n=S.set.lite?12:26;
@@ -104,5 +104,5 @@ function lvBig(m){const Sk=SKILLS[m.sk],L=document.createElement('div');L.id='lv
         {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy+220}px)) rotate(${r}deg)`,opacity:0}],{duration:1400+Math.random()*500,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'})}catch(e){}}}
   sfx('levelA');m.tm=setTimeout(()=>lvDone(m),3000)}
 function lvRibbon(m){const Sk=SKILLS[m.sk],r=document.createElement('div');r.id='lvrib';r.setAttribute('role','status');
-  r.innerHTML=`<i>${Sk.i}</i><div><small>${esc(Sk.n)}</small><b>${m.l}</b></div><div class="lw">Level<br>up!</div>`;if(rwCalm())r.classList.add('calm');
+  r.innerHTML=`${icoHTML(m.sk,34)}<div><small>${esc(Sk.n)}</small><b>${m.l}</b></div><div class="lw">Level<br>up!</div>`;if(rwCalm())r.classList.add('calm');
   rwApp().appendChild(r);m.el=r;r.addEventListener('click',()=>lvDone(m));void r.offsetWidth;r.classList.add('on');sfx('levelB');m.tm=setTimeout(()=>lvDone(m),2400)}

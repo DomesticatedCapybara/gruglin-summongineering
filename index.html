@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Gruglin Summongineering v1.18</title>
+<title>Gruglin Summongineering v1.19</title>
 <meta name="claude:search" content="Gruglin Summongineering is a phone-friendly idle RPG with match-3 boards, in a run-down 2.5D isometric village. Your goblin-like Gruglin gathers, refines and fights on their own while you play match-3 battles and focus boards that charge spirit companions, unlock auto-hunting and raise mastery. It blends Melvor Idle style skilling with Puzzle Quest style match-3, plus a Deepwood region and a giant tree boss.">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/me.css">
@@ -32,11 +32,11 @@
     <div id="tray" class="glass"><button id="trayH" class="hdl" aria-label="Show or hide the skills">▾ Skills</button><div id="ntc" hidden></div><div id="trayB"></div></div>
   </div>
   <div id="menu">
-    <button data-sheet="bag" aria-label="Bag">🎒<span>Bag</span></button>
-    <button data-sheet="gruglins" id="grubBtn" aria-label="Gruglins">🧌<span>Gruglins</span></button>
-    <button data-sheet="hunt" id="huntBtn" aria-label="Hunt">⚔️<span>Hunt</span></button>
-    <button data-sheet="map" id="mapBtn" aria-label="Map">🗺️<span>Map</span></button>
-    <button data-sheet="play" id="playBtn" class="play" aria-label="Play a board">🎲<span>Play</span></button>
+    <button data-sheet="bag" aria-label="Bag"><i class="ico" data-i="bag" data-s="30" style="width:30px;height:30px" aria-hidden="true">🎒</i><span>Bag</span></button>
+    <button data-sheet="gruglins" id="grubBtn" aria-label="Gruglins"><i class="ico" data-i="gruglins" data-s="30" style="width:30px;height:30px" aria-hidden="true">🧌</i><span>Gruglins</span></button>
+    <button data-sheet="hunt" id="huntBtn" aria-label="Hunt"><i class="ico" data-i="hunt" data-s="30" style="width:30px;height:30px" aria-hidden="true">⚔️</i><span>Hunt</span></button>
+    <button data-sheet="map" id="mapBtn" aria-label="Map"><i class="ico" data-i="map" data-s="30" style="width:30px;height:30px" aria-hidden="true">🗺️</i><span>Map</span></button>
+    <button data-sheet="play" id="playBtn" class="play" aria-label="Play a board"><i class="ico" data-i="play" data-s="30" style="width:30px;height:30px" aria-hidden="true">🎲</i><span>Play</span></button>
   </div>
   <div id="sheet" hidden><div class="sh-head"><h2 id="shTitle"></h2><button id="shClose" aria-label="Close">✕</button></div><div id="shBody"></div></div>
   <div id="toasts" aria-live="polite"></div>
@@ -60,6 +60,7 @@
 <div id="frameTag" hidden></div>
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
