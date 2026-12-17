@@ -81,6 +81,35 @@ pulses a button.
   - **Spirit cards:** `spiritHinted(g)` (a hidden cost item, or a hidden word in its texts) shows the Summoning page's
     next spirit as a silhouette with "Not yet. Follow your goal." Called spirits show as before.
   - The reveal *moment* (banner, sound, view swing) is phase 4; here things simply appear.
+- **Voices and pointers (phase 3, v1.25, the end of `js/guide.js`):**
+  - **Voices** (choice C1): a step's `who`/`line` (text, or `n=>text` when it says your name; `n` is `''` with no name)
+    shows as tip `v_<step>` through the one queue: `tip()` accepts it (`voiceStep`), `pumpTips` shows `voiceTip(id)`
+    (speaker, line) with `#tip.voice`: the Circle's drawn icon or the spirit's portrait in `#tipI`, "says" after the name,
+    the line in italics, and the Circle's `hhum` or the spirit's `hchime` in place of the tip sound. A voice waits for a
+    level-up and for the banner, and like every tip for a card, a board or the delve map. Tips off quiets voices (the
+    goal bar stays). The Circle speaks w1 to s2, Chopsy m1 to s4, Clonk fi1, co1 and s5, Gloop g1 and s6. Lines are at
+    most 110 characters with a 14-letter name and name nothing hidden at their step (tested).
+  - **Intro:** `guideVoicePump()` (from `updateHUD`, only after Begin and with the guide on) plays each step once
+    (`S.guide.said`): a step with a skill gets the banner "New skill" with the skill and the `tip` sound, then its voice.
+    It waits for a board, a delve, a card, a level-up or another banner (a rebuild's), so they never pile up.
+  - **Goal pin:** `vGoalPin` (end of `hubRender`, screen space): a parchment pin with an ink edge and target rings that
+    bobs (still in Calm), over the HIT spot the goal's Go leads to (`goalSpot`: the goal's node, else the station or
+    building with that skill, else any spot of it; burrows; cart, Bounty Board or Rootway for those sheets). Rubble has
+    no skill spot, so it points at the open-air station. It stays in the band from `pinTopY` (under `#goal`, set in
+    `vLayout`) to the tray; off that band it sits at the edge and its point turns toward the spot. Its tap (`act.goal`)
+    runs Go at once. Hidden while you work on the goal (`goalWorking`). `GPIN` holds where it was drawn (tests).
+  - **What now:** resting with a goal, the action bar says "Resting · What now? ›" (`#action.what`: dotted underline and
+    the chevron); a tap anywhere on it (the narrow ring too) runs Go (`goalGo()`, shared by the goal bar, the pin and the
+    away box). The folded tray's Resting card still opens the tray.
+  - **Stopped task:** a refining task that runs out (also offline) sets `STOPG` (its recipe; any new task clears it);
+    while resting, the goal is the missing input through the resolver ("Chop Twiglogs for Twig Planks").
+  - **Away summary:** ends with "Next: goal" plus "Collect and go ›" (`awayGo`), and a plain Collect.
+  - **Faint recovery:** `faint()` (an idle fight) and `bLose()` (a battle board, not a delve) call `faintRecover(foe)`,
+    which picks one step for `S.faint`: fewer than 3 food → "Cook 3 Roast Mudfish before you head back" (the best food
+    you can cook; through the resolver when inputs are short); else a weapon, shield or body piece you can make that
+    beats what you wear (never one whose path is a hunt); else Guard style (Go opens Hunt and pulses the Guard button);
+    else "Warm up on Mudslugs first" (the highest beaten easier foe); else 3 more food. `faintGoal()` comes first in
+    `currentGoal` for 3 minutes or until the step is done. The `faint` tip is unchanged.
 
 No tip or goal may say walk or tap the tree (a test checks).
 

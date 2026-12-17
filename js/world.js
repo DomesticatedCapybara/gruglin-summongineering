@@ -115,7 +115,7 @@ let task=null; // {type,obj,rec,foe,g,prog,arrived}
 // No walking (PLAN_hub.md H1): the player is put straight at the nearest goal tile.
 function goTo(goals){if(!goals||!goals.length)return false;let l=goals[0],bd=1e9;for(const g of goals){const d=Math.hypot(g[0]+.5-P.x,g[1]+.5-P.y);if(d<bd){bd=d;l=g}}P.x=l[0]+.5;P.y=l[1]+.5;return true}
 function stopTask(msg){if(task&&task.foe)task.foe.eng=false;task=null;if(msg)toast(msg);dirtyUI=true}
-function setTask(t){if(task&&task.foe&&task.foe!==t.foe)task.foe.eng=false;task=t;t.prog=0;t.arrived=false;dirtyUI=true}
+function setTask(t){STOPG=null;if(task&&task.foe&&task.foe!==t.foe)task.foe.eng=false;task=t;t.prog=0;t.arrived=false;dirtyUI=true}
 function startNode(o){const N_=NODES[o.kind];if(lv(N_.skill)<N_.lvl){toast(`${N_.n} needs ${SKILLS[N_.skill].n} ${N_.lvl}`);sfx('no');return}
   if(!goTo(nbrs(o.i,o.j))){toast("Can't reach that");return}setTask({type:'gather',obj:o})}
 function startRecipe(o,r){if(lv(r.skill)<r.lvl){toast(`Needs ${SKILLS[r.skill].n} ${r.lvl}`);return}
@@ -179,7 +179,7 @@ function hurtPlayer(dmg){if(S.buff.shield>0&&dmg>0){const a=Math.min(S.buff.shie
   S.hp-=dmg;if(!OFF){floater(dmg>0?'-'+dmg:'miss',P.x,P.y,dmg>0?'#ff6a4d':'#9aa',P.z+1.8);if(dmg>0){sfx('hurt');hurtFlash=.25}}
   if(gainLog&&dmg>0)gainLog.taken+=dmg;
   if(S.hp<=0)faint();dirtyUI=true}
-function faint(){tip('faint');S.hp=maxHP();if(task&&task.foe)task.foe.eng=false;task=null;if(REGION!=='hub')setRegion('hub');P.x=14.5;P.y=14.5;
+function faint(){tip('faint');faintRecover(task&&task.foe&&task.foe.kind);S.hp=maxHP();if(task&&task.foe)task.foe.eng=false;task=null;if(REGION!=='hub')setRegion('hub');P.x=14.5;P.y=14.5;
   if(gainLog)gainLog.faints++;if(!OFF){toast('You fainted! The Circle pulled you back to safety.');}dirtyUI=true}
 function tryEat(){if(S.hp>=maxHP()*.45||P.eatCd>0)return;const foods=Object.keys(ITEMS).filter(k=>ITEMS[k].heal&&has(k)).sort((a,b)=>ITEMS[b].heal-ITEMS[a].heal);
   if(!foods.length){if(inFight()&&S.hp<maxHP()*.4)tip('food');return}const k=foods[0];take(k);S.hp=Math.min(maxHP(),S.hp+healOf(k));P.eatCd=1.5;if(gainLog)gainLog.ate[k]=(gainLog.ate[k]||0)+1;if(!OFF){floater(`+${healOf(k)} ${ITEMS[k].i}`,P.x,P.y,'#7fd45a',P.z+2.2);sfx('eat')}}
@@ -227,7 +227,7 @@ function update(dt){
     if(!task.arrived){task.arrived=true;if(task.type==='gather')tip('gather');if(task.type==='fight')tip(task.foe.F.boss?'boss':'fight');const o=task.obj||task.foe;if(o){const sx=(o.x-o.y)-(P.x-P.y);if(Math.abs(sx)>.05)P.dir=sx>0?1:-1}}
     if(task.type==='gather'&&task.arrived){const N_=NODES[task.obj.kind];task.prog+=dt*speedMult(N_.skill,N_.lvl)*(1+.1*(S.mastery[task.obj.kind]||0))*((S.insp[N_.skill]||0)>0?1.5:1);
       if(task.prog>=N_.t){task.prog-=N_.t;let n=1;if(N_.skill==='mining'&&inParty('clonk')&&Math.random()<.15*pm('clonk'))n=2;give(N_.item,n,task.obj.x,task.obj.y);if(N_.shiny&&Math.random()<N_.shiny)give('shiny',1,task.obj.x,task.obj.y);addXP(N_.skill,Math.round(N_.xp*(inParty('fernwhisk')?1.1:1)));partyBond(N_.skill);task.obj.shake=.3;if(!OFF)sfx(N_.skill);}}
-    else if(task.type==='refine'&&task.arrived){const r=task.rec;if(!hasInputs(r)){stopTask(OFF?null:`Out of materials for ${ITEMS[Object.keys(r.out)[0]].n}`)}
+    else if(task.type==='refine'&&task.arrived){const r=task.rec;if(!hasInputs(r)){stopTask(OFF?null:`Out of materials for ${ITEMS[Object.keys(r.out)[0]].n}`);STOPG=r}
       else{task.prog+=dt*refineMult(r.skill)*(1+.1*(S.mastery['r_'+r.id]||0))*((S.insp[r.skill]||0)>0?1.5:1);if(task.prog>=r.t){task.prog-=r.t;const keep=inParty('sparkwick')&&Math.random()<.1*pm('sparkwick');partyBond(r.skill);if(!keep)for(const[k,n]of Object.entries(r.in))take(k,n);else if(!OFF)floater('Saved materials!',P.x,P.y,'#ffb24a',P.z+2.6);
         for(const[k,n]of Object.entries(r.out))give(k,n,task.obj.x,task.obj.y);addXP(r.skill,r.xp);if(!OFF)sfx(r.skill);}}}
     else if(task.type==='restore'&&task.arrived){task.prog+=dt;if(task.prog>=5){finishRestore(task.obj);task=null}}

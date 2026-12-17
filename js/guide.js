@@ -6,31 +6,32 @@
 // button to press), node/rec/foe/spirit name the row to outline on that page, ui a button to pulse (notes/ui.md).
 // Guide steps, in order. done: what finishes the step (data, so tests can grant it): got [item, n] (made or gathered
 // in total), lv [skill, level], own item, seen key, beaten foe, spirit. skip(): a step that can't apply is passed over.
-// Speaker and line are drafts for phase 3 (voices); nothing shows them yet.
+// who/line: the voice that introduces the step (phase 3, voiceTip): 'circle' or a spirit; line is text, or n=>text
+// when it says your name (n is '' with no name). At most 110 characters with the longest name (tested).
 const GUIDE=[
-  {id:'w1',sk:'woodcut',who:'circle',t:'Chop 10 Twiglogs on the Twiggle Tree',done:{got:['twiglog',10]},line:'The Circle hums, low and hungry. Wood first: the Twiggle Tree by the stones.'},
+  {id:'w1',sk:'woodcut',who:'circle',t:'Chop 10 Twiglogs on the Twiggle Tree',done:{got:['twiglog',10]},line:n=>`The Circle hums, low and hungry. Wood first${n?', '+n:''}: the Twiggle Tree by the stones.`},
   {id:'c1',sk:'carpentry',who:'circle',t:'Saw 4 Twig Planks at the Sawbench',done:{got:['twigplank',4]},line:'Logs split too easily. Planks hold. Try the Sawbench.'},
   {id:'f1',sk:'forage',who:'circle',t:'Forage 4 Grubroot in the meadow',done:{got:['grubroot',4]},line:'Grubroot grows in the meadow. The old ones bound it into charms.'},
   {id:'s1',sk:'summon',who:'circle',t:'Bind 2 Grubcharms at the Circle',done:{got:['grubcharm',2]},line:'Bind Grubroot and plank at the Circle. Two charms will carry a voice.'},
-  {id:'s2',who:'circle',done:{spirit:'chopsy'},line:'Someone is listening. Call them home.'},
+  {id:'s2',who:'circle',done:{spirit:'chopsy'},line:n=>`Someone is listening${n?', '+n:''}. Call them home.`},
   {id:'s3',t:"Tap Chopsy's button to use Timber!",done:{seen:'usedActive'},skip:()=>!inParty('chopsy'),go:{ui:'#actives .act'},ui:'#actives .act'},
   {id:'i1',t:'Open Gruglins to meet your spirit',done:{seen:'openedGrubs'},go:{sheet:'gruglins'},ui:'#grubBtn'},
   {id:'i2',t:'Try 🎲 Focus on the Twiggle Tree',done:{seen:'focus'},go:{sk:'woodcut'},node:'twigtree'},
-  {id:'m1',sk:'mining',who:'chopsy',t:'Mine 6 Copper Ore at the Copper Rock',done:{got:['copper',6]},line:"A twig hatchet? Shameful. Dig up some copper and we'll do this properly."},
+  {id:'m1',sk:'mining',who:'chopsy',t:'Mine 6 Copper Ore at the Copper Rock',done:{got:['copper',6]},line:n=>`${n?n+'! ':''}A twig hatchet? Shameful. Dig up some copper and we'll do this properly.`},
   {id:'sm1',sk:'smelt',who:'chopsy',t:'Smelt 3 Copper Bars',done:{got:['copperbar',3]},line:"Ore's no good lumpy. Melt it down at the old smelter."},
   {id:'t1',sk:'tinker',who:'chopsy',t:'Make Copper Cogs to reach Tinkering 2',done:{lv:['tinker',2]},rec:'cogs',line:'Now the Tinker Bench. Start small: cogs. Then my hatchet.'},
   {id:'t2',t:'Make a Copper Hatchet',done:{own:'chatchet'}},
   {id:'t3',t:'Make a Copper Pick',done:{own:'cpick'}},
-  {id:'s4',done:{spirit:'clonk'}},
+  {id:'s4',who:'chopsy',done:{spirit:'clonk'},line:"Someone down in the rocks hums along with you. That's Clonk! Bring ore, planks and charms."},
   {id:'i3',t:'Open 🎲 Play to see the Bounty Board',done:{seen:'bounty'},go:{sheet:'play'},ui:'#playBtn'},
   {id:'fi1',sk:'fishing',who:'clonk',t:'Catch 5 Mudfish at Murky Ripples',done:{got:['mudfish',5]},line:'Hmm-hmm… all this digging makes a Gruglin hungry. Fish in the pond, still.'},
-  {id:'co1',sk:'cooking',who:'clonk',t:'Cook 5 Roast Mudfish at the Cookpot',done:{got:['roastfish',5]},line:'Raw mudfish? Cook it. A full belly keeps you on your feet.'},
+  {id:'co1',sk:'cooking',who:'clonk',t:'Cook 5 Roast Mudfish at the Cookpot',done:{got:['roastfish',5]},line:n=>`Raw mudfish${n?', '+n:''}? Cook it. A full belly keeps you on your feet.`},
   {id:'co2',t:'Cook a Grubroot Hash',done:{own:'grubhash'},skip:()=>!ITEMS.grubhash},
   {id:'i4',t:'Tap a heap of rubble in the village',done:{seen:'burrow'},skip:()=>!BURROWS.some(b=>!R_(b[4]))},
   {id:'h0',t:'Make a Copper Shiv',done:{own:'shiv'}},
   {id:'h1',t:'Battle a Mudslug in ⚔️ Hunt',done:{beaten:'mudslug'}},
   {id:'h2',t:'Hunt Mudslugs for Slug Goo',done:{got:['goo',6]}},
-  {id:'s5',done:{spirit:'gloop'}},
+  {id:'s5',who:'clonk',done:{spirit:'gloop'},line:"Bubbles in the pond, hmm-hmm… that's Gloop. Goo, fish and charms will call him home."},
   {id:'g1',who:'gloop',t:'Make a Plank Buckler',done:{own:'buckler'},line:"Thornbacks in the brambles. Spiky. Bring a shield, and I'll bubble you."},
   {id:'h3',t:'Battle a Thornback in ⚔️ Hunt',done:{beaten:'thornback'}},
   {id:'s6',who:'gloop',done:{spirit:'mendle'},line:"Mendle tended every scraped knee here. Bring Thornsigils and fish; she'll come."},
@@ -95,9 +96,10 @@ function guideGoal(st){const d=st.done;
   if(st.id==='i4'){const b=BURROWS.find(b=>!R_(b[4]));return{t:st.t,go:{burrow:b[4]}}}
   return{t:st.t,go:st.go,node:st.node,ui:st.ui}}
 
-// The goal bar: a short aside first (Focus while working, Shinies to spend), then the guide step, then the chain
+// The goal bar: a recovery step after a faint, the input a stopped task lacks, then a short aside (Focus while working, Shinies to spend), then the guide step, then the chain
 // that runs after the guide (and for saves from before it, PLAN_guide.md choice F1). Every goal has a Go.
 function currentGoal(){
+  const fg=faintGoal();if(fg)return fg;const sg=stopGoal();if(sg)return sg; // phase 3: after a faint, after a task stops
   if(S.seen.bounty&&!S.seen.shop&&has('shiny',20))return{t:`Spend your ${S.bag.shiny} Shinies at Nana Rummage's cart`,go:{sheet:'shop'}};
   const st=guideStep();if(st){if(st.id==='i2'&&task&&task.type==='gather')return{t:'Tap ✨ Focus for a quick bonus board',go:{ui:'#aFocus'},ui:'#aFocus'};
     const g=guideGoal(st);if(g)return g}
@@ -168,3 +170,67 @@ const guideItemHidden=id=>guideItemSet().has(id);
 const guideRecHidden=r=>!guideOff()&&Object.keys(r.out).concat(Object.keys(r.in)).some(guideItemHidden);
 // a spirit's card that would name a hidden item, skill, foe or fights (Gloop's Slug Goo before the reveal)
 const spiritHinted=g=>{const G=GRUBS[g];return!guideOff()&&(Object.keys(G.cost).some(guideItemHidden)||!!guideHides(G.passive+' '+actD(g)+' '+empD(g)))};
+
+/* =================== VOICES AND POINTERS (phase 3) =================== */
+// Voices (choice C1): each step's line shows in the tip slot as a tip with the id 'v_'+step, through the one tip queue
+// (tip(), pumpTips), so it waits for a board, a delve, a card, a banner or a level-up, and the Tips setting quiets it.
+// The Circle speaks with its icon and hum, a spirit with its portrait and chime. A step that brings in a skill also
+// gets a banner, "New skill", and the tip sound. S.guide.said marks steps already introduced (once each).
+const voiceStep=id=>typeof id==='string'&&id.startsWith('v_')?GUIDE[GUIDE_BY[id.slice(2)]]||null:null;
+const voiceWho=w=>w==='circle'?'The Circle':GRUBS[w].n;
+const voiceLine=(st,n=meName())=>typeof st.line==='function'?st.line(n||''):st.line;
+function voiceTip(id){const st=voiceStep(id);return st?[voiceWho(st.who),voiceLine(st)]:null}
+function guideVoicePump(){if(OFF||guideOff()||!S.intro)return;const st=guideStep();if(!st)return;const sd=S.guide.said||(S.guide.said={});if(sd[st.id])return;
+  if(!st.sk&&!st.line){sd[st.id]=1;return}
+  if(B||D||!$('#modal').hidden||lvNow||$('#lvup')||$('#banner').classList.contains('on'))return; // a rebuild or level-up first
+  sd[st.id]=1;if(st.sk){banner('New skill',`${SKILLS[st.sk].i} ${SKILLS[st.sk].n}`);sfx('tip')}if(st.line)tip('v_'+st.id)}
+
+// The village goal pin: a bobbing parchment pin with target rings over the place the goal's Go leads to (a station,
+// tree, rock, the well, the Circle, a burrow, the cart, the Bounty Board or the Rootway sign), found through HIT. It
+// is a shape that bobs, never a colour alone. Rubble has no tap spot with a skill, so a skill whose building is still
+// rubble points at its open-air station. The pin stays between the goal bar and the tray; when its spot is off that
+// band it sits at the edge and its point turns toward the spot. Tapping it runs Go. Hidden while working on the goal.
+let GPIN={on:false,x:0,y:0,a:0};
+function goalSpot(){const G_=GOAL;if(!G_||!G_.go||goalWorking())return null;const go=G_.go,H=HIT.filter(h=>!h.act.chip&&!h.act.notyet&&!h.act.goal);
+  if(go.burrow)return H.find(h=>h.act.burrow===go.burrow)||null;
+  if(go.sheet){const bid={shop:'cart',play:'bounty',map:'rootway'}[go.sheet];return bid?H.find(h=>h.act.bid===bid)||null:null}
+  if(!go.sk)return null;const sk=go.sk,c=H.filter(h=>h.act.sk===sk);if(!c.length)return null;
+  return(G_.node&&c.find(h=>h.act.tk===G_.node))||c.find(h=>h.act.bid&&!h.act.tk)||c[0]}
+const goalWorking=()=>!!(task&&GOAL&&((GOAL.node&&task.type==='gather'&&task.obj.kind===GOAL.node)||(GOAL.foe&&task.type==='fight'&&task.foe.kind===GOAL.foe)||(GOAL.rec&&task.type==='refine'&&task.rec.id===GOAL.rec)));
+function vGoalPin(g){GPIN.on=false;const h=goalSpot();if(!h)return;const top=pinTopY+40,bot=trayTopY-16;if(bot-top<30)return;
+  const tx=h.x,ty=h.y-Math.max(30,h.r*.9),x=clamp(tx,22,W-22),y=clamp(ty,top,bot),off=x!==tx||y!==ty;
+  const bob=calmFx()?0:Math.sin(time*3.2)*3.5,a=off?Math.atan2(h.y-y,h.x-x)-Math.PI/2:0;
+  GPIN.on=true;GPIN.x=x;GPIN.y=y+bob-20;GPIN.a=a;HIT.push({x,y:y-20,r:24,act:{goal:1},wx:0,wy:0});
+  g.save();g.translate(x,y+bob);g.rotate(a);g.lineJoin='round';
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,bob?3-bob*.3:3,7,2.5,0,0,7);g.fill(); // a soft spot under it
+  g.translate(0,-20);g.beginPath();g.moveTo(-8,8);g.lineTo(0,19);g.lineTo(8,8);g.arc(0,0,13,Math.PI*.29,Math.PI*.71,true);g.closePath();
+  g.fillStyle='#ead6a4';g.strokeStyle='#24160c';g.lineWidth=2.4;g.fill();g.stroke();g.rotate(-a);
+  g.strokeStyle='#6a4a22';g.lineWidth=2;for(const r of[8.5,4.5]){g.beginPath();g.arc(0,0,r,0,7);g.stroke()}g.fillStyle='#24160c';g.beginPath();g.arc(0,0,1.8,0,7);g.fill();g.restore()}
+
+// The goal right after a refining task stops for want of an input (STOPG, cleared when a task starts): the missing
+// input, through the resolver ("Chop Twiglogs for Twig Planks"). It also shows as the away summary's Next.
+let STOPG=null;
+function stopGoal(){if(task||!STOPG)return null;for(const[k,q]of Object.entries(STOPG.in))if(!has(k,q)){const g=nextNeed(k,q);if(g)return forWhat(g,Object.keys(STOPG.out)[0])}STOPG=null;return null}
+
+// After a faint (an idle fight or a lost battle board), for 3 minutes or until it is done, the goal is one recovery
+// step, picked once in this order: food (fewer than 3), a fighting gear piece you can make, Guard style, an easier
+// foe you have beaten; else more food. None of them sends you straight back into the fight you lost.
+const FAINT_MS=180000;
+const foodCount=()=>Object.keys(S.bag).reduce((a,k)=>a+(ITEMS[k]&&ITEMS[k].heal?S.bag[k]:0),0);
+function bestCook(){const st=STATION_OF.cooking;let b=null;for(const r of RECIPES[st]){const o=Object.keys(r.out)[0];if(!ITEMS[o].heal||lv('cooking')<r.lvl||recHidden(r))continue;if(!b||ITEMS[o].heal>ITEMS[Object.keys(b.out)[0]].heal)b=r}return b}
+function faintRecover(fk){if(!fk||!FOES[fk])return;const f={foe:fk,at:Date.now()},food=foodCount(),ck=bestCook();
+  if(food<3&&ck){Object.assign(f,{kind:'food',item:Object.keys(ck.out)[0],to:3})}
+  else{const gear=Object.keys(ITEMS).filter(id=>{const I=ITEMS[id];if(!I.gear||!GEAR_FIGHT.has(I.gear.slot)||has(id))return false;const e=equipped(I.gear.slot);if(e&&ITEMS[e].gear.rank>=I.gear.rank)return false;
+      const rf=recipeFor(id);if(!rf||recHidden(rf.r)||lv(rf.r.skill)<rf.r.lvl)return false;const g=nextNeed(id,1);return g&&!(g.go&&g.go.sheet==='hunt')}).sort((a,b)=>recipeFor(a).r.lvl-recipeFor(b).r.lvl)[0];
+    if(gear)Object.assign(f,{kind:'gear',item:gear});
+    else if(S.style!=='guard')f.kind='guard';
+    else{const ez=knownFoes().filter(k=>k!==fk&&S.beaten[k]&&FOES[k].lvl<FOES[fk].lvl&&!FOES[k].boss).sort((a,b)=>FOES[b].lvl-FOES[a].lvl)[0];
+      if(ez)Object.assign(f,{kind:'easy',easy:ez});else if(ck)Object.assign(f,{kind:'food',item:Object.keys(ck.out)[0],to:food+3});else return}}
+  S.faint=f;dirtyUI=true}
+function faintGoal(){const f=S.faint;if(!f)return null;if(Date.now()-f.at>FAINT_MS||Date.now()<f.at){delete S.faint;return null}let g=null;
+  if(f.kind==='food'){const n=foodCount();if(n<f.to){const I=ITEMS[f.item];g=nextNeed(f.item,(S.bag[f.item]||0)+f.to-n);
+      const ck=recipeFor(f.item);if(g&&ck&&g.rec===ck.r.id)g.t=`Cook ${f.to} ${gPl(I.n,2)} before you head back · ${n}/${f.to}`;else g=forWhat(g,f.item)}}
+  else if(f.kind==='gear'){g=nextNeed(f.item,1);if(g&&g.go&&g.go.sheet==='hunt')g=null}
+  else if(f.kind==='guard'){if(S.style!=='guard')g={t:'Try 🛡️ Guard style: it blocks more',go:{sheet:'hunt'},ui:'[data-style=guard]'}}
+  else if(f.kind==='easy'&&FOES[f.easy])g={t:`Warm up on ${FOES[f.easy].n}s first`,go:{sheet:'hunt'},foe:f.easy};
+  if(!g)delete S.faint;return g}

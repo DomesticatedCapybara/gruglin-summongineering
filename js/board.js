@@ -527,7 +527,7 @@ function bWin(){if(B.done)return;B.done=true;const F=B.F,k=B.kind;const pct=Math
   if(F.boss){S.gnarl=(S.gnarl||0)+1}
   bountyEvent('board',{stat:B.stat,mode:'battle',won:true,kind:k,stars,tookDmg:B.tookDmg});
   sfx('level');bResult(true,stars,loot,`+${xp} ${SKILLS[sk].n} xp`+(B.delve?' · Your finds are banked at the next staircase.':''),first&&!B.delve);if(first&&!B.delve)tip('autohunt')}
-function bLose(){if(B.done)return;B.done=true;bountyEvent('board',{stat:B.stat,mode:'battle',won:false});sfx('kill');bResult(false,0,{},'',false)}
+function bLose(){if(B.done)return;B.done=true;if(!D&&B.kind)faintRecover(B.kind);bountyEvent('board',{stat:B.stat,mode:'battle',won:false});sfx('kill');bResult(false,0,{},'',false)}
 const ORD_EL=['water','moss','wood','stone','junk'];
 function newOrder(){const k=ri(2,3),types=[...ORD_EL].sort(()=>Math.random()-.5).slice(0,k);const need={};for(const e of types)need[e]=e==='water'?ri(4,6):ri(2,4);return{need,left:5}}
 function newBlueprint(){const pool=['junk','stone','wood','water','moss','spark'];const a=[];while(a.length<3){const e=pick(pool);if(a[a.length-1]!==e)a.push(e)}if(!a.includes('junk'))a[ri(0,2)]='junk';return{seq:a,i:0}}

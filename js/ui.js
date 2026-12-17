@@ -178,6 +178,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'loadSave':{const v=$('#saveCode').value.trim();try{const d=JSON.parse(decodeURIComponent(escape(atob(v))));if(!d.xp)throw 0;store.set(SAVEKEY,JSON.stringify(d));location.reload()}catch(err){toast("That code didn't work")}break}
     case'reset':{if(b.dataset.armed){store.del(SAVEKEY);skipSave=true;location.reload()}else{b.dataset.armed=1;b.textContent='Tap again to erase everything';}break}
     case'begin':closeModal();S.intro=true;S.meAsk=2;save();openMe('new');break; // the Who are you? card (js/me.js) gives the first tip
+    case'awayGo':closeModal();GOAL=currentGoal();goalGo();break;
     case'hubNews':closeModal();delete S.hubNews;save();tip('hub');break;
     case'battle':openBattle(a);break;
     case'focus':openFocus(a);break;
@@ -224,7 +225,10 @@ function layoutClass(){const w=W||innerWidth,h=H||innerHeight,b=document.body.cl
   b.toggle('short',h<LAYOUT.short);b.toggle('wide',h/w<LAYOUT.wide);b.toggle('narrow',w<LAYOUT.narrow);b.toggle('broad',w>=LAYOUT.broad)}
 let layoutT=0;function layoutSoon(){clearTimeout(layoutT);layoutT=setTimeout(()=>resize(),150)}
 if(window.visualViewport)visualViewport.addEventListener('resize',layoutSoon);
-$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow});else if(g.ui){const b=$(g.ui);if(b)b.click()}}return}$('#goal').classList.toggle('min')});
+// Go: where the goal leads (the goal bar's Go, the idle "What now? ›", the village goal pin, the away summary's Next)
+function goalGo(G_=GOAL){const g=G_&&G_.go;if(!g)return;if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow});else if(g.ui){const b=$(g.ui);if(b)b.click()}}
+$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){goalGo();return}$('#goal').classList.toggle('min')});
+$('#action').addEventListener('click',e=>{if(task||e.target.closest('button'))return;GOAL=currentGoal();if(GOAL.go){sfx('tap');goalGo()}});
 $('#tipOk').addEventListener('click',dismissTip);
 $('#tipOff').addEventListener('click',()=>{S.set.tips=false;tipQ=[];dismissTip();toast('Tips off. Turn them back on in Settings.')});
 $('#actives').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)useActive(b.dataset.g)});
@@ -284,15 +288,18 @@ const TIPS={
 // TIPS_Q: a tip's text before the guide's combat reveal (PLAN_guide.md: nothing names fights before it); meTip() picks it.
 const TIPS_Q={gearboard:['Your gear is on the board','Glowing tiles with an item badge are enchanted by your gear: on Focus boards, that skill\'s tool enchants the tiles you\'re collecting. Match one to set off its effect. Better gear enchants more tiles.']};
 let tipQ=[],curTip=null;
-function tip(id){if(OFF||!S.set.tips||!TIPS[id]||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
+function tip(id){if(OFF||!S.set.tips||!(TIPS[id]||voiceStep(id))||(S.tips||{})[id]||curTip===id||tipQ.includes(id))return;tipQ.push(id)}
 const BOARD_TIPS=new Set(['combo','foeread','rush','fb_smelt','fb_cooking','fb_carpentry','fb_tinker','fb_woodcut','fb_mining','fb_fishing','fb_forage','battle','specials','autohunt','focus','gearboard','trick_thornback','trick_grubcrab','trick_bramblewolf','trick_rotstump','trick_oldgnarl']);
 function pumpTips(){if(D&&!B){if(curTip&&!$('#tip').hidden){tipQ.unshift(curTip);curTip=null;$('#tip').hidden=true}return} // held while the delve map is up (D3)
-  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;curTip=tipQ.splice(i,1)[0];const[t,d]=meTip(curTip);$('#tipT').textContent=t;$('#tipD').textContent=d;$('#tip').hidden=false;feelTipShown();sfx('tip')}
+  if(curTip||!tipQ.length||!$('#modal').hidden)return;const i=B?tipQ.findIndex(q=>BOARD_TIPS.has(q)):0;if(i<0)return;const vs=voiceStep(tipQ[i]);if(vs&&(lvNow||$('#lvup')||$('#banner').classList.contains('on')))return; // a voice waits for the banner and level-ups
+  curTip=tipQ.splice(i,1)[0];const[t,d]=vs?voiceTip(curTip):meTip(curTip);$('#tipT').textContent=t;$('#tipD').textContent=d;
+  const ic=$('#tipI'),ik=vs?vs.who:'';if(ic.dataset.k!==ik){ic.dataset.k=ik;ic.innerHTML=!vs?'💡':vs.who==='circle'?icoHTML('summon',30):`<img src="${portrait(vs.who)}" alt="">`}
+  $('#tip').classList.toggle('voice',!!vs);$('#tip').setAttribute('aria-label',vs?t+' says':t);$('#tip').hidden=false;feelTipShown();if(vs)sfx(vs.who==='circle'?'hhum':'hchime',vs.who);else sfx('tip')}
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
   const mh=maxHP();$('#hpFill').style.width=clamp(S.hp/mh,0,1)*100+'%';$('#hpTxt').textContent=`${Math.ceil(S.hp)} / ${mh}`;$('#cmb').textContent='Cb '+combatLvl();
   let bf='';if(S.buff.shield>0)bf+=`<span>${icoHTML('bubble',14,'bare')} ${S.buff.shield}</span>`;if(S.buff.over>0)bf+=`<span>${icoHTML('overclock',14,'bare')} ${Math.ceil(S.buff.over)}s</span>`;if(S.buff.wild>0)bf+=`<span>${icoHTML('wildcall',14,'bare')} ${Math.ceil(S.buff.wild)}s</span>`;{const bu=$('#buffs');if(bu.dataset.h!==bf){bu.dataset.h=bf;bu.innerHTML=bf}}
-  const A=$('#action');let name='Resting. Pick a skill to train.',p=0;
+  GOAL=currentGoal();const A=$('#action'),what=!task&&!!GOAL.go;let name=what?'Resting · What now? ›':'Resting. Pick a skill to train.',p=0;A.classList.toggle('what',what);
   if(task){if(task.type==='gather'){const N_=NODES[task.obj.kind];name=`${SKILLS[N_.skill].i} ${N_.n}${REGION==='deep'?' · Deepwood':''}`;p=task.prog/N_.t}
     else if(task.type==='refine'){const r=task.rec,o=ITEMS[Object.keys(r.out)[0]];name=`${SKILLS[r.skill].i} Making ${o.n}`;p=task.prog/r.t}
     else if(task.type==='fight'){const f=task.foe;name=f.alive?`⚔️ Fighting ${f.F.n} · ${Math.ceil(Math.max(0,f.hp))}/${f.F.hp}`:`⚔️ ${f.F.n} returns in ${Math.ceil(f.resp)}s`;p=f.alive?task.prog:1-f.resp/10}
@@ -305,12 +312,12 @@ function updateHUD(){
   // actives
   const key=S.party.join(',');if(key!==actKey){actKey=key;$('#actives').innerHTML=S.party.map(g=>`<button class="act" data-g="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><div class="cd"></div><div class="lb">${icoHTML(GRUB_AB[g],12,'bare')}${GRUBS[g].act.n}</div></button>`).join('')}
   for(const b of $('#actives').children){const g=b.dataset.g,cd=S.cd[g]||0,G=GRUBS[g];b.querySelector('.cd').style.setProperty('--p',(cd/cdOf(g)*100)+'%');b.querySelector('.cd').textContent=cd>0?Math.ceil(cd):'';const rd=activeReady(g);b.classList.toggle('ready',rd);b.classList.toggle('off',!rd&&cd<=0)}
-  GOAL=currentGoal();$('#goalTxt').textContent=GOAL.t;const working=task&&((GOAL.node&&task.type==='gather'&&task.obj.kind===GOAL.node)||(GOAL.foe&&task.type==='fight'&&task.foe.kind===GOAL.foe)||(GOAL.rec&&task.type==='refine'&&task.rec.id===GOAL.rec));$('#goalGo').hidden=!GOAL.go||!!working||(GOAL.go.sk&&sheetMode==='skill'&&sheetArg===GOAL.go.sk)||(GOAL.go.sheet&&sheetMode===GOAL.go.sheet);
-  const want=new Set();if(GOAL.ui)want.add(GOAL.ui);if(curTip&&TIPS[curTip][2])want.add(TIPS[curTip][2]);
+  $('#goalTxt').textContent=GOAL.t;const working=goalWorking();$('#goalGo').hidden=!GOAL.go||!!working||(GOAL.go.sk&&sheetMode==='skill'&&sheetArg===GOAL.go.sk)||(GOAL.go.sheet&&sheetMode===GOAL.go.sheet);
+  const want=new Set();if(GOAL.ui)want.add(GOAL.ui);if(curTip&&TIPS[curTip]&&TIPS[curTip][2])want.add(TIPS[curTip][2]);
   for(const el of document.querySelectorAll('.pulse'))if(![...want].some(q=>el.matches(q)))el.classList.remove('pulse');
   for(const q of want){const el=document.querySelector(q);if(el&&!el.hidden)el.classList.add('pulse')}
   $('#tip').classList.toggle('top',!!B);$('#tip').classList.toggle('up',!!B&&!$('#brush').hidden);$('#surgeFill').style.width=(S.surge||0)+'%';$('#aFocus').hidden=!(task&&(task.type==='gather'||(task.type==='refine'&&task.obj.kind!=='circle')));if(B)bHUD();
-  pumpTips();
+  guideVoicePump();pumpTips();
   $('#pname').textContent=lv('summon')>=30?'Big Grug':lv('summon')>=15?'Warren Keeper':'Summongineer';meTop();
   const fighting=task&&task.type==='fight';const sb=$('#styles');sb.hidden=!fighting;
   if(fighting&&stylesKey!==S.style){stylesKey=S.style;sb.innerHTML=Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${v[0]} ${v[1]}</button>`).join('')}

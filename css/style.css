@@ -479,3 +479,14 @@ body:not(.notrans):not(.calm) #bresult .box{animation:bstamp .42s cubic-bezier(.
 .popin{animation:popin .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popin{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
 body.calm .popin{animation:popfade .3s ease-out}@keyframes popfade{0%{opacity:0}100%{opacity:1}}
+/* ---- PLAN_guide.md phase 3: voices and pointers (notes/ui.md "Tips and goals") ---- */
+#tipI{flex:none;display:grid;place-items:center;line-height:1}
+#tip.voice #tipI{width:34px;height:34px;border-radius:50%;background:#2a1d10;box-shadow:0 0 0 2px #24160c,0 0 0 4px #c89a3a;overflow:hidden;margin:-2px 2px -2px 0}
+#tip.voice #tipI img{width:40px;height:40px;margin-top:4px}
+#tip.voice #tipI .ico{width:30px!important;height:30px!important}
+#tip.voice .tt b::after{content:' says';font-weight:600;font-size:12px;color:#6a4a22}
+#tip.voice p{font-style:italic}
+body.short #tip.voice #tipI{width:26px;height:26px}body.short #tip.voice #tipI img{width:32px;height:32px}body.short #tip.voice #tipI .ico{width:24px!important;height:24px!important}
+#action.what{cursor:pointer}#action.what #aName{color:var(--gold);text-decoration:underline dotted 1px;text-underline-offset:3px}
+#modal .next{margin:10px 0 6px}
+body.calm #banner{transform:translate(-50%,0)}

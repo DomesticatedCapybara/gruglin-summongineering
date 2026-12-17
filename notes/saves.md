@@ -62,6 +62,10 @@ introduced, and whether the guide is over). A save that had begun (`intro`) gets
 guide but still gets the resolver's Go buttons); a save that never began starts at `w1`. Every load merges `guide`
 onto `fresh().guide`.
 
+**Optional keys (v1.25, PLAN_guide.md phase 3, no version bump):** `guide.said` (`{stepId: 1}`: steps whose banner and
+voice already played, so each plays once) and `faint` (`{foe, at, kind, item, to, easy}`: the recovery step after a
+faint, dropped after 3 minutes or once done). Both may be missing; the code creates them when needed.
+
 ## Export and import
 
 Settings → "Move your save between devices": `exportSave()` gives base64 JSON; "Load pasted code"

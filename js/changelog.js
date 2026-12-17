@@ -6,6 +6,13 @@
 // is left out, and an entry with no line left is skipped, so new players never read ahead.
 'use strict';
 const CHANGELOG=[
+  {v:'1.25',d:'2026-12-17',t:'Voices and pointers',n:[
+    'The Circle, and then the spirits you call, talk you through each new skill. Turning tips off quiets them.',
+    'A pin in the village points at your goal. Tap it to go there.',
+    'Resting? Tap "What now?" at the top, and off you go toward your goal.',
+    'When a task runs out of materials, your goal says what to fetch, and the While-you-were-away note ends with what to do next.',
+    'After a rough day, your goal suggests a gentler step first.',
+  ]},
   {v:'1.24',d:'2026-12-16',t:'One step at a time',n:[
     'New players start small: the skill tray holds only the skills you have met so far, and each new one pops in with a NEW tag.',
     'The Map, the Bounty Board and this list only talk about what you have already found.',

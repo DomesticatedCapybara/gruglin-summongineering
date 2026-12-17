@@ -1,7 +1,7 @@
 # PLAN_guide: a guided introduction to the skills
 
-Status: **agreed** (2026-12-16, all option 1). Phase 1 (engine and resolver) built in v1.23.
-Phases 2–4 follow (§8). Grubroot Hash (D2) waits for phase 4, as §8 lists it there.
+Status: **agreed** (2026-12-16, all option 1). Phase 1 (engine and resolver) built in v1.23,
+phase 2 (reveals) in v1.24, phase 3 (voices and pointers) in v1.25. Phase 4 follows (§8). Grubroot Hash (D2) waits for phase 4, as §8 lists it there.
 
 **The problem:** a playtester kept asking "Where do I go?" and "What do I do?".
 

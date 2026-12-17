@@ -57,11 +57,11 @@ function catchUp(sec,show){sec=Math.min(sec,((R_('neighbors')?12:8)+(S.up&&S.up.
   const items=Object.entries(L.items),xps=Object.entries(L.xp).filter(([,v])=>v>0);
   if(!show||(!items.length&&!xps.length))return;
   const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
-  tip('away');showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>While you were away${meName()?', '+esc(meName())+'…':''}</small>${fmt(sec)}</h1>
+  const nx=currentGoal();tip('away');showModal(`<img class="hero" src="${portrait('player',280)}" alt="" style="width:100px;height:100px"><h1><small>While you were away${meName()?', '+esc(meName())+'…':''}</small>${fmt(sec)}</h1>
     ${hadTask&&!task?'<p class="small muted">Your task stopped partway (out of materials or you fainted).</p>':''}${awayLucky?`<p class="small" style="color:var(--gold)">${awayLucky} Lucky Find${awayLucky>1?'s are':' is'} waiting near you. Tap ${awayLucky>1?'them':'it'} before ${awayLucky>1?'they fade':'it fades'}!</p>`:''}
     <div class="gains">${items.map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}${xps.map(([k,v])=>`<div>${icoHTML(k,22)} +${Math.round(v)} ${SKILLS[k].n} xp${L.lv[k]?` <b style="color:var(--gold)">→ ${L.lv[k]}</b>`:''}</div>`).join('')}</div>
     ${Object.keys(L.bond).length?`<p class="small">${Object.entries(L.bond).map(([g,b])=>`${GRUBS[g].n} reached Bond ${b}`).join(', ')}.</p>`:''}${Object.keys(L.ate).length?`<p class="small muted">Ate ${Object.entries(L.ate).map(([k,v])=>`${v} ${ITEMS[k].n}`).join(', ')}.</p>`:''}${L.faints?`<p class="small muted">Fainted ${L.faints} time${L.faints>1?'s':''}.</p>`:''}
-    <button class="btn" data-act="closeModal">Collect</button>`)}
+    ${nx&&nx.go?`<p class="small next">Next: <b>${esc(nx.t)}</b></p><div class="row"><button class="btn" data-act="awayGo">Collect and go ›</button> <button class="btn alt" data-act="closeModal">Collect</button></div>`:'<button class="btn" data-act="closeModal">Collect</button>'}`)}
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){const s=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();catchUp(s,true)}});
 addEventListener('pagehide',save);

@@ -2193,6 +2193,132 @@ async function run() {
         }
       } finally { frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); useS(s0); W.eval('trayKey=""'); W.updateHUD(); }
     });
+
+    // --- the guide's voices and pointers (phase 3) ---
+    const bannerOff = () => doc().getElementById('banner').classList.remove('on');
+    const showVoice = () => { bannerOff(); W.updateHUD(); bannerOff(); W.updateHUD(); };
+    const LONG = 'Wwwwwwwwwwwwww';
+    await check('guide voices: every line is at most 110 characters (any name), names nothing hidden at its step, and shows in the tip slot with its speaker', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
+      try {
+        useS(freshS()); G.S.intro = true; G.S.set.tips = true; G.S.tips = {}; const heard = [];
+        for (let n = 0; n < 80; n++) {
+          const st = W.eval('guideStep()'); if (!st) break; const e = expected();
+          quietFrame(); showVoice();
+          expect(G.S.guide.said[st.id], st.id + ': the step was not introduced');
+          if (st.line) {
+            const t = doc().getElementById('tip');
+            expect(W.eval('curTip') === 'v_' + st.id && !t.hidden && t.classList.contains('voice'), st.id + ': the voice is not in the tip slot (' + W.eval('curTip') + ')');
+            const who = st.who === 'circle' ? 'The Circle' : G.GRUBS[st.who].n;
+            expect(doc().getElementById('tipT').textContent === who && doc().getElementById('tipD').textContent === W.voiceTip('v_' + st.id)[1], st.id + ': wrong speaker or text');
+            expect(doc().querySelector(st.who === 'circle' ? '#tipI .ico' : '#tipI img'), st.id + ': no ' + (st.who === 'circle' ? 'Circle icon' : 'portrait'));
+            for (const nm of ['', LONG, 'Mo']) { G.S.me = nm ? { name: nm, look: 't', st: 'braids', skin: 'moss' } : undefined; if (!nm) delete G.S.me;
+              const l = W.voiceTip('v_' + st.id)[1]; expect(l.length <= 110, st.id + ': the line is ' + l.length + ' characters: ' + l); scan('the ' + st.id + ' line', l, e);
+              for (const it of hiddenItems(e)) expect(!l.includes(it), st.id + ': the line names ' + it);
+              if (nm && typeof st.line === 'function') expect(l.includes(nm), st.id + ': the line does not use the name'); }
+            heard.push(st.who + ':' + st.id);
+          }
+          grant(st);
+        }
+        expect(heard[0] === 'circle:w1' && heard.some(h => h.startsWith('chopsy:')) && heard.some(h => h.startsWith('clonk:')) && heard.some(h => h.startsWith('gloop:')), 'voices heard: ' + heard.join(' '));
+        expect(heard.findIndex(h => !h.startsWith('circle')) > heard.indexOf('circle:s2'), 'a spirit spoke before the Circle finished');
+      } finally { useS(s0); W.eval('tipQ=' + tq + ';curTip=null'); doc().getElementById('tip').hidden = true; bannerOff(); W.updateHUD(); }
+    });
+    await check('guide voices: a new skill gets a banner, a voice waits for it, and a card or board holds both', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
+      try {
+        useS(freshS()); G.S.intro = true; G.S.set.tips = true; G.S.tips = {}; G.S.got.twiglog = 10; quietFrame(); bannerOff();
+        W.showModal('<p>card</p>'); W.updateHUD(); expect(!G.S.guide.said.c1 && W.eval('curTip') === null, 'the intro ran behind a card');
+        W.closeModal(); W.updateHUD(); const bn = doc().getElementById('banner');
+        expect(bn.classList.contains('on') && /New skill/.test(bn.textContent) && /Carpentry/.test(bn.textContent), 'no New skill banner: ' + bn.textContent);
+        expect(W.eval('curTip') === null && W.eval('tipQ').includes('v_c1'), 'the voice did not wait for the banner');
+        bannerOff(); W.updateHUD(); expect(W.eval('curTip') === 'v_c1', 'the voice did not follow the banner');
+      } finally { useS(s0); W.eval('tipQ=' + tq + ';curTip=null'); doc().getElementById('tip').hidden = true; bannerOff(); W.closeModal(); W.updateHUD(); }
+    });
+    await check('guide voices: Tips off quiets the voices, but the goal bar stays', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
+      try {
+        useS(freshS()); G.S.intro = true; G.S.set.tips = false; quietFrame(); showVoice();
+        expect(W.eval('curTip') === null && !W.eval('tipQ').some(q => q.startsWith('v_')), 'a voice spoke with tips off');
+        expect(!doc().getElementById('goal').hidden && /Twiglog/.test(doc().getElementById('goalTxt').textContent), 'the goal bar went away');
+      } finally { useS(s0); W.eval('tipQ=' + tq + ';curTip=null'); bannerOff(); W.updateHUD(); }
+    });
+    await check('guide: resting says "What now? ›" and a tap runs Go; the village goal pin points at the goal and runs Go too', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.intro = true; quietFrame(); W.eval('if(task)stopTask()'); W.updateHUD();
+        expect(/What now\? ›/.test(doc().getElementById('aName').textContent) && doc().getElementById('action').classList.contains('what'), 'resting does not say What now: ' + doc().getElementById('aName').textContent);
+        doc().getElementById('action').click(); expect(G.sheetMode === 'skill' && G.sheetArg === 'woodcut' && doc().querySelector('#shBody .goal'), 'What now did not run Go: ' + G.sheetMode + ' ' + G.sheetArg);
+        G.closeSheet(); G.hubRender(); const P = W.eval('GPIN'), tree = G.HIT.find(h => h.act.tk === 'twigtree');
+        expect(P.on && tree && Math.abs(P.x - Math.min(Math.max(tree.x, 22), W.innerWidth - 22)) < 2, 'the pin is not over the Twiggle Tree: ' + JSON.stringify(P));
+        const ph = G.HIT.find(h => h.act.goal); expect(ph, 'the pin has no tap spot'); W.hubAct(ph.act, true); expect(G.sheetMode === 'skill' && G.sheetArg === 'woodcut', 'tapping the pin did not run Go');
+        G.closeSheet();
+        // a station goal points at its station; no pin while you work on the goal
+        G.S.got.twiglog = 10; G.S.bag.twiglog = 10; W.updateHUD(); G.hubRender(); const saw = G.HIT.find(h => h.act.sk === 'carpentry' && h.act.bid);
+        expect(W.eval('GPIN.on') && saw && Math.abs(W.eval('GPIN.x') - Math.min(Math.max(saw.x, 22), W.innerWidth - 22)) < 2, 'the pin is not over the Sawbench');
+        W.eval('startRecipe(OBJ.find(o=>o.kind==="sawbench"),RECIPES.sawbench[0])'); W.updateHUD(); G.hubRender();
+        expect(!W.eval('GPIN.on') && !/What now/.test(doc().getElementById('aName').textContent), 'the pin or What now shows while working on the goal');
+      } finally { W.eval('if(task)stopTask()'); useS(s0); W.updateHUD(); }
+    });
+    await check('guide: a task that stops becomes a goal, and the away summary ends with Next and a Go', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.guide.done = 1; G.S.intro = true; G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, shop: 1, burrow: 1 }; G.S.bag = { twiglog: 2 }; quietFrame();
+        W.eval('startRecipe(OBJ.find(o=>o.kind==="sawbench"),RECIPES.sawbench[0])'); for (let n = 0; n < 40 && W.eval('!!task'); n++) W.eval('update(0.5)');
+        expect(!W.eval('task'), 'the task never stopped'); const g = G.currentGoal();
+        expect(/Twiglog/.test(g.t) && /for Twig Plank/.test(g.t) && g.go.sk === 'woodcut', 'the stopped task is not the goal: ' + g.t); goCheck(g, 'stopped task');
+        G.S.bag = { twiglog: 3 }; W.eval('startRecipe(OBJ.find(o=>o.kind==="sawbench"),RECIPES.sawbench[0])'); W.eval('catchUp(900,true)');
+        const mb = doc().getElementById('mBox'); expect(/Next: /.test(mb.textContent) && /Twiglog/.test(mb.querySelector('.next').textContent), 'the away summary has no Next: ' + mb.textContent.slice(0, 300));
+        click('#mBox [data-act=awayGo]'); expect(doc().getElementById('modal').hidden && G.sheetMode === 'skill' && G.sheetArg === 'woodcut', 'Next did not run Go');
+      } finally { G.closeSheet(); W.closeModal(); W.eval('if(task)stopTask();STOPG=null'); useS(s0); W.updateHUD(); }
+    });
+    await check('guide: a faint gives a recovery goal (food, gear, Guard, an easier foe) that never sends you back into the same fight', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        const base = freshS(); base.guide.done = 1; base.intro = true; base.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, shop: 1, burrow: 1 };
+        base.grubs = ['chopsy', 'clonk', 'gloop']; base.party = ['chopsy', 'clonk']; base.beaten = { mudslug: 1 }; base.got = { twigplank: 1, roastfish: 1 };
+        const faintAt = fk => { W.eval(`task={type:'fight',foe:{kind:'${fk}',eng:true}};faint()`); W.updateHUD(); return G.currentGoal(); };
+        const notBack = (g, fk, tag) => { expect(g && g.go && g.foe !== fk && !new RegExp(G.FOES[fk].n).test(g.t), tag + ': sends you back to the ' + fk + ': ' + (g && g.t)); };
+        // 1. no food: cook (Fishing first when there is no fish)
+        useS(base); G.S.bag = { mudfish: 5 }; let g = faintAt('thornback');
+        expect(G.S.faint && G.S.faint.kind === 'food' && /Cook 3 Roast Mudfish before you head back · 0\/3/.test(g.t), 'no food goal: ' + g.t); notBack(g, 'thornback', 'food'); goCheck(g, 'food');
+        G.S.bag = {}; g = G.currentGoal(); expect(/Mudfish/.test(g.t) && g.go.sk === 'fishing', 'no fish: ' + g.t); goCheck(g, 'food, no fish');
+        G.S.bag = { roastfish: 3 }; g = G.currentGoal(); expect(!G.S.faint, 'the food step did not end with 3 food');
+        // 2. food, but a fighting gear piece to make (the Shiv; the Buckler at Tinkering 6)
+        useS(base); G.S.bag = { roastfish: 5, copperbar: 4 }; G.S.xp.tinker = W.eval('XPT')[6]; g = faintAt('thornback');
+        expect(G.S.faint.kind === 'gear' && G.S.faint.item === 'shiv' && /Copper Shiv/.test(g.t), 'no gear goal: ' + g.t + ' ' + JSON.stringify(G.S.faint)); notBack(g, 'thornback', 'gear'); goCheck(g, 'gear');
+        G.give('shiv', 1, 0, 0, true); g = G.currentGoal(); expect(!G.S.faint, 'the gear step did not end once made');
+        // 3. food and gear: Guard style
+        useS(base); G.S.bag = { roastfish: 5, shiv: 1, buckler: 1, chitvest: 1 }; G.S.style = 'stab'; g = faintAt('thornback');
+        expect(G.S.faint.kind === 'guard' && /Guard style/.test(g.t), 'no Guard goal: ' + g.t + ' ' + JSON.stringify(G.S.faint)); notBack(g, 'thornback', 'guard');
+        doc().getElementById('goalGo').click(); expect(G.sheetMode === 'hunt' && doc().querySelector('#shBody [data-style=guard]'), 'Go does not lead to the Guard button');
+        click('#shBody [data-style=guard]'); G.closeSheet(); g = G.currentGoal(); expect(!G.S.faint, 'the Guard step did not end');
+        // 4. on Guard already: an easier foe you have beaten
+        useS(base); G.S.bag = { roastfish: 5, shiv: 1, buckler: 1, chitvest: 1 }; G.S.style = 'guard'; g = faintAt('thornback');
+        expect(G.S.faint.kind === 'easy' && g.foe === 'mudslug' && /Mudslug/.test(g.t), 'no easier foe: ' + g.t); notBack(g, 'thornback', 'easy'); goCheck(g, 'easy');
+        // a lost battle board counts as a faint too; the recovery lasts 3 minutes
+        useS(base); G.S.bag = {}; W.eval('if(task)stopTask()'); W.openBattle('thornback'); W.eval('bLose()'); G.bClose();
+        expect(G.S.faint && G.S.faint.foe === 'thornback', 'a lost battle gave no recovery'); notBack(G.currentGoal(), 'thornback', 'lost board');
+        G.S.faint.at -= 181000; expect(!/before you head back/.test(G.currentGoal().t) && !G.S.faint, 'the recovery outlived 3 minutes');
+      } finally { G.closeSheet(); W.eval('if(task)stopTask()'); useS(s0); W.updateHUD(); }
+    });
+    await check('guide voices: a voice line and the goal pin fit at 466x590 and 280x653 (clear of the goal bar and the tray)', async () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)'), d = doc(), A0 = () => d.getElementById('app').getBoundingClientRect();
+      try {
+        for (const [w, h] of [[466, 590], [280, 653]]) for (const at of ['w1', 'm1']) for (const open of [true, false]) {
+          frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(60); W.resize();
+          useS(freshS()); G.S.set.frame = 'off'; G.S.intro = true; G.S.set.tips = true; G.S.tips = {}; G.S.me = { name: LONG, look: 'g', st: 'braids', skin: 'moss' };
+          if (at === 'm1') { Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2 }); G.S.grubs = ['chopsy']; G.S.party = ['chopsy']; G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1 }; }
+          quietFrame(); W.eval(`trayOpen=${open};trayKey=""`); showVoice(); G.hubRender(); W.updateHUD(); G.hubRender();
+          const tag = w + 'x' + h + ' ' + at + (open ? ' tray open' : ' tray folded'), A = A0(), t = d.getElementById('tip').getBoundingClientRect(), gb = d.getElementById('goal').getBoundingClientRect(), bt = d.getElementById('bottom').getBoundingClientRect();
+          expect(W.eval('curTip') === 'v_' + at && d.getElementById('tip').classList.contains('voice'), tag + ': no voice line (' + W.eval('curTip') + ')');
+          expect(t.left >= A.left - 1 && t.right <= A.right + 1 && t.top >= gb.bottom - 1 && t.bottom <= bt.top + 1, tag + ': the voice note overlaps the goal bar or tray: ' + JSON.stringify([t.top, t.bottom, gb.bottom, bt.top]));
+          const tt = d.querySelector('#tip .tt').getBoundingClientRect(); expect(tt.right <= t.right + 1 && d.querySelector('#tip .tt').scrollWidth <= d.querySelector('#tip .tt').clientWidth + 1, tag + ': the speaker line overflows');
+          const P = W.eval('GPIN'); expect(P.on, tag + ': no goal pin');
+          expect(P.x - 14 >= 0 && P.x + 14 <= A.width && P.y - 14 >= gb.bottom - A.top - 1 && P.y + 20 <= bt.top - A.top + 1, tag + ': the pin is off the band between the goal bar and the tray: ' + JSON.stringify(P) + ' goal ' + (gb.bottom - A.top) + ' tray ' + (bt.top - A.top));
+        }
+      } finally { frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); useS(s0); W.eval('tipQ=' + tq + ';curTip=null;trayKey=""'); d.getElementById('tip').hidden = true; bannerOff(); W.updateHUD(); }
+    });
   }
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));

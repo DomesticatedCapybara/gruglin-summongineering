@@ -152,7 +152,7 @@ function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)
 // what the Gruglin is doing, as an icon over its head (H2 makes this the full now-training chip)
 function taskIcon(){if(!task)return null;if(task.type==='gather')return SKILLS[NODES[task.obj.kind].skill].i;if(task.type==='refine')return SKILLS[task.rec.skill].i;if(task.type==='fight')return'⚔️';if(task.type==='summon')return'🔮';if(task.type==='restore')return'🔨';return null}
 function taskProg(){if(!task)return 0;if(task.type==='gather')return task.prog/NODES[task.obj.kind].t;if(task.type==='refine')return task.prog/task.rec.t;if(task.type==='fight')return task.foe.alive?task.prog:0;if(task.type==='summon')return task.prog/2.5;if(task.type==='restore')return task.prog/5;return 0}
-let HIT=[],trayTopY=0,hubDraws=0;
+let HIT=[],trayTopY=0,pinTopY=0,hubDraws=0;
 /* ---- G3: a hub that reacts (PLAN_polish.md G3, notes/ui.md "A hub that reacts") ---- */
 // A tap reacts at once (a squash, a sound, a buzz, a name tag) and the page opens about 0.3 s later, or at once on a
 // second tap. Tap state is in game time (`time`): HTAP by building id, SPT by spirit, HDEC for scenery. HIT is built
@@ -208,7 +208,7 @@ function hubIdle(){const pn=performance.now();if(pn-hubSeenT>1500)hubBack=true;h
   return dt}
 function hubLab(id){if(HSIGN[id])return HSIGN[id];const b=BUILD_BY[id];if(!b)return'';if(b.sk&&!skillShown(b.sk))return'';return b.kind==='shop'?SKILLS[b.sk].i+' '+STATIONS[b.st].n:b.tier(S)?bIcon(b)+' '+bName(b):''}
 let vTrayH=-1; // G7: how far the tray reaches up from the bottom (the tip note sits above it on short screens)
-function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
+function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;{const gl=$('#goal');pinTopY=gl.hidden?$('#top').getBoundingClientRect().bottom-r.top:gl.getBoundingClientRect().bottom-r.top}const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
 /* ---- G5: light and depth ---- */
 // A fixed dusk that lifts as you rebuild (Andy picked it over a day/dusk cycle). After the world is drawn and before
@@ -306,6 +306,7 @@ function hubRender(){hubDraws++;const hT0=performance.now();vlN=0;const g=ctx;g.
   // floaters (gains and hits) rise over your Gruglin
   g.textAlign='center';g.textBaseline='alphabetic';floats.forEach((f,k)=>drawFloat(g,f,mx+((k%3)-1)*14,my-96-f.t*26-(floats.length-1-k)*4));g.globalAlpha=1;
   g.setTransform(DPR,0,0,DPR,0,0);
+  vGoalPin(g); // phase 3: the goal pin (js/guide.js), between the goal bar and the tray
   hubTag(g);
   if(hurtFlash>0){g.fillStyle=`rgba(255,40,20,${hurtFlash*.6})`;g.fillRect(0,0,W,H)}
   hubMs=performance.now()-hT0;if(TEST){hubMsSum+=hubMs;hubMsN++}}
@@ -327,7 +328,7 @@ function hubTap(sx,sy){if(sheetMode){closeSheet();return}let best=null,bd=1e9;
   const r=hubReact(best);if(r!==true){hubAct(best.act,r==='q');return}
   hubPend=best.act;clearTimeout(hubPendTo);hubPendTo=setTimeout(hubFlush,(calmFx()?HUB_DELAY_CALM:trOff()?HUB_DELAY:HUB_DELAY_SLIDE)*1000)}
 // G3: the reaction to a tap; true when a page should open after the bounce
-function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip)return false;
+function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip||a.goal)return false;
   if(a.rubble||a.notyet){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble, or a skill the guide hasn't brought in: a dull thud and a pebble tumble, never a name
   if(a.me){meTapT=time;meCheerT=performance.now();sfx('hhop');return true} // the G2 cheer hop, and a heart
   if(a.sp){SPT[a.sp]=time;sfx('hchime',a.sp);return true}
@@ -343,7 +344,7 @@ function hubDecorTap(sx,sy){if(V.ox===undefined)return false;const L=vTrees(),n=
   for(let k=0;k<n+VTREES.length;k++){const e=k<n?L[k]:VTREES[k-n];if(k>=n&&VTAP[e[2]])continue;if(k<n&&Math.hypot(e[0]+8,e[1]+.8)<1.6)continue;
     const[x,y]=VP(e[0],e[1]);const d=Math.hypot(sx-(x*V.Z+V.ox),sy-((y-18)*V.Z+V.oy));if(d<24*V.Z&&d<bd){bd=d;best=k;bx=x;by=y}}
   if(best<0)return false;HDEC.k=best<n?best:1000+best-n;HDEC.t=time;sfx('hleaf');hpBurst(1,bx,by);return true}
-function hubAct(a,quiet){if(!quiet)sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.notyet){toast('Not yet. Follow your goal.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
+function hubAct(a,quiet){if(!quiet)sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.notyet){toast('Not yet. Follow your goal.');return}if(a.goal){goalGo();return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
   if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me===2){openMe('change');return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
 function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow',rid,label:b[2],d:b[3]}}
 
