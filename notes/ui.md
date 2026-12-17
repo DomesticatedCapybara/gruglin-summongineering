@@ -70,6 +70,16 @@ pulses a button.
     tag at the reveal. Opening the skill (or Hunt, which clears the combat chips too) removes it.
   - `guideOff()` (guide done, Settings -> Guide off, or a save from before the guide) shows everything as before.
     Settings -> Guide Off asks "Show every skill now?" and is one way (`guideTurnOff`).
+  - **The village:** a station, tree, rock, well or garden of a hidden skill keeps its drawing but loses its pin,
+    plaque and tap label (`hubLab`); its tap becomes `{notyet}` in `hubRender`'s `hit()`: the rubble thud and pebbles
+    plus the toast "Not yet. Follow your goal." (no skill named). The Circle, cart, Bounty Board and Rootway stay.
+  - **Hidden items** (`guideItemSet` / `guideItemHidden`): what only hidden skills' nodes give, unknown foes' drops,
+    gear for a hidden gathering skill, fighting gear before the reveal, and anything made from those or at a hidden
+    skill's station. `recHidden` (= `recHiddenBase`, the Deepwood and delve rule, plus `guideRecHidden`) drops recipes
+    that make or use one, so skill pages, "Next unlock", bounties, the Play sheet and level-up notes skip them. The
+    resolver's `recipeFor` uses `recHiddenBase`, and `levelNeed` falls back to it when the guide leaves no recipe.
+  - **Spirit cards:** `spiritHinted(g)` (a hidden cost item, or a hidden word in its texts) shows the Summoning page's
+    next spirit as a silhouette with "Not yet. Follow your goal." Called spirits show as before.
   - The reveal *moment* (banner, sound, view swing) is phase 4; here things simply appear.
 
 No tip or goal may say walk or tap the tree (a test checks).

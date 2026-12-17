@@ -18,7 +18,9 @@ const DEEP_ITEMS=(()=>{const d=new Set([...DEEP_ONLY].map(k=>NODES[k].item).conc
   while(ch){ch=false;for(const list of Object.values(RECIPES))for(const r of list)if(Object.keys(r.in).some(i=>d.has(i)))for(const o of Object.keys(r.out))if(!d.has(o)){d.add(o);ch=true}}return d})();
 // the delve material and its gear stay hidden until the delve door opens (PLAN_delves.md D4)
 const DELVE_ITEMS=new Set(['burrowglass','glassfang','glassward','glassmail']);
-const recHidden=r=>Object.keys(r.out).some(o=>(!deepFound()&&DEEP_ITEMS.has(o))||(!delveOpen()&&DELVE_ITEMS.has(o)));
+const recHiddenBase=r=>Object.keys(r.out).some(o=>(!deepFound()&&DEEP_ITEMS.has(o))||(!delveOpen()&&DELVE_ITEMS.has(o)));
+// the guide also hides recipes that make or use an item it hasn't shown yet (guideItemHidden in js/guide.js)
+const recHidden=r=>recHiddenBase(r)||guideRecHidden(r);
 const nodeHidden=k=>!deepFound()&&nodePlace(k)==='deep';
 const foePlace=k=>PLACES.deep.foes.includes(k)?'deep':'hub';
 const STATION_OF={smelt:'smelter',carpentry:'sawbench',cooking:'cookpot',tinker:'tinker',summon:'circle'};
@@ -204,7 +206,7 @@ function hubIdle(){const pn=performance.now();if(pn-hubSeenT>1500)hubBack=true;h
   if(!calmFx()&&time>HSHUT.next){HSHUT.next=time+8+Math.random()*10;HSHUT.id='';const n=BUILDS.length,s0=Math.floor(Math.random()*n);
     for(let k=0;k<n;k++){const b=BUILDS[(s0+k)%n];if((b.kind==='shop'||b.kind==='burrow')&&VDRAWN&&VDRAWN.has(b.id)&&b.tier(S)){HSHUT.id=b.id;HSHUT.t=time;break}}}
   return dt}
-function hubLab(id){if(HSIGN[id])return HSIGN[id];const b=BUILD_BY[id];if(!b)return'';return b.kind==='shop'?SKILLS[b.sk].i+' '+STATIONS[b.st].n:b.tier(S)?bIcon(b)+' '+bName(b):''}
+function hubLab(id){if(HSIGN[id])return HSIGN[id];const b=BUILD_BY[id];if(!b)return'';if(b.sk&&!skillShown(b.sk))return'';return b.kind==='shop'?SKILLS[b.sk].i+' '+STATIONS[b.st].n:b.tier(S)?bIcon(b)+' '+bName(b):''}
 let vTrayH=-1; // G7: how far the tray reaches up from the bottom (the tip note sits above it on short screens)
 function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
@@ -254,7 +256,7 @@ function hubRender(){hubDraws++;const hT0=performance.now();vlN=0;const g=ctx;g.
   g.fillStyle='#14241a';g.fillRect(0,0,cv.width,cv.height);
   const sx=shake>0?rnd(-4,4)*shake:0,sy=shake>0?rnd(-4,4)*shake:0;
   const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';V.ox=ox;V.oy=oy;
-  const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act,wx:x,wy:y})};
+  const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{if(act.sk&&!skillShown(act.sk))act={notyet:1};const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act,wx:x,wy:y})};
   vGround(g);const[ccx,ccy]=VP(0,0);if(hubSq('circle')){g.save();g.translate(ccx,ccy);g.scale(HSQ.x,HSQ.y);vCircle(g,0,0,S.grubs.length?1:.35);g.restore()}else vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon',bid:'circle'});vLight('circle',ccx,ccy+4,118,1,S.grubs.length?.55:.18);VDRAWN=new Set();VSPOT={};vLabs=[];
   const L=[];const at=(i,j,fn,lab)=>{const[x,y]=VP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
   const vis=(x,y)=>{const[a,b]=scr(x,y);return a>-60&&a<W+60&&b>-20&&b<H+120};
@@ -263,7 +265,7 @@ function hubRender(){hubDraws++;const hT0=performance.now();vlN=0;const g=ctx;g.
   // the buildings (H3, js/rebuild.js): rubble, rebuilt or upgraded; only what is on screen is drawn. Rubble has no name.
   const vis2=(x,y)=>{const[a,b]=scr(x,y);return a>-110&&a<W+110&&b>-40&&b<H+140};
   for(const b of BUILDS){const t=b.tier(S);if(b.hidden0&&!t)continue;const[i,j]=b.at;const[x0,y0]=VP(i,j);if(!vis2(x0,y0))continue;
-    const lab=b.kind==='shop'?[SKILLS[b.sk].i,STATIONS[b.st].n]:t?[bIcon(b),bName(b)]:null;
+    const lab=b.sk&&!skillShown(b.sk)?null:b.kind==='shop'?[SKILLS[b.sk].i,STATIONS[b.st].n]:t?[bIcon(b),bName(b)]:null;
     at(i,j,(x,y)=>{VDRAWN.add(b.id);vShut=hubShut(b.id);vBuilding(g,b,x,y,t,wob);vShut=0;if(b.light&&t>=b.light.min)vLitB(b,x,y);
       const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};if(!act.rubble){act.bid=b.id;act.t=t}
       hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?24:6)},lab)}
@@ -326,7 +328,7 @@ function hubTap(sx,sy){if(sheetMode){closeSheet();return}let best=null,bd=1e9;
   hubPend=best.act;clearTimeout(hubPendTo);hubPendTo=setTimeout(hubFlush,(calmFx()?HUB_DELAY_CALM:trOff()?HUB_DELAY:HUB_DELAY_SLIDE)*1000)}
 // G3: the reaction to a tap; true when a page should open after the bounce
 function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip)return false;
-  if(a.rubble){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble: a dull thud and a pebble tumble, never a name
+  if(a.rubble||a.notyet){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble, or a skill the guide hasn't brought in: a dull thud and a pebble tumble, never a name
   if(a.me){meTapT=time;meCheerT=performance.now();sfx('hhop');return true} // the G2 cheer hop, and a heart
   if(a.sp){SPT[a.sp]=time;sfx('hchime',a.sp);return true}
   if(a.tr){HDEC.k=a.tr;HDEC.t=time;const st=a.tk==='copperrock'||a.tk==='junkpile';sfx(a.tk==='copperrock'?'hstone':st?'hthud':'hleaf');hpBurst(st?2:1,x,y);return true}
@@ -341,7 +343,7 @@ function hubDecorTap(sx,sy){if(V.ox===undefined)return false;const L=vTrees(),n=
   for(let k=0;k<n+VTREES.length;k++){const e=k<n?L[k]:VTREES[k-n];if(k>=n&&VTAP[e[2]])continue;if(k<n&&Math.hypot(e[0]+8,e[1]+.8)<1.6)continue;
     const[x,y]=VP(e[0],e[1]);const d=Math.hypot(sx-(x*V.Z+V.ox),sy-((y-18)*V.Z+V.oy));if(d<24*V.Z&&d<bd){bd=d;best=k;bx=x;by=y}}
   if(best<0)return false;HDEC.k=best<n?best:1000+best-n;HDEC.t=time;sfx('hleaf');hpBurst(1,bx,by);return true}
-function hubAct(a,quiet){if(!quiet)sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
+function hubAct(a,quiet){if(!quiet)sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.notyet){toast('Not yet. Follow your goal.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
   if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me===2){openMe('change');return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
 function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow',rid,label:b[2],d:b[3]}}
 
@@ -376,9 +378,9 @@ function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-v
         ${lock?lockBtn(N_.lvl):`${on?`<button class="btn alt" data-act="stopT">${icoHTML('stop',14,'bare')} Stop</button>`:`<button class="btn" data-act="trainN" data-a="${k}">Train</button>`}<button class="btn alt" data-act="focus" data-a="${k}">${icoHTML('focus',14,'bare')} Focus</button>`}</div>`}}}
   else{const st=STATION_OF[sk];const ST=STATIONS[st];
     if(sk==='summon'){h+=`<div class="plh">🔮 ${ST.n}</div>`;let shown=false;
-      for(const g of GRUB_ORDER){const G=GRUBS[g];if(S.grubs.includes(g))continue;const lok=lv('summon')>=G.lvl;const can=lok&&Object.entries(G.cost).every(([k,n])=>has(k,n));shown=true;const gl=GOAL.spirit===g;
+      for(const g of GRUB_ORDER){const G=GRUBS[g];if(S.grubs.includes(g))continue;const hint=spiritHinted(g),lok=lv('summon')>=G.lvl&&!hint;const can=lok&&Object.entries(G.cost).every(([k,n])=>has(k,n));shown=true;const gl=GOAL.spirit===g;
         h+=`<div class="card${gl?' goal':''}"><div class="gcard"><img src="${lok?portrait(g):portraitSil()}" alt=""><div style="flex:1;min-width:0"><div class="t">${lok?G.n:'???'} <small>${lok?G.title:''}</small>${goalMark(gl)}</div>
-        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${actD(g)}</p><div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:`<p class="muted">Reach Summongineering ${G.lvl} to learn this summoning.</p>`}</div></div></div>`;break}
+        ${lok?`<p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${actD(g)}</p><div class="req">${reqHTML(G.cost)}</div><div style="margin-top:8px"><button class="btn vio" data-act="summon" data-a="${g}" ${can?'':'disabled'}>Call ${G.n}</button></div>`:`<p class="muted">${hint?'Not yet. Follow your goal.':`Reach Summongineering ${G.lvl} to learn this summoning.`}</p>`}</div></div></div>`;break}
       if(!shown)h+=`<p class="muted small">Every spirit that lingers in Hollowburrow has answered.</p>`;h+=`<div class="plh">🧿 Bind charms</div>`}
     else h+=`<div class="plh">🏡 Hollowburrow · ${ST.n}</div>`;
     for(const r of RECIPES[st]){if(recHidden(r))continue;const out=Object.keys(r.out)[0],lock=lv(sk)<r.lvl,ok=hasInputs(r),on=task&&task.type==='refine'&&task.rec===r,gl=GOAL.rec===r.id&&!on;

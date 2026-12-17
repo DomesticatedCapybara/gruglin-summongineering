@@ -2065,6 +2065,13 @@ async function run() {
       if (!e.hunt) w.push('Gloom Hollow', 'fight', 'Fight', 'hunt', 'Hunt', 'battle', 'Battle', 'foe', 'Foe', 'combat', 'Combat');
       return w;
     };
+    // items a step must not name yet, from the data: what only hidden skills' nodes give, unknown foes' drops, and
+    // fighting gear before the reveal
+    const hiddenItems = e => { const N = W.eval('NODES'), I = W.eval('ITEMS'), from = new Set(Object.values(N).filter(n => e.sk.has(n.skill)).map(n => n.item)), out = new Set();
+      for (const n of Object.values(N)) if (!from.has(n.item)) out.add(I[n.item].n);
+      for (const k of Object.keys(G.FOES)) if (!e.foes.includes(k)) out.add(I[G.FOES[k].drop[0]].n);
+      if (!e.hunt) for (const it of Object.values(I)) if (it.gear && ['weapon', 'shield', 'body'].includes(it.gear.slot)) out.add(it.n);
+      return [...out]; };
     const scan = (where, text, e) => { for (const w of hiddenWords(e)) expect(!new RegExp('\\b' + w).test(text), e.id + ': ' + where + ' names "' + w + '": ' + text.slice(Math.max(0, text.search(new RegExp('\\b' + w)) - 60)).slice(0, 140)); };
     // tips that can show at this point: not the Deepwood, delve or boss ones, not a hidden skill's board tip, and
     // the fight ones only once fights are shown
@@ -2088,12 +2095,25 @@ async function run() {
       if (e.hunt) { G.openSheet('hunt'); scan('Hunt', sheetText(), e); const rows = [...doc().querySelectorAll('#shBody .hr [data-act=battle]')].map(b => b.dataset.a);
         expect(rows.join() === e.foes.join(), e.id + ': Hunt lists ' + rows.join() + ', expected ' + e.foes.join()); }
       scan('the changelog', textOf(W.eval('changelogHTML()')), e);
+      // the village: no name or pin for a hidden skill's station, and a tap on one thuds and points back to the goal
+      G.closeSheet(); G.hubRender(); const labs = W.eval('vLabs').join(' | '), BU = W.eval('BUILDS'), STN = W.eval('STATIONS');
+      scan('the village labels', labs, e);
+      for (const b of BU) if (b.sk && !e.sk.has(b.sk)) { expect(!W.hubLab(b.id), e.id + ': ' + b.id + ' has a tap label: ' + W.hubLab(b.id)); if (b.st) expect(!labs.includes(STN[b.st].n), e.id + ': the village names the ' + STN[b.st].n); }
+      for (const h of G.HIT) expect(!h.act.sk || e.sk.has(h.act.sk) || h.act.chip, e.id + ': a village tap opens hidden ' + h.act.sk);
+      const ny = G.HIT.filter(h => h.act.notyet);
+      if (e.id === 'w1') expect(ny.length >= 3, 'w1: hidden stations in the village do not say Not yet (' + ny.length + ')');
+      for (const h of ny) { W.hubAct(h.act, true); expect(!G.sheetMode, e.id + ': a Not yet tap opened ' + G.sheetMode); }
+      if (ny.length) { const t = doc().getElementById('toasts').lastElementChild; expect(t && /Not yet\. Follow your goal\./.test(t.textContent), e.id + ': no Not yet toast'); scan('the Not yet toast', t.textContent, e); }
+      // every shown skill page (recipes, ingredients, "Next unlock", the next spirit's card) and the Gruglins sheet
+      const items = hiddenItems(e);
+      for (const k of [...e.sk].filter(k => !COMBAT.includes(k))) { G.openSkill(k); const t = sheetText(); scan('the ' + k + ' page', t, e); for (const n of items) expect(!t.includes(n), e.id + ': the ' + k + ' page names ' + n); }
+      G.openSheet('gruglins'); { const t = sheetText(); scan('the Gruglins sheet', t, e); for (const n of items) expect(!t.includes(n), e.id + ': the Gruglins sheet names ' + n); }
       // opening Play finishes the Bounty Board step (i3), so what shows is worked out again after it opens
       G.S.bounties = []; G.openSheet('play'); const e2 = expected(); scan('the Play sheet and bounties', sheetText(), e2);
       const bs = []; for (let n = 0; n < 40; n++) bs.push(W.eval('newBounty()').d); scan('a bounty', bs.join(' | '), e2); G.S.bounties = [];
       G.closeSheet();
     };
-    await check('guide reveals: at every step, nothing hidden shows in the tray, goal, tips, Map, Hunt, bounties or changelog', () => {
+    await check('guide reveals: at every step, nothing hidden shows in the tray, goal, tips, Map, Hunt, bounties, changelog, village pins and taps, skill pages or Gruglins', () => {
       const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
       try {
         useS(freshS()); const seen = [];
@@ -2128,6 +2148,8 @@ async function run() {
       expect(doc().querySelectorAll('#trayB .skc').length === 13 && !doc().querySelector('#trayB .isnew'), tag + ': the tray does not show all 13 skills');
       expect(!doc().getElementById('huntBtn').hidden && !doc().getElementById('cmb').hidden, tag + ': Hunt is hidden');
       expect(W.eval('knownFoes()').join() === 'mudslug,thornback,grubcrab', tag + ': foes ' + W.eval('knownFoes()'));
+      G.closeSheet(); G.hubRender(); expect(G.HIT.some(h => h.act.sk === 'smelt') && !G.HIT.some(h => h.act.notyet) && W.hubLab('smelter') !== '', tag + ': the village still hides a station');
+      G.openSkill('tinker'); expect(/Copper Shiv/.test(sheetText()) && /Twig-weave Gloves/.test(sheetText()), tag + ': Tinkering hides recipes');
       G.openSheet('map'); expect(/Gloom Hollow/.test(sheetText()) && /Copper Rock/.test(sheetText()), tag + ': the Map hides places');
       G.openSheet('hunt'); expect(doc().querySelectorAll('#shBody .hr').length === 3 && /Combat level/.test(sheetText()), tag + ': Hunt hides foes');
       expect(/⚔️ Hunt/.test(textOf(W.eval('changelogHTML()'))) && /fights/.test(W.eval('stationD("cookpot")')), tag + ': the changelog or Cookpot is still quiet');

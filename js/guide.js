@@ -48,7 +48,7 @@ function guideStep(){const gd=S.guide||(S.guide={step:0,intro:{},done:0});if(gd.
 const GVERB={woodcut:'Chop',mining:'Mine',fishing:'Catch',forage:'Forage',smelt:'Smelt',carpentry:'Saw',cooking:'Cook',tinker:'Make',summon:'Bind'};
 const gProg=(have,q)=>q>1?` · ${have}/${q}`:'';
 const gPl=(n,q)=>q>1&&/(log|Log|Plank|Bar|charm|sigil|Spine|Core|Ember)$/.test(n)?n+'s':n;
-function recipeFor(item){for(const[st,list]of Object.entries(RECIPES))for(const r of list)if(r.out[item]&&!recHidden(r))return{st,r};return null}
+function recipeFor(item){for(const[st,list]of Object.entries(RECIPES))for(const r of list)if(r.out[item]&&!recHiddenBase(r))return{st,r};return null}
 // nextNeed(item, qty): the first thing you can do right now that leads to having qty of item in the bag (null if you
 // have them). Walks back through recipes (inputs for one batch missing: go get them) and levels (train the skill).
 function nextNeed(item,qty=1,d=0){const have=S.bag[item]||0;if(have>=qty)return null;const I=ITEMS[item],pr=gProg(have,qty);
@@ -69,7 +69,7 @@ function nextNeed(item,qty=1,d=0){const have=S.bag[item]||0;if(have>=qty)return 
 function levelNeed(sk,L,d=0){if(lv(sk)>=L)return null;const t=`Train ${SKILLS[sk].n} to ${L} · Lv ${lv(sk)}`;
   if(GATHER.has(sk)){const k=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&!nodeHidden(k)&&lv(sk)>=NODES[k].lvl).sort((a,b)=>NODES[b].xp-NODES[a].xp)[0];
     return k?{t,go:{sk},node:k}:{t,go:{sk}}}
-  const st=STATION_OF[sk];if(st){const rs=RECIPES[st].filter(r=>!recHidden(r)&&lv(sk)>=r.lvl);const ok=rs.filter(hasInputs).sort((a,b)=>b.xp-a.xp)[0];
+  const st=STATION_OF[sk];if(st){const rl=h=>RECIPES[st].filter(r=>!h(r)&&lv(sk)>=r.lvl);let rs=rl(recHidden);if(!rs.length)rs=rl(recHiddenBase);/* the guide's hidden rows only if nothing else trains it */const ok=rs.filter(hasInputs).sort((a,b)=>b.xp-a.xp)[0];
     if(ok)return{t,go:{sk},rec:ok.id};const r=rs.sort((a,b)=>a.lvl-b.lvl)[0];
     if(r&&d<8)for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q,d+1),Object.keys(r.out)[0]);return{t,go:{sk}}}
   return{t,go:{sheet:'hunt'}}}
@@ -151,3 +151,20 @@ function guideTurnOff(){if(!S.guide)return;S.guide.done=1;S.guide.step=null;NEWS
 const stationD=st=>(!huntShown()&&STATIONS[st].dq)||STATIONS[st].d;
 const actD=g=>(!huntShown()&&GRUBS[g].act.dq)||GRUBS[g].act.d;
 const empD=g=>(!huntShown()&&EMP_Q[g])||EMP[g];
+// Items the guide hasn't shown yet: what only a hidden skill's nodes give, a hidden foe's drop, gear for a hidden
+// gathering skill, fighting gear (weapon, shield, body) before the reveal, and anything made from those or at a
+// hidden skill's station. Skill pages, "Next unlock", bounties and the Play sheet skip recipes that make or use one
+// (recHidden); the resolver (recipeFor) still sees them, since no step asks for one before it is shown.
+const GEAR_FIGHT=new Set(['weapon','shield','body']);let gItemK='',gItemS=new Set();
+function guideItemSet(){if(guideOff())return new Set();const hs=huntShown(),sh=Object.keys(SKILLS).filter(skillShown),kf=knownFoes();
+  const key=sh.join()+'|'+kf.join()+'|'+hs;if(key===gItemK)return gItemS;const h=new Set(),from=new Set();
+  for(const N_ of Object.values(NODES))if(sh.includes(N_.skill))from.add(N_.item);
+  for(const N_ of Object.values(NODES))if(!from.has(N_.item))h.add(N_.item);
+  for(const k of Object.keys(FOES))if(!kf.includes(k))h.add(FOES[k].drop[0]);
+  for(const[id,I]of Object.entries(ITEMS))if(I.gear&&((GEAR_FIGHT.has(I.gear.slot)&&!hs)||['woodcut','mining','fishing','forage'].some(k=>I.gear[k]&&!sh.includes(k))))h.add(id);
+  let ch=true;while(ch){ch=false;for(const list of Object.values(RECIPES))for(const r of list)if(!sh.includes(r.skill)||Object.keys(r.in).some(i=>h.has(i)))for(const o of Object.keys(r.out))if(!h.has(o)){h.add(o);ch=true}}
+  gItemK=key;return gItemS=h}
+const guideItemHidden=id=>guideItemSet().has(id);
+const guideRecHidden=r=>!guideOff()&&Object.keys(r.out).concat(Object.keys(r.in)).some(guideItemHidden);
+// a spirit's card that would name a hidden item, skill, foe or fights (Gloop's Slug Goo before the reveal)
+const spiritHinted=g=>{const G=GRUBS[g];return!guideOff()&&(Object.keys(G.cost).some(guideItemHidden)||!!guideHides(G.passive+' '+actD(g)+' '+empD(g)))};

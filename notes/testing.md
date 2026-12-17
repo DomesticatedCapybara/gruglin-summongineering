@@ -163,7 +163,10 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   every other check sees everything. Near the end, a fresh save walks every guide step and at each one compares the
   tray with the skills the step table has reached, and scans the goal, every tip that can show then, the Cookpot,
   Map, Hunt (its foes in order), the Play sheet, 40 new bounties and the changelog for a hidden skill, an unknown
-  foe or (before the reveal) Gloom Hollow, fight, hunt, battle, foe or combat. A new skill gets a NEW tag that
+  foe or (before the reveal) Gloom Hollow, fight, hunt, battle, foe or combat. It also checks the village (no plaque,
+  pin or tap label for a hidden skill's station; every hidden tap says Not yet and opens nothing), every shown skill
+  page and the Gruglins sheet, which must not name an item only hidden skills or unknown foes give, or (before the
+  reveal) fighting gear. A new skill gets a NEW tag that
   opening it clears; Hunt joins the bar the same way. Guide off (after its confirm) and an old save show
   everything. The bar and tray fit with 4 and 5 buttons at 466x590 and 280x653.
 - No script errors, and the player's save key is never written.
