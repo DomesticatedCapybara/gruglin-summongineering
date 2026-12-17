@@ -224,7 +224,7 @@ function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&node
   else{const st=STATION_OF[sk],rec=(RECIPES[st]||[]).find(r=>r.id===pick);
     if(st==='circle'){at(187,70,(x,y)=>{vCircle(g,x,y,true);for(let k=0;k<(calm?3:7);k++){const p=(t*.35+k/7)%1;g.fillStyle=`rgba(217,194,255,${.7*(1-p)})`;g.beginPath();g.arc(x+Math.cos(k*2.3)*40*(1-p*.4),y-p*60+Math.sin(k*2.3)*12,1.8,0,7);g.fill()}})}
     else{const sx=176,sy=82;
-      if(rec)at(112,74,(x,y)=>{const ins=Object.keys(rec.in);ell(g,x,y+2,22,7,'rgba(0,0,0,.25)');g.strokeStyle=OUT;g.lineWidth=1.2;ins.forEach((it,k)=>{for(const[a,b]of[[-6,0],[5,1],[0,-6]]){g.fillStyle=shadeHex(ITEMS[it].c,(a+b)*.015);g.beginPath();g.ellipse(x-8+k*16+a,y-3+b,6,4,0,0,7);g.fill();g.stroke()}})});
+      if(rec)at(112,74,(x,y)=>{const ins=Object.keys(rec.in);cShadow(g,x,y+2,22,7,.25);g.strokeStyle=OUT;g.lineWidth=1.2;ins.forEach((it,k)=>{for(const[a,b]of[[-6,0],[5,1],[0,-6]]){g.fillStyle=shadeHex(ITEMS[it].c,(a+b)*.015);g.beginPath();g.ellipse(x-8+k*16+a,y-3+b,6,4,0,0,7);g.fill();g.stroke()}})});
       at(sx,sy,(x,y)=>{g.save();g.translate(x,y);g.scale(1.15,1.15);drawObj(g,{kind:st,type:'station',shake:0},0,0,t);g.restore();
         if(st==='smelter'){const f=.6+.4*Math.sin(t*(work?14:4));const rg=g.createRadialGradient(x,y-12,1,x,y-12,26);rg.addColorStop(0,`rgba(255,150,60,${(work?.5:.22)*f})`);rg.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y-12,26,0,7);g.fill();vigPuffs(g,x-4,y-40,t,work?4:2,'210,210,200',34)}
         if(st==='cookpot')vigPuffs(g,x,y-22,t,work?5:2,'235,235,230',26);
@@ -236,14 +236,23 @@ function skillVig(g,sk,d){const pick=vigPick(sk);const deep=GATHER.has(sk)&&node
   at(me[0],me[1],(x,y)=>drawGruglin(g,x,y,1.05,meLook({dir:-1,moving:false,work:work&&sk!=='fishing',seed:0}),work?t:t*.4));
   const sp=spiritFor(sk);if(sp&&S.grubs.includes(sp))at(sk==='fishing'?262:284,sk==='fishing'?96:84,(x,y)=>vigSpirit(g,sp,x,y,t,-1));
   L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+  vigGrade(g); // G5: the hub's dusk, softer, under the caption
   // the caption: what this page is doing, with a progress ring (the ring and the words carry it, not a colour)
   const N_=NODES[pick],rec=!N_&&(RECIPES[STATION_OF[sk]]||[]).find(r=>r.id===pick);const nm=N_?N_.n:rec?ITEMS[Object.keys(rec.out)[0]].n:'';
   const txt=work?'Training: '+nm:sk==='summon'&&!work?'The Circle hums, waiting':nm?'Waiting: '+nm:'';if(!txt)return;
   g.font='800 11px system-ui';const tw=g.measureText(txt).width+(work?40:18);g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='rgba(241,234,210,.5)';g.lineWidth=1;g.beginPath();g.roundRect(8,VH-32,tw,24,9);g.fill();g.stroke();
   if(work){g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=2.6;g.beginPath();g.arc(22,VH-20,7,0,7);g.stroke();g.strokeStyle='#f1ead2';g.beginPath();g.arc(22,VH-20,7,-Math.PI/2,-Math.PI/2+clamp(taskProg(),0,1)*Math.PI*2);g.stroke()}
   g.fillStyle=work?'#f1ead2':'#a9b79e';g.textBaseline='middle';g.textAlign='left';g.fillText(txt,work?36:17,VH-19.5)}
+// G5: skill-page vignettes share the hub's grade (at half strength, so the page reads) and a soft edge vignette.
+// The colour string changes only with the dusk; the edge is drawn once. Nothing allocated per frame.
+const VGR={dk:-1,s:'',v:null};
+function vigGrade(g){const dk=hubDusk()*.5;if(dk!==VGR.dk){VGR.dk=dk;VGR.s=`rgb(${255-dk*120|0},${255-dk*110|0},${255-dk*60|0})`}
+  g.globalCompositeOperation='multiply';g.fillStyle=VGR.s;g.fillRect(0,0,VW,VH);g.globalCompositeOperation='source-over';
+  if(!VGR.v){const c=VGR.v=document.createElement('canvas');c.width=Math.ceil(VW/4);c.height=Math.ceil(VH/4);const x=c.getContext('2d'),rg=x.createRadialGradient(VW/8,VH/8,VH*.18,VW/8,VH/8,VW*.16);
+    rg.addColorStop(0,'rgba(8,12,14,0)');rg.addColorStop(1,'rgba(8,12,14,.42)');x.fillStyle=rg;x.fillRect(0,0,c.width,c.height)}
+  g.drawImage(VGR.v,0,0,VW,VH)}
 // a spirit floating at its work (in vignettes)
-function vigSpirit(g,id,x,y,t,dir){const G=GRUBS[id];const fl=7+Math.sin(t*2.4+id.length)*3;ell(g,x,y,8,3,'rgba(0,0,0,.16)');spiritAura(g,x,y-24,24);g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl,.75,{...G.look,spirit:1,dir,moving:false,work:1,seed:1.3},t);g.restore()}
+function vigSpirit(g,id,x,y,t,dir){const G=GRUBS[id];const fl=7+Math.sin(t*2.4+id.length)*3;cShadow(g,x,y,8,3,.16);spiritAura(g,x,y-24,24);g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl,.75,{...G.look,spirit:1,dir,moving:false,work:1,seed:1.3},t);g.restore()}
 
 /* ---- Hunt: each foe in its habitat ---- */
 const HABITAT={mudslug:['gloom','puddle'],thornback:['gloom','bramble'],grubcrab:['gloom','rocks'],bramblewolf:['deepforest','pines'],rotstump:['deepmoss','dead'],oldgnarl:['deepforest','elder']};
@@ -277,7 +286,7 @@ function vJob(g,q,x,y,dir){const t=time,calm=calmFx();let px=x,py=y,d=dir,fl=6+M
   if(q==='sparkwick'){g.save();g.translate(px-16,py+2);g.fillStyle='#55534e';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-8,-10);g.lineTo(9,-10);g.lineTo(6,-6);g.lineTo(3,-6);g.lineTo(4,0);g.lineTo(-4,0);g.lineTo(-3,-6);g.lineTo(-8,-6);g.closePath();g.fill();g.stroke();g.restore();
     if(swingHit(t)>.1)vigSpray(g,px-16,py-10,'#ffd24a',t*2.2,calm?2:5,2,14)}
   // G3 (js/hub.js): a tap makes it twirl, pause and look at you; it waves when you come back to the hub
-  const G=GRUBS[q],lk=spLook(q),tw=spTw(q);if(lk)d=VMEX>px?1:-1;ell(g,px,py,8,3.2,'rgba(0,0,0,.16)');spiritAura(g,px,py-20-fl,26);
+  const G=GRUBS[q],lk=spLook(q),tw=spTw(q);if(lk)d=VMEX>px?1:-1;cShadow(g,px,py,8,3.2,.16);spiritAura(g,px,py-20-fl,26);
   g.save();g.globalAlpha=.85;if(tw!==1){g.translate(px,0);g.scale(tw,1);g.translate(-px,0)}drawGruglin(g,px,py-fl,.78,{...G.look,spirit:1,dir:d,moving:q==='brakka'&&!lk,work:q==='brakka'||lk?0:1,wave:spWave(q),seed:q.length*1.3},time);g.restore();spRing(g,q,px,py-fl-22);
   if(q==='brakka'){const lx=px+d*10,ly=py-fl-12;const rg=g.createRadialGradient(lx,ly,1,lx,ly,16);rg.addColorStop(0,`rgba(255,207,122,${.55+.15*Math.sin(t*9)})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.arc(lx,ly,16,0,7);g.fill();ell(g,lx,ly,2.4,3,'#ffcf7a')}
   if(q==='mendle'){const cx=px-10,cy=py-fl-14;g.save();g.translate(cx,cy);g.rotate(-.5+Math.sin(t*1.5)*.15);g.fillStyle='#8b8576';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.roundRect(-5,-4,10,8,2);g.fill();g.stroke();g.beginPath();g.moveTo(-5,-1);g.lineTo(-11,-4);g.stroke();g.restore();
@@ -300,7 +309,7 @@ function vParty(g,q,k,x,y,work,mx,my){const t=time,calm=calmFx(),G=GRUBS[q],seed
     const sk=taskSkill(),M=PARTY_MOTE[sk]||PARTY_MOTE.summon,c=(t*.55+k*.5)%(calm?2:1);
     if(c<1&&c>.15){const p=(c-.15)/.85,sx=x,sy=y-fl*.9-26,ex=mx,ey=my-34;g.globalAlpha=Math.min(1,(1-p)*3);vPartyMote(g,sx+(ex-sx)*p,sy+(ey-sy)*p-Math.sin(p*Math.PI)*26,M[0],M[1]);g.globalAlpha=1}}
   else{dir=Math.sin(t*.45+seed*2.1)>0?1:-1;const ph=(t*.3+k*.29)%1;if(!calm&&ph<.08)jump=.5+ph/.08*.5}
-  const lk=spLook(q),tw=spTw(q);if(lk){dir=VMEX>x?1:-1;jump=0}ell(g,x,y,8*.9,3.2*.9,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*.9,26*.9);
+  const lk=spLook(q),tw=spTw(q);if(lk){dir=VMEX>x?1:-1;jump=0}cShadow(g,x,y,8*.9,3.2*.9,.16);spiritAura(g,x,y-(20+fl)*.9,26*.9);
   g.save();g.globalAlpha=.85;if(tw!==1){g.translate(x,0);g.scale(tw,1);g.translate(-x,0)}drawGruglin(g,x,y-fl*.9,.9*.78,{...G.look,spirit:1,dir,moving:false,work:work&&!lk,wave:spWave(q),seed,jump},t);g.restore();spRing(g,q,x,y-fl-22)}
 
 /* =================== THE NOW-TRAINING CHIP AND CARD =================== */

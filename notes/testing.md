@@ -152,6 +152,11 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   the name and look and opens the card with Back (which changes nothing); a tap on your Gruglin in the village opens
   it without stopping the task. A v7 save with a task boots to While you were away first, then the card with Keep
   as is on today's look; Keep as is leaves the look as it was, and the next load shows no card.
+- G5 light: light pools appear only on buildings whose tier reaches `BUILDS[].light.min` (none in the ruins, none
+  on the Lean-to before its upgrade); the Circle and the lantern light their spots. Lite never redraws the light
+  layer but still grades; Calm never redraws a still layer; full redraws every third frame. The hub's median frame
+  time over 60 frames (every building up) is logged as `hubDraws` (fails only over 12 ms: the pane is noisy; the aim
+  is about 4 ms). Skill vignettes take the grade and the soft shadow sprite.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

@@ -1860,6 +1860,44 @@ async function run() {
     try { G.openSheet('hunt'); click('[data-act=battle][data-a=mudslug]'); if (!G.B) bad.push('no battle'); else { dress(''); draw('battle'); } } catch (e) { bad.push('battle: ' + e.message); } finally { if (G.B) G.bClose(); G.closeSheet(); }
     expect(!bad.length, bad.join(' | '));
   });
+  // --- lighting and depth (PLAN_polish.md G5, js/hub.js "light and depth", notes/ui.md "Light and depth") ---
+  await check('G5: light pools appear only on lit buildings; the Circle and the lantern light their spots', () => {
+    const s0 = snap(); try { G.closeSheet(); ruins(); lookAt(0, 0, .55);
+      const lights = () => W.eval('VL.slice(0,vlN).map(l=>l.id)');
+      const unlit = () => lights().filter(id => id !== 'circle' && id !== 'lantern' && !(G.BUILD_BY[id] && G.BUILD_BY[id].light && G.BUILD_BY[id].tier(G.S) >= G.BUILD_BY[id].light.min));
+      expect(!lights().some(id => G.BUILD_BY[id]), 'a pool in the ruins: ' + lights().join(', '));
+      G.S.built = { smelter: 1, lean: 1, shack: 1 }; G.S.restored = { mossfoot: 1 }; G.S.up = { lantern: 1 }; G.S.grubs = ['chopsy'];
+      for (const [i, j, id] of [[-4.6, -.8, 'smelter'], [4.1, -6.6, 'shack'], [-5.3, -5.1, 'mossfoot']]) { lookAt(i, j, 1); expect(lights().includes(id), id + ' is rebuilt but throws no light'); expect(!unlit().length, 'pools on unlit things: ' + unlit().join(', ')); }
+      lookAt(-7.0, 3.4, 1); expect(G.VDRAWN.has('lean') && !lights().includes('lean'), 'the Lean-to has a lamp before its upgrade');
+      lookAt(0, 0, 1); expect(lights().includes('circle') && lights().includes('lantern'), 'no Circle wash or lantern spot');
+      expect(W.eval('VL.slice(0,vlN).every(l=>l.s!==0||l.rx>30)'), 'a pool is too small to read as a pool');
+    } finally { back(s0); G.hubRender(); }
+  });
+  await check('G5: Lite skips the light layer (the grade still runs); Calm keeps it, steady', () => {
+    const lite = G.S.set.lite, fx = G.S.set.fx; try { G.closeSheet(); W.eval('shake=0;V.pan=null');
+      G.S.set.lite = false; G.hubRender(); const d0 = W.eval('lightDraws'), p0 = W.eval('lightPasses'); G.V.x += 3; G.hubRender();
+      expect(W.eval('lightDraws') > d0, 'the light layer did not redraw when the view moved');
+      G.S.set.lite = true; const d1 = W.eval('lightDraws'); for (let k = 0; k < 4; k++) { G.V.x += 3; G.time += 1 / 60; G.hubRender(); }
+      expect(W.eval('lightDraws') === d1, 'Lite drew the light layer'); expect(W.eval('lightPasses') >= p0 + 5, 'Lite skipped the grade');
+      G.S.set.lite = false; G.S.set.fx = 'calm'; G.hubRender(); const d2 = W.eval('lightDraws'); for (let k = 0; k < 6; k++) { G.time += 1 / 60; G.hubRender(); }
+      expect(W.eval('lightDraws') === d2, 'Calm redrew a still light layer (flicker)');
+      G.S.set.fx = 'full'; for (let k = 0; k < 6; k++) { G.time += 1 / 60; G.hubRender(); } expect(W.eval('lightDraws') >= d2 + 2, 'the light does not flicker every third frame');
+    } finally { G.S.set.lite = lite; G.S.set.fx = fx; G.hubRender(); }
+  });
+  await check('G5: the hub draws in about 4 ms a frame with the light pass (logged)', () => {
+    const s0 = snap(); try { G.closeSheet(); G.S.built = { smelter: 2, sawbench: 2, cookpot: 2, tinker: 2, lean: 2, shack: 2, well: 2, garden: 2 }; G.S.restored = { mossfoot: 1, pondsnout: 1, neighbors: 1 }; G.S.up = { lantern: 1 };
+      G.V.init = false; G.S.set.lite = false; for (let k = 0; k < 10; k++) { G.time += 1 / 60; G.hubRender(); } // warm up
+      // the median frame: a canvas flush now and then stalls one frame for 100+ ms in the pane, which a mean would count
+      const med = () => { const a = []; for (let k = 0; k < 60; k++) { G.time += 1 / 60; if (k % 7 === 0) G.V.x += 2; G.hubRender(); a.push(W.eval('hubMs')); } a.sort((x, y) => x - y); return a[30]; };
+      W.eval('hubMsSum=0;hubMsN=0'); const ms = med(), mean = W.eval('hubMsSum/hubMsN'), n = W.eval('vlN'); G.S.set.lite = true; const lite = med(); G.S.set.lite = false;
+      log('        (hubDraws: median ' + ms.toFixed(2) + ' ms a frame over 60 frames (mean ' + mean.toFixed(2) + '), ' + n + ' light spots; Lite ' + lite.toFixed(2) + ' ms; aim under about 4 ms on desktop)');
+      expect(ms < 12, 'the hub takes ' + ms.toFixed(1) + ' ms a frame');
+    } finally { back(s0); G.hubRender(); }
+  });
+  await check('G5: skill-page vignettes take the shared grade and soft shadows', async () => {
+    try { G.closeSheet(); W.eval('VGR.dk=-1'); G.openSkill('woodcut'); await sleep(0); expect(G.vigTick(true) >= 1, 'the vignette did not draw'); expect(W.eval('VGR.dk') > 0, 'no grade on the vignette');
+      expect(W.eval('SHSPR') && W.eval('SHSPR.width') === 64, 'no soft shadow sprite'); } finally { G.closeSheet(); }
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

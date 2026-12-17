@@ -13,16 +13,20 @@ const skTier=(s,k,id)=>{const l=lvlOf((s.xp||{})[k]||0);return Math.max(l>=SK_UP
 // kind: shop (a workshop: its station stands in the open among the rubble until the hut is rebuilt), lean, shack,
 // well, garden, burrow (RESTORE), camp. job: where its spirit works once it has moved in [i,j,dir].
 // d: shown when it is rebuilt, u: when it is upgraded. Rubble never says what it will become (surprise reveals).
+// light (G5): a lit building throws light from its window or doorway (w, a bright round glow) onto the ground in
+// front (p: a wide, flat warm pool, radius in px) once its tier reaches min. Brightness and the pool's shape tell it
+// apart, not hue. Rubble, the well and the garden are dark.
+const LIT_HUT={min:1,w:[0,-8],p:[0,12,62]};
 const BUILDS=[
-  ...VHUTS.map(([st,i,j,o])=>({id:st,kind:'shop',st,sk:SKILL_OF_STATION[st],at:[i,j],o,tier:s=>skTier(s,SKILL_OF_STATION[st],st)})),
-  {id:'lean',kind:'lean',n:"Woodcutter's Lean-to",i:'🪓',sk:'woodcut',at:[-7.0,3.4],tier:s=>skTier(s,'woodcut','lean'),d:'A roof for the axes, and a log pile by the grove.',u:'A proper log store, stacked high.'},
-  {id:'shack',kind:'shack',n:'Quarry Shack',i:'⛏️',sk:'mining',at:[4.1,-6.6],tier:s=>skTier(s,'mining','shack'),d:'A shed by the quarry for picks and ore.',u:'An ore cart, back on its wheels.'},
+  ...VHUTS.map(([st,i,j,o])=>({id:st,kind:'shop',st,sk:SKILL_OF_STATION[st],at:[i,j],o,tier:s=>skTier(s,SKILL_OF_STATION[st],st),light:LIT_HUT})),
+  {id:'lean',kind:'lean',n:"Woodcutter's Lean-to",i:'🪓',sk:'woodcut',at:[-7.0,3.4],tier:s=>skTier(s,'woodcut','lean'),light:{min:2,w:[-12,-22],p:[-6,8,46]},d:'A roof for the axes, and a log pile by the grove.',u:'A proper log store, stacked high.'},
+  {id:'shack',kind:'shack',n:'Quarry Shack',i:'⛏️',sk:'mining',at:[4.1,-6.6],tier:s=>skTier(s,'mining','shack'),light:{min:1,w:[-9,-15],p:[-4,8,44]},d:'A shed by the quarry for picks and ore.',u:'An ore cart, back on its wheels.'},
   {id:'well',kind:'well',n:'The Well',i:'🎣',sk:'fishing',at:[3.7,4.0],tier:s=>skTier(s,'fishing','well'),d:'The well has a winch and fresh water again.',u:'A little roof keeps the rain off the rope.'},
   {id:'garden',kind:'garden',n:'Moss Garden',i:'🌿',sk:'forage',at:[-.6,5.1],tier:s=>skTier(s,'forage','garden'),d:'The weeds are out and the rows are dug.',u:'A fence, and a scarecrow made of junk.'},
-  ...VLOTS.map(([rid,i,j,o])=>({id:rid,kind:'burrow',rid,at:[i,j],o,tier:s=>(s.restored||{})[rid]?1:0,quiet:1})),
-  {id:'camp',kind:'camp',n:"Scout's Camp",i:'⛺',at:[.5,-6.7],tier:s=>s.rootway?1:0,quiet:1,hidden0:1},
+  ...VLOTS.map(([rid,i,j,o])=>({id:rid,kind:'burrow',rid,at:[i,j],o,tier:s=>(s.restored||{})[rid]?1:0,quiet:1,light:LIT_HUT})),
+  {id:'camp',kind:'camp',light:{min:1,w:[30,-4],p:[30,4,48]},n:"Scout's Camp",i:'⛺',at:[.5,-6.7],tier:s=>s.rootway?1:0,quiet:1,hidden0:1},
   // the delve door (PLAN_delves.md D3): nothing at all stands there until it opens, then it gets its own moment
-  {id:'door',kind:'door',n:'The Deep Burrows',i:'🕳️',at:[-8.0,-.8],tier:s=>delveOpen(s)?1:0,quiet:1,hidden0:1,reveal:1}];
+  {id:'door',kind:'door',light:{min:1,w:[25,-13],p:[16,8,50]},n:'The Deep Burrows',i:'🕳️',at:[-8.0,-.8],tier:s=>delveOpen(s)?1:0,quiet:1,hidden0:1,reveal:1}];
 const BUILD_BY={};for(const b of BUILDS)BUILD_BY[b.id]=b;
 // each spirit's home: [building, i, j, dir]
 const HOME={chopsy:['lean',-5.8,2.7,-1],clonk:['shack',2.8,-5.5,-1],gloop:['well',4.4,4.7,-1],mendle:['garden',.2,5.7,-1],sparkwick:['smelter',-3.6,.5,-1],
@@ -88,7 +92,7 @@ function vThatch(g,path,ax,ay,n,len){g.save();path();g.clip();g.strokeStyle='rgb
 function vLog(g,a,b,r=5.5){g.fillStyle='#8a6038';g.beginPath();g.ellipse(a,b,r,r*.73,0,0,7);g.fill();g.stroke();ell(g,a,b,r*.47,r*.33,'#c79a5a');g.strokeStyle='rgba(90,60,30,.6)';g.lineWidth=.8;g.beginPath();g.ellipse(a,b,r*.25,r*.18,0,0,7);g.stroke();g.lineWidth=1.4;g.strokeStyle=OUT}
 // the Woodcutter's Lean-to: a plank back wall and a sloped thatch on crooked posts, logs stacked beneath, an axe
 // in the chopping stump; upgraded, a second bay and a log store stacked high under a lamp
-function vLean(g,x,y,t){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';ell(g,2,4,34,10,'rgba(0,0,0,.26)');
+function vLean(g,x,y,t){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';cShadow(g,2,4,34,10,.26);
   g.fillStyle='#7a5a38';g.beginPath();g.moveTo(-24,0);g.lineTo(-24,-32);g.lineTo(18,-20);g.lineTo(18,2);g.closePath();g.fill();g.stroke();
   g.strokeStyle='rgba(40,25,10,.45)';g.lineWidth=1;for(let k=1;k<6;k++){const a=-24+k*7;g.beginPath();g.moveTo(a,1);g.lineTo(a,-32+k*7*12/42);g.stroke()}g.lineWidth=1.4;g.strokeStyle=OUT;
   g.fillStyle='#5a4028';g.save();g.translate(-21,2);g.rotate(-.05);g.fillRect(-1.8,-35,3.6,35);g.strokeRect(-1.8,-35,3.6,35);g.restore();g.save();g.translate(17,3);g.rotate(.07);g.fillRect(-1.8,-24,3.6,24);g.strokeRect(-1.8,-24,3.6,24);g.restore();
@@ -98,7 +102,7 @@ function vLean(g,x,y,t){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=
   roof();g.fillStyle='#c29a52';g.fill();g.stroke();vThatch(g,roof,-40,-52,6,44);
   g.fillStyle='#c29a52';for(let k=0;k<6;k++){const a=-30+k*10,b=-28+k*2.6;g.beginPath();g.moveTo(a,b);g.lineTo(a+3,b+5+vh(k,3)*2);g.lineTo(a+6,b+1);g.closePath();g.fill()}
   const logs=t>=2?[[-14,-3],[-4,-3],[6,-3],[-9,-10],[1,-10],[-4,-17],[28,0],[36,0],[32,-6]]:[[-10,-3],[0,-3],[-5,-10]];for(const[a,b]of logs)vLog(g,a,b);
-  if(t>=2){const f=.75+.25*Math.sin(time*6+1.3);const rg=g.createRadialGradient(-12,-22,1,-12,-22,14);rg.addColorStop(0,`rgba(255,207,122,${.6*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.arc(-12,-22,14,0,7);g.fill();
+  if(t>=2){const f=calmFx()?.9:.75+.25*Math.sin(time*6+1.3);const rg=g.createRadialGradient(-12,-22,1,-12,-22,14);rg.addColorStop(0,`rgba(255,207,122,${.6*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.arc(-12,-22,14,0,7);g.fill();
     g.strokeStyle='#3a2a1c';g.lineWidth=1;g.beginPath();g.moveTo(-12,-31);g.lineTo(-12,-26);g.stroke();g.strokeStyle=OUT;g.lineWidth=1.2;g.fillStyle='#ffd88a';g.fillRect(-14.5,-26,5,6);g.strokeRect(-14.5,-26,5,6);g.lineWidth=1.4}
   // the chopping stump, an axe bitten into it
   g.fillStyle='#6b4a2a';g.beginPath();g.moveTo(20,8);g.lineTo(20,2);g.ellipse(26,2,6,2.6,0,Math.PI,0);g.lineTo(32,8);g.ellipse(26,8,6,2.6,0,0,Math.PI);g.closePath();g.fill();g.stroke();ell(g,26,2,6,2.6,'#c79a5a');g.beginPath();g.ellipse(26,2,6,2.6,0,0,7);g.stroke();
@@ -106,13 +110,13 @@ function vLean(g,x,y,t){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=
   g.restore()}
 // the Quarry Shack: a squat hut on a dry-stone footing with a lopsided thatch, a pick against the wall and a lit
 // window; upgraded, an ore cart on a short run of planks
-function vShack(g,x,y,sd){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';ell(g,0,4,30,10,'rgba(0,0,0,.28)');
+function vShack(g,x,y,sd){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';cShadow(g,0,4,30,10,.28);
   g.fillStyle='#9a7650';g.beginPath();g.moveTo(-20,-8);g.lineTo(-20,-27);g.quadraticCurveTo(0,-33,20,-26);g.lineTo(20,-8);g.closePath();g.fill();g.stroke();
   g.strokeStyle='rgba(40,25,10,.35)';g.lineWidth=1;for(let k=1;k<5;k++){const a=-20+k*8;g.beginPath();g.moveTo(a,-8);g.lineTo(a,-29+Math.abs(k-2.5)*.8);g.stroke()}g.lineWidth=1.4;g.strokeStyle=OUT;
   g.fillStyle='#6d6759';g.beginPath();g.moveTo(-21,0);g.lineTo(-21,-9);g.quadraticCurveTo(0,-4,21,-9);g.lineTo(21,0);g.quadraticCurveTo(0,6,-21,0);g.closePath();g.fill();g.stroke();
   for(let r=0;r<2;r++)for(let k=0;k<6;k++){const a=-18+k*7.2+(r?3.6:0),b=-6+r*4+Math.abs(a)*.03;g.fillStyle=shadeHex('#8b8576',(vh(k,r+2)-.5)*.3);g.beginPath();g.ellipse(a,b,3.6,2.2,0,0,7);g.fill();g.stroke()}
   g.fillStyle='#3a2612';g.beginPath();g.moveTo(5,-1);g.lineTo(5,-12);g.quadraticCurveTo(10,-19,15,-12);g.lineTo(15,-1);g.closePath();g.fill();g.stroke();
-  const f=.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(-9,-15,1,-9,-15,10);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.fillRect(-19,-25,20,20);
+  const f=calmFx()?.9:.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(-9,-15,1,-9,-15,10);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.fillRect(-19,-25,20,20);
   g.fillStyle=`rgba(255,207,122,${.7*f})`;g.fillRect(-12,-18,6,6);g.strokeRect(-12,-18,6,6);g.beginPath();g.moveTo(-9,-18);g.lineTo(-9,-12);g.moveTo(-12,-15);g.lineTo(-6,-15);g.stroke();
   const roof=()=>{g.beginPath();g.moveTo(-28,-24);g.quadraticCurveTo(-14,-42,0,-50);g.quadraticCurveTo(14,-42,28,-23);g.quadraticCurveTo(0,-19,-28,-24);g.closePath()};roof();g.fillStyle='#c29a52';g.fill();g.stroke();vThatch(g,roof,0,-50,4,36);
   g.fillStyle='#6d6759';g.fillRect(9,-46,6,10);g.strokeRect(9,-46,6,10);for(let k=0;k<2;k++){const p=(time*.35+k*.5)%1;g.fillStyle=`rgba(210,210,200,${.3*(1-p)})`;g.beginPath();g.arc(12+p*6,-50-p*20,3+p*4,0,7);g.fill()}
@@ -121,7 +125,7 @@ function vShack(g,x,y,sd){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyl
 function vOreCart(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.3;g.strokeStyle=OUT;g.fillStyle='#6d6759';g.beginPath();g.moveTo(-11,-14);g.lineTo(11,-14);g.lineTo(8,-3);g.lineTo(-8,-3);g.closePath();g.fill();g.stroke();
   for(const[a,c]of[[-5,'#e0823f'],[1,'#c9d3df'],[6,'#e0823f']])ell(g,a,-15,3.4,2.6,c);for(const a of[-6,6]){g.fillStyle='#3a2a1c';g.beginPath();g.arc(a,-1,3,0,7);g.fill();g.stroke()}g.restore()}
 // the Scout's Camp: a patched canvas tent with guy ropes and a pennant, a ring-of-stones fire and a log seat
-function vCamp(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';ell(g,4,5,34,10,'rgba(0,0,0,.25)');
+function vCamp(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;g.lineJoin='round';cShadow(g,4,5,34,10,.25);
   g.strokeStyle='rgba(230,220,190,.7)';g.lineWidth=1;g.beginPath();g.moveTo(-5,-28);g.lineTo(-30,6);g.moveTo(14,-22);g.lineTo(34,6);g.stroke();g.strokeStyle=OUT;g.lineWidth=1.2;g.fillStyle='#5a4028';for(const a of[[-30,6],[34,6]]){g.fillRect(a[0]-1,a[1]-3,2.4,5)}g.lineWidth=1.4;
   g.fillStyle='#5f6b44';g.beginPath();g.moveTo(-5,-28);g.lineTo(14,-22);g.lineTo(28,4);g.lineTo(11,3);g.closePath();g.fill();g.stroke();
   g.fillStyle='#7d8c58';g.beginPath();g.moveTo(-22,3);g.lineTo(-5,-28);g.lineTo(11,3);g.quadraticCurveTo(-5,6,-22,3);g.closePath();g.fill();g.stroke();
@@ -131,12 +135,12 @@ function vCamp(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OU
   // the log seat and the fire in its ring of stones
   g.fillStyle='#8a6038';g.beginPath();g.roundRect(8,9,16,6,3);g.fill();g.stroke();ell(g,24,12,2.4,3,'#c79a5a');
   for(let k=0;k<7;k++){const a=k/7*Math.PI*2;g.fillStyle=shadeHex('#8b8576',(vh(k,5)-.5)*.3);g.beginPath();g.ellipse(30+Math.cos(a)*7,0+Math.sin(a)*3,2.6,1.8,0,0,7);g.fill();g.stroke()}
-  ell(g,30,0,5,2,'#3a2a1c');const f=.7+.3*Math.sin(time*9);const rg=g.createRadialGradient(30,-4,1,30,-4,16);rg.addColorStop(0,`rgba(255,190,100,${.45*f})`);rg.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=rg;g.beginPath();g.arc(30,-4,16,0,7);g.fill();
+  ell(g,30,0,5,2,'#3a2a1c');const f=calmFx()?.9:.7+.3*Math.sin(time*9);const rg=g.createRadialGradient(30,-4,1,30,-4,16);rg.addColorStop(0,`rgba(255,190,100,${.45*f})`);rg.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=rg;g.beginPath();g.arc(30,-4,16,0,7);g.fill();
   g.fillStyle=`rgba(255,170,70,${f})`;g.beginPath();g.moveTo(26,0);g.quadraticCurveTo(30,-11-f*3,34,0);g.closePath();g.fill();g.fillStyle=`rgba(255,235,170,${f})`;g.beginPath();g.moveTo(28.5,0);g.quadraticCurveTo(30,-6-f*2,31.5,0);g.closePath();g.fill();
   if(!calmFx())vSmoke(g,31,-12,.5);g.restore()}
 // the delve door: a grassy hillside with a stone arch, a heavy plank door standing ajar on dark steps, a lantern on
 // a hook (its glow skipped with Lite) and, after the first clear, the Thornback Elder's spine on a board over the arch
-function vDoor(g,x,y,trophy){g.save();g.translate(x,y);g.lineWidth=1.5;g.strokeStyle=OUT;g.lineJoin='round';ell(g,0,4,44,12,'rgba(0,0,0,.28)');
+function vDoor(g,x,y,trophy){g.save();g.translate(x,y);g.lineWidth=1.5;g.strokeStyle=OUT;g.lineJoin='round';cShadow(g,0,4,44,12,.28);
   g.fillStyle='#4f5a36';g.beginPath();g.moveTo(-46,4);g.quadraticCurveTo(-40,-44,0,-50);g.quadraticCurveTo(40,-44,46,4);g.quadraticCurveTo(0,12,-46,4);g.closePath();g.fill();g.stroke();
   g.fillStyle='#62703f';for(let k=0;k<9;k++){const a=-38+k*9.5,b=-30-Math.sin((k+.5)/9*Math.PI)*16;g.beginPath();g.moveTo(a,b);g.lineTo(a+2,b-6-vh(k,7)*3);g.lineTo(a+4,b);g.closePath();g.fill()}
   // the stone arch
@@ -164,8 +168,8 @@ function vBurrowProp(g,rid,x,y){g.save();g.translate(x,y);g.lineWidth=1.3;g.stro
 function vSmoke(g,x,y,a){for(let k=0;k<2;k++){const p=(time*.35+k*.5)%1;g.fillStyle=`rgba(210,210,200,${.3*a*(1-p)})`;g.beginPath();g.arc(x+p*6,y-p*20,3+p*5,0,7);g.fill()}}
 // the shop upgrades (S.up), shown in the village: a Spirit Lantern by the Circle, a 4th note on the Bounty Board,
 // a Magpie Pouch at your Gruglin's hip
-function vLantern(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,2,8,3,'rgba(0,0,0,.25)');g.fillStyle='#5a4028';g.fillRect(-1.5,-40,3,40);g.strokeRect(-1.5,-40,3,40);g.fillRect(-1.5,-40,12,3);
-  const f=.75+.25*Math.sin(time*3);const rg=g.createRadialGradient(10,-30,1,10,-30,20);rg.addColorStop(0,`rgba(217,194,255,${.7*f})`);rg.addColorStop(1,'rgba(217,194,255,0)');g.fillStyle=rg;g.beginPath();g.arc(10,-30,20,0,7);g.fill();
+function vLantern(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;cShadow(g,0,2,8,3,.25);g.fillStyle='#5a4028';g.fillRect(-1.5,-40,3,40);g.strokeRect(-1.5,-40,3,40);g.fillRect(-1.5,-40,12,3);
+  const f=calmFx()?.9:.75+.25*Math.sin(time*3);const rg=g.createRadialGradient(10,-30,1,10,-30,20);rg.addColorStop(0,`rgba(217,194,255,${.7*f})`);rg.addColorStop(1,'rgba(217,194,255,0)');g.fillStyle=rg;g.beginPath();g.arc(10,-30,20,0,7);g.fill();
   g.fillStyle='#c9a04a';g.beginPath();g.roundRect(6,-36,8,11,2);g.fill();g.stroke();ell(g,10,-30.5,2.4,3,`rgba(240,230,255,${f})`);g.restore()}
 function vNote(g,x,y){g.save();g.translate(x,y);g.rotate(.12);g.fillStyle='#e8dcb4';g.strokeStyle=OUT;g.lineWidth=1;g.fillRect(-4,-5,8,10);g.strokeRect(-4,-5,8,10);ell(g,0,-4,1.6,1.6,'#3a2a1c');g.fillStyle='rgba(60,40,20,.6)';g.fillRect(-2.5,-1,5,1);g.fillRect(-2.5,1.5,4,1);g.restore()}
 function vPouch(g,x,y){g.save();g.translate(x,y);g.fillStyle='#4a3a6a';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-4,-4);g.quadraticCurveTo(-6,5,0,5);g.quadraticCurveTo(6,5,4,-4);g.closePath();g.fill();g.stroke();ell(g,0,-4,4.2,1.6,'#2a2040');ell(g,1.5,1,1.2,1.2,'#f1ead2');g.restore()}

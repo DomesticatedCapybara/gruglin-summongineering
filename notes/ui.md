@@ -198,6 +198,35 @@ PLAN_polish.md G4, second half. `js/board.js` (the block after `bThemed`) and `j
   text, so `textContent` stays the line. **The action bar** shows the task's icon (`#aIco`), and on narrow screens the
   ring shows it too (`--aic`).
 
+## Light and depth (G5)
+
+PLAN_polish.md G5. Andy picked a **fixed dusk** that lifts as you rebuild (no day/dusk cycle, no setting).
+`hubDusk()` (`js/hub.js`) is 0.8 on a new save, falling to 0.45 as `rebuiltFrac()` rises.
+- **Order in `hubRender`:** the world (ground, sorted draw list, tap particles, repair dust), then `hubLight()` in
+  screen space, then names, pins, the now-training chip, Lucky Finds and floaters. Dusk never dims what you read, and
+  nothing in the DOM UI is touched.
+- **`hubLight()`:** a multiply grade (`LG.gr`, rebuilt only when the dusk changes; lighter in Lite), then the light
+  layer added with `lighter`, fireflies, and the edge vignette (a quarter-size cached canvas, redrawn on resize).
+- **The light layer:** a half-resolution canvas (`LG.c`), drawn from four pre-drawn sprites (`lgSprites`: warm pool,
+  violet wash, bright window glow, pale lantern spot). It is redrawn only when the view moves, the number of light
+  spots changes, or every third frame for flicker (`lightDraws` counts redraws, `lightPasses` counts passes). Lite
+  skips it and the fireflies; Calm keeps it but never redraws a still layer, so nothing flickers. No allocation per
+  frame.
+- **Light spots:** `VL` (a pool of 40) and `vlN`, filled during the draw by `vLight(id,x,y,rx,s,a)`. A building
+  throws light from `BUILDS[].light` (`js/rebuild.js`: `w` window glow, `p` ground pool and radius, `min` tier) only
+  once its tier reaches `min`, and only when it is on screen: a round bright glow at the door or window and a wide flat
+  pool in front, so window light reads by brightness and shape. The Circle washes violet (faint until a spirit is
+  called), and the lantern lights its own spot.
+- **Fireflies:** two drift round each warm pool (at most 16), a slow blink (steady in Calm).
+- **Soft contact shadows:** `cShadow(g,x,y,rx,ry,a)` (`js/render.js`) replaces every hard black ellipse under
+  buildings, trees, nodes, stations, foes, spirits and Gruglins: one pre-drawn blur, a little wider, leaning right
+  (away from the low light on the left).
+- **Skill-page vignettes:** `vigGrade(g)` (`js/vignette.js`) adds the hub's grade at half strength and a soft edge,
+  under the caption. Shadows come through `cShadow`.
+- **Calm:** door and window glows hold steady (`calmFx()` in `vHut`, the Lean-to, Quarry Shack, camp and lantern).
+- **Test hooks:** `hubMs` (the last frame's draw time), `hubMsSum`/`hubMsN` in test mode. The test page logs the
+  median over 60 frames with every building up (3.2 ms in the browser pane on 2026-12-16, 2.5 ms with Lite; a busy machine doubles it).
+
 ## Screen sizes (G7)
 
 PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).
@@ -289,7 +318,7 @@ there, and Lucky Finds glint around it. Spirits in the party stand beside you at
   (`vJob`); when the building is rebuilt it moves in from the Circle (`MOVEIN`, `MOVE_T` 2.5 s) along a curve (`moveInAt`: a quadratic arc bent to one side, eased, with little hops; no hops with Calm, H4). With no home it drifts on
   a slow ring round the Circle with no tools, and its finds still pop up over it (`vJobPop`). Jobs pay the same
   either way. Its skill page says "Drifting by the Circle until it has a home again."
-- **The dusk tint** lifts as the village is rebuilt (`rebuiltFrac()`).
+- **The dusk** lifts as the village is rebuilt (`rebuiltFrac()`; see "Light and depth (G5)").
 - **The delve door** (PLAN_delves.md D3) is a `BUILDS` entry with `reveal:1`: nothing at all is drawn at its spot
   until delves unlock, then it gets its own moment (`doorMoment`: the view swings there via `V.pan`, dust, a
   sound, a banner) instead of a repair banner, and a tap opens the door page. Details: notes/delves.md.

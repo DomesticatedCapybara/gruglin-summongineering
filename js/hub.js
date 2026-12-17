@@ -78,14 +78,14 @@ function vGround(g){g.save();g.transform(TW/2,TH/2,-TW/2,TH/2,0,0);g.translate(V
   for(let k=0;k<40;k++){const a=(vh(k,11)-.5)*16,b=(vh(11,k)-.5)*16;g.fillStyle='rgba(40,28,16,.25)';g.beginPath();g.ellipse(a,b,.12,.08,0,0,7);g.fill()}
   g.restore()}
 function vHut(g,x,y,fixed,sd){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyle=OUT;g.lineJoin='round';
-  ell(g,2,3,36,12,'rgba(0,0,0,.28)');
+  cShadow(g,2,3,36,12,.28);
   g.fillStyle=fixed?'#9a7650':'#7a6650';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-22);g.quadraticCurveTo(0,-31,27,-22);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
   g.fillStyle=fixed?'#7d776a':'#68645a';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-5);g.quadraticCurveTo(0,3,27,-5);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
   g.fillStyle=fixed?'#3a2612':'#140e09';g.beginPath();g.moveTo(-7,4);g.lineTo(-7,-9);g.quadraticCurveTo(0,-19,7,-9);g.lineTo(7,4);g.closePath();g.fill();g.stroke();
   // G3: a small shuttered window; now and then one swings open on a lit hut (vShut, set by hubIdle; never in Calm)
   if(fixed){g.lineWidth=1.2;g.fillStyle='#3a2612';g.fillRect(13,-17,8,7);if(vShut>0){g.globalAlpha=vShut;g.fillStyle='#ffcf7a';g.fillRect(14,-16,6,5);g.globalAlpha=1}
     const sw=4*(1-.8*vShut);g.fillStyle='#6b4a2a';g.fillRect(13,-17,sw,7);g.strokeRect(13,-17,sw,7);g.fillRect(21-sw,-17,sw,7);g.strokeRect(21-sw,-17,sw,7);g.lineWidth=1.6}
-  if(fixed){const f=.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(0,-4,1,0,-4,14);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.moveTo(-6,3);g.lineTo(-6,-9);g.quadraticCurveTo(0,-17,6,-9);g.lineTo(6,3);g.closePath();g.fill()}
+  if(fixed){const f=calmFx()?.9:.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(0,-4,1,0,-4,14);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.moveTo(-6,3);g.lineTo(-6,-9);g.quadraticCurveTo(0,-17,6,-9);g.lineTo(6,3);g.closePath();g.fill()}
   else{g.strokeStyle='#5a4028';g.lineWidth=3;g.beginPath();g.moveTo(-9,-11);g.lineTo(9,-3);g.moveTo(-9,-2);g.lineTo(9,-9);g.stroke();g.lineWidth=1.6;
     g.strokeStyle='rgba(30,20,10,.6)';g.beginPath();g.moveTo(-20,-20);g.lineTo(-16,-13);g.lineTo(-19,-7);g.moveTo(18,-21);g.lineTo(15,-15);g.stroke();g.strokeStyle=OUT}
   const roof=()=>{g.beginPath();g.moveTo(-35,-19);g.quadraticCurveTo(-17,-44,0,-58);g.quadraticCurveTo(17,-44,35,-19);g.quadraticCurveTo(0,-9,-35,-19);g.closePath()};
@@ -97,7 +97,7 @@ function vHut(g,x,y,fixed,sd){g.save();g.translate(x,y);g.lineWidth=1.6;g.stroke
   if(fixed){g.fillStyle='#6d6759';g.fillRect(-20,-48,7,12);g.strokeRect(-20,-48,7,12);for(let k=0;k<2;k++){const p=(time*.35+k*.5)%1;g.fillStyle=`rgba(210,210,200,${.3*(1-p)})`;g.beginPath();g.arc(-16+p*6,-52-p*22,3+p*5,0,7);g.fill()}}
   else{g.fillStyle='#75633f';g.beginPath();g.moveTo(26,2);g.lineTo(38,-2);g.lineTo(41,4);g.lineTo(30,7);g.closePath();g.fill();g.stroke();g.strokeStyle='#5a4028';g.lineWidth=3;g.beginPath();g.moveTo(-30,4);g.lineTo(-44,-6);g.stroke()}
   g.restore()}
-function vRubble(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;ell(g,0,2,30,10,'rgba(0,0,0,.25)');
+function vRubble(g,x,y){g.save();g.translate(x,y);g.lineWidth=1.4;g.strokeStyle=OUT;cShadow(g,0,2,30,10,.25);
   g.strokeStyle='#3a2a1c';g.lineWidth=4;g.beginPath();g.moveTo(-20,-2);g.lineTo(10,-20);g.moveTo(-6,-22);g.lineTo(20,-1);g.stroke();g.lineWidth=1.4;g.strokeStyle=OUT;
   for(const[a,b,rx,ry,f]of[[-14,-2,8,5,-.1],[-2,-7,10,6,0],[11,-2,7,5,-.2],[2,2,9,5,-.05],[-8,-11,6,4,.05],[7,-12,5,4,-.15],[-19,3,5,3,-.25]]){g.fillStyle=shadeHex('#8b8576',f);g.beginPath();g.ellipse(a,b,rx,ry,0,0,7);g.fill();g.stroke()}
   g.strokeStyle='#3f6a2e';g.lineWidth=1.3;for(const[a,b]of[[-24,4],[17,4],[-4,6]]){g.beginPath();g.moveTo(a,b);g.lineTo(a-2,b-6);g.moveTo(a,b);g.lineTo(a+2,b-7);g.moveTo(a,b);g.lineTo(a,b-8);g.stroke()}
@@ -113,7 +113,7 @@ function vStones(g,cx,cy,up=9){for(let k=0;k<9;k++){const a=k/9*Math.PI*2+(vh(k,
   if(k>=up){g.save();g.translate(x+5,y+3);g.rotate(vh(k,4)*.6-.3);g.fillStyle='#6a665d';g.strokeStyle=OUT;g.lineWidth=1.4;g.beginPath();g.roundRect(-10,-4,20,8,3);g.fill();g.stroke();g.restore();continue}
   g.save();g.translate(x,y);g.rotate((vh(k,4)-.5)*.55);g.fillStyle='#77736a';g.strokeStyle=OUT;g.lineWidth=1.4;g.beginPath();g.roundRect(-4,-14-vh(k,9)*6,8,16+vh(k,9)*6,3);g.fill();g.stroke();
   g.fillStyle=`rgba(217,194,255,${.35+.25*Math.sin(time*2+k)})`;g.fillRect(-1.5,-10,3,4);g.restore()}}
-function vWell(g,x,y,t=1){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyle=OUT;ell(g,0,4,24,9,'rgba(0,0,0,.25)');
+function vWell(g,x,y,t=1){g.save();g.translate(x,y);g.lineWidth=1.6;g.strokeStyle=OUT;cShadow(g,0,4,24,9,.25);
   if(!t){// broken: a low ring of loose stones round a dry hole
     ell(g,0,-1,17,7,'#68645a');g.beginPath();g.ellipse(0,-1,17,7,0,0,7);g.stroke();ell(g,0,-2,12,4.5,'#141210');
     for(const[a,b]of[[-14,-3],[-6,-7],[6,-7],[14,-3],[20,5],[-21,6]]){g.fillStyle='#77736a';g.beginPath();g.ellipse(a,b,4,2.6,0,0,7);g.fill();g.stroke()}g.restore();return}
@@ -144,7 +144,7 @@ function vPlaque(g,x,y,txt){g.save();g.font='800 9px system-ui';const w=g.measur
   g.fillStyle='#f1ead2';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+.5);g.restore()}
 function vPin(g,x,y,icon,Zs){g.save();g.translate(x,y);g.scale(1/Zs,1/Zs);g.fillStyle='rgba(16,23,15,.88)';g.strokeStyle='#f1ead2';g.lineWidth=1.5;g.beginPath();g.arc(0,0,11,0,7);g.fill();g.stroke();
   g.beginPath();g.moveTo(-4,10);g.lineTo(0,15);g.lineTo(4,10);g.fillStyle='#f1ead2';g.fill();g.font='12px "Segoe UI Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,0,1);g.restore()}
-function vSpirit(g,id,x,y,sc,dir,work){const G=GRUBS[id];const fl=6+Math.sin(time*2.4+id.length)*3;ell(g,x,y,8*sc,3.2*sc,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*sc,26*sc);
+function vSpirit(g,id,x,y,sc,dir,work){const G=GRUBS[id];const fl=6+Math.sin(time*2.4+id.length)*3;cShadow(g,x,y,8*sc,3.2*sc,.16);spiritAura(g,x,y-(20+fl)*sc,26*sc);
   g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl*sc,sc*.78,{...G.look,spirit:1,dir,moving:false,work,seed:id.length*1.3},time);g.restore()}
 function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)%1;const a=k*1.7+seed;g.globalAlpha=1-p;g.fillStyle=col;g.fillRect(x+Math.cos(a)*16*p-2,y-10-Math.sin(a*.7+1)*14*p+p*p*16,3.4,3.4)}g.globalAlpha=1}
 // what the Gruglin is doing, as an icon over its head (H2 makes this the full now-training chip)
@@ -208,7 +208,46 @@ function hubLab(id){if(HSIGN[id])return HSIGN[id];const b=BUILD_BY[id];if(!b)ret
 let vTrayH=-1; // G7: how far the tray reaches up from the bottom (the tip note sits above it on short screens)
 function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
-function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();const hdt=hubIdle();
+/* ---- G5: light and depth ---- */
+// A fixed dusk that lifts as you rebuild (Andy picked it over a day/dusk cycle). After the world is drawn and before
+// any name, chip or floater: a multiply grade, then a light layer added on top (window and door pools, the Circle's
+// violet wash, the lantern's spot), fireflies that gather where the light is, and the edge vignette. So dusk never
+// dims what you read, and the grade never touches the UI. The light layer is drawn at half resolution into its own
+// canvas from pre-drawn sprites, and redrawn only when the view moves or every third frame: nothing is allocated per
+// frame. Lite skips the light layer and the fireflies. Calm keeps the light, without flicker.
+const hubDusk=()=>.8-.35*rebuiltFrac();
+const VL=[];for(let k=0;k<40;k++)VL.push({id:'',x:0,y:0,rx:0,s:0,a:0});let vlN=0;// light spots this frame (world px)
+// s: 0 a warm ground pool, 1 the Circle's violet wash, 2 a bright window or door glow, 3 the lantern's pale spot
+function vLight(id,x,y,rx,s,a){if(vlN>=VL.length)return;const L=VL[vlN++];L.id=id;L.x=x;L.y=y;L.rx=rx;L.s=s;L.a=a}
+function vLitB(b,x,y){const L=b.light,sc=(b.o&&b.o.s)||1,dy=b.kind==='shop'?-2:0;
+  vLight(b.id,x+L.p[0]*sc,y+dy+L.p[1]*sc,L.p[2]*sc,0,.85);vLight(b.id,x+L.w[0]*sc,y+dy+L.w[1]*sc,16*sc,2,.8)}
+let lightPasses=0,lightDraws=0,hubMs=0,hubMsSum=0,hubMsN=0;// test hooks: passes run, light-layer redraws, frame time (test mode)
+const LG={c:null,x:null,w:0,h:0,ox:NaN,oy:NaN,Z:0,n:-1,f:0,spr:null,vig:null,vW:0,vH:0,vY:0,dk:-1,gr:'',grL:''};
+function lgSprites(){const mk=(r,g_,b_,mid)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),rg=x.createRadialGradient(32,32,0,32,32,32);
+    rg.addColorStop(0,`rgba(${r},${g_},${b_},1)`);rg.addColorStop(mid,`rgba(${r},${g_},${b_},.45)`);rg.addColorStop(1,`rgba(${r},${g_},${b_},0)`);x.fillStyle=rg;x.fillRect(0,0,64,64);return c};
+  return[mk(255,186,98,.35),mk(150,112,232,.45),mk(255,226,160,.25),mk(236,226,255,.3)]}
+function hubLight(g,ox,oy){lightPasses++;const dk=hubDusk(),lite=S.set.lite,calm=calmFx();
+  if(dk!==LG.dk){LG.dk=dk;const m=d=>`rgb(${255-d*120|0},${255-d*110|0},${255-d*60|0})`;LG.gr=m(dk);LG.grL=m(dk*.6)} // strings only when the dusk changes
+  g.globalCompositeOperation='multiply';g.fillStyle=lite?LG.grL:LG.gr;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
+  if(!lite){if(!LG.spr)LG.spr=lgSprites();const k=DPR/2,w=Math.max(1,Math.ceil(W*k)),h=Math.max(1,Math.ceil(H*k));
+    if(!LG.c){LG.c=document.createElement('canvas');LG.x=LG.c.getContext('2d')}if(w!==LG.w||h!==LG.h){LG.c.width=LG.w=w;LG.c.height=LG.h=h;LG.n=-1}
+    LG.f++;const moved=ox!==LG.ox||oy!==LG.oy||V.Z!==LG.Z||vlN!==LG.n;
+    if(moved||(!calm&&LG.f%3===0)){lightDraws++;LG.ox=ox;LG.oy=oy;LG.Z=V.Z;LG.n=vlN;const x=LG.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.globalCompositeOperation='lighter';
+      for(let i=0;i<vlN;i++){const L=VL[i],cx=(L.x*V.Z+ox)*k,cy=(L.y*V.Z+oy)*k,rx=L.rx*V.Z*k,ry=L.s===2||L.s===3&&L.rx<20?rx:rx*.42;
+        if(cx+rx<0||cx-rx>w||cy+ry<0||cy-ry>h)continue;const fl=calm||L.s===1?1:.86+.14*Math.sin(time*(L.s===2?7:5)+L.x*.13);
+        x.globalAlpha=Math.min(1,L.a*(.35+.8*dk)*fl);x.drawImage(LG.spr[L.s],cx-rx,cy-ry,rx*2,ry*2)}
+      x.globalAlpha=1;x.globalCompositeOperation='source-over'}
+    g.globalCompositeOperation='lighter';g.drawImage(LG.c,0,0,w,h,0,0,W,H);
+    // fireflies: two drift round each warm pool (at most 16), a slow blink (steady with Calm)
+    g.fillStyle='rgb(232,255,170)';let n=0;for(let i=0;i<vlN&&n<16;i++){const L=VL[i];if(L.s!==0)continue;for(let j=0;j<2&&n<16;j++,n++){const q=i*2.3+j*3.7;
+      const fx=(L.x+Math.cos(time*.45+q)*L.rx*.7)*V.Z+ox,fy=(L.y-14-Math.abs(Math.sin(time*.6+q*1.7))*26+Math.sin(time*1.3+q)*6)*V.Z+oy;if(fx<-4||fx>W+4||fy<-4||fy>H+4)continue;
+      g.globalAlpha=(calm?.55:.3+.45*Math.max(0,Math.sin(time*2.6+q*2.1)))*(dk-.25)*1.6;g.beginPath();g.arc(fx,fy,1.7,0,7);g.fill()}}
+    g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+  // the soft dark edge, so the forest fades off and the middle of the village is lit (cached; redrawn on resize)
+  const vy=Math.round(V.cy);if(!LG.vig||LG.vW!==W||LG.vH!==H||LG.vY!==vy){LG.vW=W;LG.vH=H;LG.vY=vy;if(!LG.vig)LG.vig=document.createElement('canvas');const c=LG.vig,q=4;c.width=Math.ceil(W/q);c.height=Math.ceil(H/q);
+    const x=c.getContext('2d'),vg=x.createRadialGradient(W/2/q,vy/q,Math.min(W,H)*.32/q,W/2/q,vy/q,Math.max(W,H)*.75/q);vg.addColorStop(0,'rgba(8,12,14,0)');vg.addColorStop(1,'rgba(8,12,14,.6)');x.fillStyle=vg;x.fillRect(0,0,c.width,c.height)}
+  g.drawImage(LG.vig,0,0,W,H)}
+function hubRender(){hubDraws++;const hT0=performance.now();vlN=0;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();const hdt=hubIdle();
   if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
   V.Z=clamp(V.Z,.55,1.9);
   if(V.pan){const p=clamp((time-V.pan.t0)/1.4,0,1),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;V.x=V.pan.x0+(V.pan.x1-V.pan.x0)*e;V.y=V.pan.y0+(V.pan.y1-V.pan.y0)*e;if(p>=1)V.pan=null} // the door's reveal (D3)
@@ -216,7 +255,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   const sx=shake>0?rnd(-4,4)*shake:0,sy=shake>0?rnd(-4,4)*shake:0;
   const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';V.ox=ox;V.oy=oy;
   const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act,wx:x,wy:y})};
-  vGround(g);const[ccx,ccy]=VP(0,0);if(hubSq('circle')){g.save();g.translate(ccx,ccy);g.scale(HSQ.x,HSQ.y);vCircle(g,0,0,S.grubs.length?1:.35);g.restore()}else vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon',bid:'circle'});VDRAWN=new Set();VSPOT={};vLabs=[];
+  vGround(g);const[ccx,ccy]=VP(0,0);if(hubSq('circle')){g.save();g.translate(ccx,ccy);g.scale(HSQ.x,HSQ.y);vCircle(g,0,0,S.grubs.length?1:.35);g.restore()}else vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon',bid:'circle'});vLight('circle',ccx,ccy+4,118,1,S.grubs.length?.55:.18);VDRAWN=new Set();VSPOT={};vLabs=[];
   const L=[];const at=(i,j,fn,lab)=>{const[x,y]=VP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
   const vis=(x,y)=>{const[a,b]=scr(x,y);return a>-60&&a<W+60&&b>-20&&b<H+120};
   const TL=vTrees();for(let n=0;n<TL.length;n++){const[i,j,k]=TL[n];if(Math.hypot(i+8,j+.8)<1.6)continue;const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:hubShk(n)},x,y,time)})}
@@ -225,11 +264,11 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   const vis2=(x,y)=>{const[a,b]=scr(x,y);return a>-110&&a<W+110&&b>-40&&b<H+140};
   for(const b of BUILDS){const t=b.tier(S);if(b.hidden0&&!t)continue;const[i,j]=b.at;const[x0,y0]=VP(i,j);if(!vis2(x0,y0))continue;
     const lab=b.kind==='shop'?[SKILLS[b.sk].i,STATIONS[b.st].n]:t?[bIcon(b),bName(b)]:null;
-    at(i,j,(x,y)=>{VDRAWN.add(b.id);vShut=hubShut(b.id);vBuilding(g,b,x,y,t,wob);vShut=0;
+    at(i,j,(x,y)=>{VDRAWN.add(b.id);vShut=hubShut(b.id);vBuilding(g,b,x,y,t,wob);vShut=0;if(b.light&&t>=b.light.min)vLitB(b,x,y);
       const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};if(!act.rubble){act.bid=b.id;act.t=t}
       hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?24:6)},lab)}
   // the shop upgrades show in the village
-  if(S.up.lantern)at(1.9,-1.4,(x,y)=>{VDRAWN.add('lantern');vLantern(g,x,y)});
+  if(S.up.lantern)at(1.9,-1.4,(x,y)=>{VDRAWN.add('lantern');vLantern(g,x,y);vLight('lantern',x+8,y+6,42,3,.7);vLight('lantern',x+10,y-30,14,3,.7)});
   const jobs=S.grubs.filter(q=>!inParty(q)&&HOME[q]);const homed=q=>jobs.includes(q)&&homeOf(q);const busy=k=>(k==='twigtree'&&homed('chopsy'))||(k==='copperrock'&&homed('clonk'));
   VTREES.forEach(([i,j,k],n)=>at(i,j,(x,y)=>{drawObj(g,{kind:k,type:'node',shake:Math.max(busy(k)&&(time*1.1%1)<.15?.2:0,hubShk(1000+n))},x,y,time);if(VTAP[k])hit(x,y,24,{sk:VTAP[k],tr:1000+n,tk:k},k==='twigtree'||k==='mossoak'?26:8)}));
   const sign=(id,x,y)=>{if(hubSq(id)){g.save();g.translate(x,y);g.scale(HSQ.x,HSQ.y);drawObj(g,{kind:id,type:'sign',shake:0},0,0,time);g.restore()}else drawObj(g,{kind:id,type:'sign',shake:0},x,y,time)};
@@ -251,6 +290,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   if(hubBack){hubBack=false;if(!calmFx())for(const q in VSPOT){HWAVE.q=q;HWAVE.t=time;break}} // a spirit waves when you come back
   // the repair moment: building dust where something was just rebuilt
   for(const f of VFXB){const a=time-f.b;if(a<0||a>2.2)continue;const b=BUILD_BY[f.id];const[x,y]=VP(b.at[0],b.at[1]);vDust(g,x,y,a)}
+  g.setTransform(DPR,0,0,DPR,0,0);hubLight(g,ox,oy);g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy); // G5: grade and light, under every label
   // names when zoomed in, icon pins when zoomed out
   for(const e of L)if(e.lab){vLabs.push(e.lab[1]);if(V.Z>=1.15)vPlaque(g,e.x,e.y+24,e.lab[0]+' '+e.lab[1]);else vPin(g,e.x,e.y-74,e.lab[0],V.Z)}
   if(V.Z>=1.15)vPlaque(g,ccx,ccy+44,'🔮 Summoning Circle');
@@ -259,16 +299,14 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   // Lucky Finds glint around your Gruglin
   for(const l of LUCK){const[x,y]=VP(VME[0]+(l.x-P.x)*1.2,VME[1]+(l.y-P.y)*1.2);const b=Math.abs(Math.sin(time*3+l.seed))*6,fade=Math.min(1,l.t/6);g.globalAlpha=fade;
     const rg=g.createRadialGradient(x,y-18-b,1,x,y-18-b,22);rg.addColorStop(0,'rgba(255,230,140,.7)');rg.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y-18-b,22,0,7);g.fill();
-    ell(g,x,y,8,3.5,'rgba(0,0,0,.25)');g.fillStyle='#c9a04a';g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(x-8,y-12-b);g.quadraticCurveTo(x-10,y-26-b,x,y-27-b);g.quadraticCurveTo(x+10,y-26-b,x+8,y-12-b);g.closePath();g.fill();g.stroke();ell(g,x,y-27-b,4,2,'#8a6a2a');
+    cShadow(g,x,y,8,3.5,.25);g.fillStyle='#c9a04a';g.strokeStyle=OUT;g.lineWidth=1.5;g.beginPath();g.moveTo(x-8,y-12-b);g.quadraticCurveTo(x-10,y-26-b,x,y-27-b);g.quadraticCurveTo(x+10,y-26-b,x+8,y-12-b);g.closePath();g.fill();g.stroke();ell(g,x,y-27-b,4,2,'#8a6a2a');
     for(let k=0;k<3;k++){const a=time*2+k*2.1+l.seed;ell(g,x+Math.cos(a)*14,y-20-b+Math.sin(a)*8,1.6,1.6,'#fff7c0')}g.globalAlpha=1;hit(x,y,30,{lucky:l},18)}
   // floaters (gains and hits) rise over your Gruglin
   g.textAlign='center';g.textBaseline='alphabetic';floats.forEach((f,k)=>drawFloat(g,f,mx+((k%3)-1)*14,my-96-f.t*26-(floats.length-1-k)*4));g.globalAlpha=1;
   g.setTransform(DPR,0,0,DPR,0,0);
-  // soft dark edge so the forest fades off rather than stopping, and a dusk tint that lifts as the village is rebuilt
-  if(!S.set.lite){const vg=g.createRadialGradient(W/2,V.cy,Math.min(W,H)*.35,W/2,V.cy,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,18,12,0)');vg.addColorStop(1,'rgba(10,18,12,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
-  g.fillStyle=`rgba(18,26,34,${(.26*(1-rebuiltFrac())).toFixed(3)})`;g.fillRect(0,0,W,H);
   hubTag(g);
-  if(hurtFlash>0){g.fillStyle=`rgba(255,40,20,${hurtFlash*.6})`;g.fillRect(0,0,W,H)}}
+  if(hurtFlash>0){g.fillStyle=`rgba(255,40,20,${hurtFlash*.6})`;g.fillRect(0,0,W,H)}
+  hubMs=performance.now()-hT0;if(TEST){hubMsSum+=hubMs;hubMsN++}}
 
 /* ---- village input: drag to look around, pinch or scroll to zoom, tap to open ---- */
 const vPtr=new Map();let vDown=null,vPinch=0;

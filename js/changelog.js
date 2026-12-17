@@ -4,6 +4,13 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.21',d:'2026-12-16',t:'Lights in the windows',n:[
+    'Lit windows and doors throw a warm pool of light onto the ground in front of them.',
+    'The Summoning Circle washes the ground with a soft violet glow, and the lantern lights its own spot.',
+    'Everything in the village sits on a soft shadow instead of a hard dark oval, and fireflies drift where the light is.',
+    'Dusk settles over Hollowburrow with a gentle dark edge, and lifts a little more with every building you rebuild. Names and buttons stay bright.',
+    'Skill pages share the same dusk light and soft shadows.',
+  ]},
   {v:'1.20',d:'2026-12-16',t:'Tiles you could pick up',n:[
     'Board tiles are drawn as materials now: wood with grain rings, faceted stone, shiny water, veined moss, a cog with a hub and a spark with a hot core, each with light from the top left and a shadow below.',
     'The board sits in a wooden tray, with a socket for every tile. The shapes are the same as before.',
