@@ -276,8 +276,9 @@ function vJob(g,q,x,y,dir){const t=time,calm=calmFx();let px=x,py=y,d=dir,fl=6+M
     const sx=px-24,sy=py+2;g.fillStyle='#3f6a2e';g.beginPath();g.arc(sx,sy-6,7,Math.PI,0);g.fill();for(let k=0;k<(calm?2:4);k++){const p=(t*.6+k/4)%1;g.fillStyle=`rgba(142,214,90,${1-p})`;g.save();g.translate(sx+(px+16-sx)*p,sy-14+(py-6-(sy-14))*p-Math.sin(p*Math.PI)*16);g.rotate(p*4+k);g.fillRect(-2,-1,4,2);g.restore()}}
   if(q==='sparkwick'){g.save();g.translate(px-16,py+2);g.fillStyle='#55534e';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.moveTo(-8,-10);g.lineTo(9,-10);g.lineTo(6,-6);g.lineTo(3,-6);g.lineTo(4,0);g.lineTo(-4,0);g.lineTo(-3,-6);g.lineTo(-8,-6);g.closePath();g.fill();g.stroke();g.restore();
     if(swingHit(t)>.1)vigSpray(g,px-16,py-10,'#ffd24a',t*2.2,calm?2:5,2,14)}
-  const G=GRUBS[q];ell(g,px,py,8,3.2,'rgba(0,0,0,.16)');spiritAura(g,px,py-20-fl,26);
-  g.save();g.globalAlpha=.85;drawGruglin(g,px,py-fl,.78,{...G.look,spirit:1,dir:d,moving:q==='brakka',work:q==='brakka'?0:1,seed:q.length*1.3},time);g.restore();
+  // G3 (js/hub.js): a tap makes it twirl, pause and look at you; it waves when you come back to the hub
+  const G=GRUBS[q],lk=spLook(q),tw=spTw(q);if(lk)d=VMEX>px?1:-1;ell(g,px,py,8,3.2,'rgba(0,0,0,.16)');spiritAura(g,px,py-20-fl,26);
+  g.save();g.globalAlpha=.85;if(tw!==1){g.translate(px,0);g.scale(tw,1);g.translate(-px,0)}drawGruglin(g,px,py-fl,.78,{...G.look,spirit:1,dir:d,moving:q==='brakka'&&!lk,work:q==='brakka'||lk?0:1,wave:spWave(q),seed:q.length*1.3},time);g.restore();spRing(g,q,px,py-fl-22);
   if(q==='brakka'){const lx=px+d*10,ly=py-fl-12;const rg=g.createRadialGradient(lx,ly,1,lx,ly,16);rg.addColorStop(0,`rgba(255,207,122,${.55+.15*Math.sin(t*9)})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.arc(lx,ly,16,0,7);g.fill();ell(g,lx,ly,2.4,3,'#ffcf7a')}
   if(q==='mendle'){const cx=px-10,cy=py-fl-14;g.save();g.translate(cx,cy);g.rotate(-.5+Math.sin(t*1.5)*.15);g.fillStyle='#8b8576';g.strokeStyle=OUT;g.lineWidth=1.2;g.beginPath();g.roundRect(-5,-4,10,8,2);g.fill();g.stroke();g.beginPath();g.moveTo(-5,-1);g.lineTo(-11,-4);g.stroke();g.restore();
     for(let k=0;k<(calm?2:4);k++){const p=(t*1.2+k/4)%1;g.fillStyle=`rgba(160,220,255,${.9*(1-p)})`;g.fillRect(cx-12-k*2,cy-3+p*20,1.8,2.6)}}
@@ -299,8 +300,8 @@ function vParty(g,q,k,x,y,work,mx,my){const t=time,calm=calmFx(),G=GRUBS[q],seed
     const sk=taskSkill(),M=PARTY_MOTE[sk]||PARTY_MOTE.summon,c=(t*.55+k*.5)%(calm?2:1);
     if(c<1&&c>.15){const p=(c-.15)/.85,sx=x,sy=y-fl*.9-26,ex=mx,ey=my-34;g.globalAlpha=Math.min(1,(1-p)*3);vPartyMote(g,sx+(ex-sx)*p,sy+(ey-sy)*p-Math.sin(p*Math.PI)*26,M[0],M[1]);g.globalAlpha=1}}
   else{dir=Math.sin(t*.45+seed*2.1)>0?1:-1;const ph=(t*.3+k*.29)%1;if(!calm&&ph<.08)jump=.5+ph/.08*.5}
-  ell(g,x,y,8*.9,3.2*.9,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*.9,26*.9);
-  g.save();g.globalAlpha=.85;drawGruglin(g,x,y-fl*.9,.9*.78,{...G.look,spirit:1,dir,moving:false,work,seed,jump},t);g.restore()}
+  const lk=spLook(q),tw=spTw(q);if(lk){dir=VMEX>x?1:-1;jump=0}ell(g,x,y,8*.9,3.2*.9,'rgba(0,0,0,.16)');spiritAura(g,x,y-(20+fl)*.9,26*.9);
+  g.save();g.globalAlpha=.85;if(tw!==1){g.translate(x,0);g.scale(tw,1);g.translate(-x,0)}drawGruglin(g,x,y-fl*.9,.9*.78,{...G.look,spirit:1,dir,moving:false,work:work&&!lk,wave:spWave(q),seed,jump},t);g.restore();spRing(g,q,x,y-fl-22)}
 
 /* =================== THE NOW-TRAINING CHIP AND CARD =================== */
 // which skill page the current task belongs to, and a short name for it

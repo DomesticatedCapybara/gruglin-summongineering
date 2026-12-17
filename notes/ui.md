@@ -107,6 +107,37 @@ shows only its summary card).
     none in Calm). Unlocks come from `unlockList()`, the same filter as `unlocksAt()` (which now maps it), so hidden
     Deepwood things never show.
 
+## A hub that reacts (G3)
+
+PLAN_polish.md G3, the G3 block in `js/hub.js` (after `let HIT`), plus `vBuilding` (`js/rebuild.js`), `vJob` and
+`vParty` (`js/vignette.js`), the `wave` pose in `drawGruglin` (`js/render.js`) and the `h*` sounds in `js/audio.js`.
+- **Tap, then the page.** `hubTap` finds the nearest `HIT` as before, then `hubReact(hit)` reacts at once and returns
+  `true` when a page should wait: `hubPend` opens after `HUB_DELAY` (0.3 s; 0.1 s in Calm) through `hubFlush()`, or at
+  once on a second tap anywhere on the village. Lucky Finds and the now-training chip (`act.chip`) open at once, as
+  before. `hubFlush()` gives way to a board, a delve or a sheet that opened meanwhile. Tests call it to skip the wait.
+- **Hit spots hold still.** `HIT` is built from the unsquashed positions (`hit()` also keeps the world spot, `wx`/`wy`,
+  for the effects), so a bounce never moves where you tap.
+- **Buildings** (`act.bid`; also the Circle and the cart, board and Rootway signs): `HTAP[id] = time`; `hubSq(id)`
+  gives the squash (0.86 tall, 1.12 wide, a damped spring for 0.55 s) in `HSQ`, which `vBuilding` applies about the
+  base. A wood `htock` and dust (the Well: `hstone` and a ripple; the Circle: `hhum` and sparkles), a 12 ms buzz, and
+  a parchment name tag (`HTAG`, screen space, 1.4 s, shown at any zoom). The tag uses the same names the plaques
+  use (`hubLab`); something not yet rebuilt gets `hthud` and pebbles instead, with no squash and no tag.
+- **Rubble** (`act.rubble`): `hthud` and a pebble tumble, "Just rubble, for now.", no page and never a name.
+- **Your Gruglin** (`act.me`): the G2 cheer hop (`meCheerT`, `meHop`) and a heart (`hubHeart`); a second tap while
+  the card waits sets `meWaveT` (the `wave` pose) and opens it at once.
+- **Spirits** (`act.sp`): `SPT[q] = time`. `spTw` flips them on the x axis for 0.7 s, `spRing` draws a sparkle ring,
+  `spLook` stops a working spirit for 1.4 s to face you, and `hchime` plays a three-note chime picked from its name.
+- **Scenery with no page** (the forest ring, village bushes and pines): `hubDecorTap` (only on a tap, no per-frame
+  hit spots) sets `HDEC`; the tree shakes (drawObj's `shake`) and drops leaves. Village trees with a page shake too.
+- **Idle life** (`hubIdle`, once a frame): every 8 to 18 s a shutter opens for 3 s on a lit hut on screen
+  (`HSHUT`, `vShut` read by `vHut`'s new shuttered window); when the village is drawn again after 1.5 s or more away
+  (a page, a board, a delve, a hidden tab) one spirit waves (`HWAVE`).
+- **Effects** come from one pooled layer, `HPP` (36 particles: dust, leaf, pebble, ripple, sparkle), drawn after the
+  village in world space. Lite makes fewer.
+- **Calm** turns off the squash, twirls, particles, looking, waves and the shutter; the sound, the heart, the tag
+  (a fade) and the page stay.
+- **Speed:** transforms and pooled state only; nothing new is allocated per frame (strings, arrays or objects).
+
 ## Screen sizes (G7)
 
 PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).
@@ -136,7 +167,7 @@ PLAN_hub.md H1. `js/hub.js` draws Hollowburrow (mockup C): `hubRender()` replace
 `frame`. Village coordinates are tiles from the Summoning Circle (`VP(i,j)`), placed by hand in `VHUTS` (the four
 workshop huts), `VLOTS` (one lot per `BURROWS` entry: rubble, or a mended hut once restored), `VTREES`, `VPATHS`;
 the forest ring `vTrees()` runs past every edge. Each frame fills `HIT` (screen circles with an action); a tap
-(`hubTap`) runs the nearest: huts and the Circle open their skill page, trees/rocks/well/garden their gathering
+(`hubTap`) runs the nearest (after a short bounce since G3, see "A hub that reacts"): huts and the Circle open their skill page, trees/rocks/well/garden their gathering
 page, the cart the shop, the Bounty Board Play, the Rootway sign the Map, rubble its burrow sheet, spirits the
 Gruglins sheet. Drag pans, pinch or wheel zooms (`V`, clamped); icon pins when zoomed out, name plaques from
 `V.Z` 1.15. Your Gruglin stands by the Circle with a task icon and a progress ring over its head; floaters rise

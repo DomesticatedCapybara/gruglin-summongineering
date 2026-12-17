@@ -68,7 +68,7 @@ function meSync(){if(!meD||!$('#meCv'))return;const on=(a,b)=>a===b?' class="on"
   meDraw()}
 function meDraw(){const c=$('#meCv');if(!c)return;const g=c.getContext('2d'),s=c.width/58;g.clearRect(0,0,c.width,c.height);
   g.save();g.translate(c.width/2,c.width*.9);drawGruglin(g,0,0,s*(meD.st==='chunky'?.94:1),{skin:PSKINS[meD.skin][1],body:robeCol(),player:1,pres:meD.look,st:meD.st,dir:1,moving:false,seed:1},0);g.restore()}
-function meHop(){const c=$('#meCv');if(!c||!c.animate)return;try{c.animate(feelCalm()?[{filter:'brightness(1.4)'},{filter:'none'}]:
+function meCardHop(){const c=$('#meCv');if(!c||!c.animate)return;try{c.animate(feelCalm()?[{filter:'brightness(1.4)'},{filter:'none'}]:
   [{transform:'scale(1)'},{transform:'scale(1.08,.92)',offset:.25},{transform:'scale(.96,1.06)',offset:.6},{transform:'scale(1)'}],{duration:feelCalm()?180:300,easing:'ease-out'})}catch(e){}}
 function meDone(keep){const mode=meMode;if(keep)setMe(meOf());else{if(meCheck(meD.name))return;setMe({...meD,name:meClean(meD.name).trim()});sfx('level')}
   meD=null;meMode='';closeModal();if(mode==='new')tip('hub');if(sheetMode==='settings')renderSheet()}
@@ -82,7 +82,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='meName'&&e.key==='Ente
 document.addEventListener('click',e=>{const b=e.target.closest('[data-me]');
   if(!b){const a=e.target.closest('[data-act]');if(a&&(a.dataset.act==='closeModal'||a.dataset.act==='hubNews'))meAskPump();return} // after js/ui.js's handler: the card waits behind away and welcome-home
   const k=b.dataset.me,v=b.dataset.v;if(k==='open'){openMe('change');return}if(!meD)return;
-  if(k==='roll'){meD.name=meRoll(meD.name);$('#meName').value=meD.name;meSync();meHop()}
-  else if(k==='look'){if(meD.look!==v){meD.look=v;meD.st=Object.keys(PLOOKS[v])[0]}meSync();meHop()}
-  else if(k==='st'||k==='skin'){meD[k]=v;meSync();meHop()}
+  if(k==='roll'){meD.name=meRoll(meD.name);$('#meName').value=meD.name;meSync();meCardHop()}
+  else if(k==='look'){if(meD.look!==v){meD.look=v;meD.st=Object.keys(PLOOKS[v])[0]}meSync();meCardHop()}
+  else if(k==='st'||k==='skin'){meD[k]=v;meSync();meCardHop()}
   else if(k==='ok')meDone(false);else if(k==='keep')meDone(true);else if(k==='back'){meD=null;meMode='';closeModal()}});

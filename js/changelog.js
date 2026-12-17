@@ -4,6 +4,15 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.18',d:'2026-12-16',t:'A village that reacts',n:[
+    'Tap a building and it squashes and springs back, with a puff of dust, its own sound and its name over it. Its page opens after the bounce, or at once if you tap again.',
+    'Tap your Gruglin for a hop and a heart. Tap twice quickly for a wave.',
+    'Spirits twirl when you tap them, then stop and look at you before they get back to work.',
+    'Trees and bushes rustle and drop a leaf when you tap them.',
+    'Now and then a shutter opens on a lit hut, and a spirit waves when you come back to the village.',
+    'Board effects set to Calm: no squash, twirls or idle movement; pages still open.',
+    'Fixed: your Gruglin had gone missing from the village in 1.17. They are back by the Circle.',
+  ]},
   {v:'1.17',d:'2026-12-16',t:'Rewards you can see',n:[
     'What you gather flies from your Gruglin into the Bag, and the Bag shows how many things came in since you last looked (with a ★ when something is new).',
     'Numbers in the Bag, on the level card and on board results roll up like an odometer.',

@@ -82,6 +82,9 @@ function vHut(g,x,y,fixed,sd){g.save();g.translate(x,y);g.lineWidth=1.6;g.stroke
   g.fillStyle=fixed?'#9a7650':'#7a6650';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-22);g.quadraticCurveTo(0,-31,27,-22);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
   g.fillStyle=fixed?'#7d776a':'#68645a';g.beginPath();g.moveTo(-27,0);g.lineTo(-27,-5);g.quadraticCurveTo(0,3,27,-5);g.lineTo(27,0);g.quadraticCurveTo(0,8,-27,0);g.closePath();g.fill();g.stroke();
   g.fillStyle=fixed?'#3a2612':'#140e09';g.beginPath();g.moveTo(-7,4);g.lineTo(-7,-9);g.quadraticCurveTo(0,-19,7,-9);g.lineTo(7,4);g.closePath();g.fill();g.stroke();
+  // G3: a small shuttered window; now and then one swings open on a lit hut (vShut, set by hubIdle; never in Calm)
+  if(fixed){g.lineWidth=1.2;g.fillStyle='#3a2612';g.fillRect(13,-17,8,7);if(vShut>0){g.globalAlpha=vShut;g.fillStyle='#ffcf7a';g.fillRect(14,-16,6,5);g.globalAlpha=1}
+    const sw=4*(1-.8*vShut);g.fillStyle='#6b4a2a';g.fillRect(13,-17,sw,7);g.strokeRect(13,-17,sw,7);g.fillRect(21-sw,-17,sw,7);g.strokeRect(21-sw,-17,sw,7);g.lineWidth=1.6}
   if(fixed){const f=.75+.25*Math.sin(time*7+sd);const rg=g.createRadialGradient(0,-4,1,0,-4,14);rg.addColorStop(0,`rgba(255,207,122,${.85*f})`);rg.addColorStop(1,'rgba(255,207,122,0)');g.fillStyle=rg;g.beginPath();g.moveTo(-6,3);g.lineTo(-6,-9);g.quadraticCurveTo(0,-17,6,-9);g.lineTo(6,3);g.closePath();g.fill()}
   else{g.strokeStyle='#5a4028';g.lineWidth=3;g.beginPath();g.moveTo(-9,-11);g.lineTo(9,-3);g.moveTo(-9,-2);g.lineTo(9,-9);g.stroke();g.lineWidth=1.6;
     g.strokeStyle='rgba(30,20,10,.6)';g.beginPath();g.moveTo(-20,-20);g.lineTo(-16,-13);g.lineTo(-19,-7);g.moveTo(18,-21);g.lineTo(15,-15);g.stroke();g.strokeStyle=OUT}
@@ -148,54 +151,111 @@ function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)
 function taskIcon(){if(!task)return null;if(task.type==='gather')return SKILLS[NODES[task.obj.kind].skill].i;if(task.type==='refine')return SKILLS[task.rec.skill].i;if(task.type==='fight')return'⚔️';if(task.type==='summon')return'🔮';if(task.type==='restore')return'🔨';return null}
 function taskProg(){if(!task)return 0;if(task.type==='gather')return task.prog/NODES[task.obj.kind].t;if(task.type==='refine')return task.prog/task.rec.t;if(task.type==='fight')return task.foe.alive?task.prog:0;if(task.type==='summon')return task.prog/2.5;if(task.type==='restore')return task.prog/5;return 0}
 let HIT=[],trayTopY=0,hubDraws=0;
+/* ---- G3: a hub that reacts (PLAN_polish.md G3, notes/ui.md "A hub that reacts") ---- */
+// A tap reacts at once (a squash, a sound, a buzz, a name tag) and the page opens about 0.3 s later, or at once on a
+// second tap. Tap state is in game time (`time`): HTAP by building id, SPT by spirit, HDEC for scenery. HIT is built
+// before any squash, so a bounce never moves a tap spot. Drawing here only sets transforms on pooled state: nothing is
+// allocated per frame. Calm: no squash, twirls, particles or idle life; the sound, the tag and the page stay.
+const HUB_DELAY=.3,HUB_DELAY_CALM=.1;
+const HTAP={},SPT={},HDEC={k:-1,t:-1e9},HSQ={x:1,y:1},HTAG={lab:'',wx:0,wy:0,t:-1e9,w:0},HSHUT={id:'',t:-1e9,next:5},HWAVE={q:'',t:-1e9};
+const HSIGN={cart:'🛒 Rummage Cart',bounty:'📜 Bounty Board',rootway:'🗺️ The Rootway',circle:'🔮 Summoning Circle'};
+let hubPend=null,hubPendTo=0,meTapT=-1e9,meWaveT=-1e9,vShut=0,hubSeenT=0,hubBack=false,hpT=0,VMEX=0,VMEY=0;
+// the squash and spring: 0.86 tall and 1.12 wide at the tap, a damped spring for 0.55 s (read by vBuilding, js/rebuild.js)
+function hubSq(id){HSQ.x=HSQ.y=1;const t0=HTAP[id];if(t0===undefined||calmFx())return false;const p=(time-t0)/.55;if(p<0||p>=1)return false;
+  const e=Math.exp(-5*p)*Math.cos(p*16);HSQ.x=1+.12*e;HSQ.y=1-.14*e;return true}
+const hubShk=k=>HDEC.k!==k||calmFx()?0:Math.max(0,.45-(time-HDEC.t)); // a tapped tree shakes its leaves (drawObj's shake)
+// spirits (js/vignette.js): a twirl (a flip on the x axis), a pause to look at you, a wave when you come back
+function spTw(q){const t0=SPT[q];if(t0===undefined||calmFx())return 1;const p=(time-t0)/.7;return p<0||p>=1?1:Math.cos(p*Math.PI*2)}
+const spLook=q=>time-(SPT[q]??-1e9)<1.4||spWave(q);
+const spWave=q=>HWAVE.q===q&&time-HWAVE.t<1.6&&!calmFx();
+function spRing(g,q,x,y){const a=time-(SPT[q]??-1e9);if(a<0||a>1||calmFx())return;g.globalAlpha=1-a;for(let k=0;k<6;k++){const an=k/6*Math.PI*2+a*4;hubStar(g,x+Math.cos(an)*20,y+Math.sin(an)*8-a*14,3.4)}g.globalAlpha=1}
+function hubStar(g,x,y,r){g.fillStyle='#fff3b0';g.beginPath();for(let k=0;k<8;k++){const d=k%2?r*.38:r,a=k/8*Math.PI*2-Math.PI/2;g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}g.closePath();g.fill()}
+// the idle shutter on a lit hut (read by vHut)
+function hubShut(id){if(id!==HSHUT.id||calmFx())return 0;const p=(time-HSHUT.t)/3.2;return p<0||p>=1?0:p<.12?p/.12:p<.75?1:(1-p)/.25}
+// one pooled particle layer in world space. k: 0 dust puff, 1 leaf, 2 pebble, 3 ripple ring, 4 sparkle
+const HPP=[];for(let i=0;i<36;i++)HPP.push({on:0,k:0,x:0,y:0,vx:0,vy:0,t:0,l:1,gy:0,r:0});let hpI=0;
+function hpAdd(k,x,y,vx,vy,l,gy,t0){const p=HPP[hpI];hpI=(hpI+1)%HPP.length;p.on=1;p.k=k;p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.t=t0||0;p.l=l;p.gy=gy;p.r=Math.random()*6}
+function hpBurst(k,x,y){if(calmFx())return;const n=k===3?2:S.set.lite?3:6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.random()*.6,r=Math.random();
+  if(k===0)hpAdd(0,x+Math.cos(a)*16,y+Math.sin(a)*5,Math.cos(a)*26,-6-r*10,.6,y);
+  else if(k===1)hpAdd(1,x+(r-.5)*28,y-26-Math.random()*22,0,12+r*10,1.1,y+4);
+  else if(k===2)hpAdd(2,x+(r-.5)*14,y-12,(Math.random()-.5)*60,-50-r*30,.9,y+4);
+  else if(k===3)hpAdd(3,x,y,0,0,.9,y,-i*.25);
+  else hpAdd(4,x+Math.cos(a)*16,y-20+Math.sin(a)*8,Math.cos(a)*16,-14+Math.sin(a)*6,.8,y)}}
+function hpDraw(g,dt){g.lineWidth=1;g.strokeStyle=OUT;for(let i=0;i<HPP.length;i++){const p=HPP[i];if(!p.on)continue;p.t+=dt;if(p.t<0)continue;if(p.t>=p.l){p.on=0;continue}const f=p.t/p.l;
+  if(p.k===2)p.vy+=260*dt;else if(p.k===1)p.vx=Math.sin(p.t*6+p.r)*14;else if(p.k===0){p.vx*=.92;p.vy*=.92}
+  p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k===2&&p.y>p.gy){p.y=p.gy;p.vy*=-.35;p.vx*=.6}if(p.k===1&&p.y>p.gy)p.y=p.gy;
+  g.globalAlpha=1-f*f;
+  if(p.k===0){g.globalAlpha*=.55;g.fillStyle='#c8b490';g.beginPath();g.arc(p.x,p.y,3+f*7,0,7);g.fill()}
+  else if(p.k===1){g.save();g.translate(p.x,p.y);g.rotate(p.t*5+p.r);g.fillStyle='#6fb64a';g.beginPath();g.ellipse(0,0,3.4,1.6,0,0,7);g.fill();g.stroke();g.restore()}
+  else if(p.k===2){g.fillStyle='#8b8576';g.fillRect(p.x-2,p.y-2,4,3.4);g.strokeRect(p.x-2,p.y-2,4,3.4)}
+  else if(p.k===3){const r=4+f*24;g.strokeStyle='#cfe8ff';g.lineWidth=1.4;g.beginPath();g.ellipse(p.x,p.y,r,r*.4,0,0,7);g.stroke();g.strokeStyle=OUT;g.lineWidth=1}
+  else hubStar(g,p.x,p.y,3.6*(1-f*.5))}g.globalAlpha=1}
+// a heart rises over your Gruglin after a tap (Calm: it fades where it is)
+function hubHeart(g,x,y){const a=time-meTapT;if(a<0||a>1.2)return;const p=a/1.2,c=calmFx(),s=c?1:Math.min(1,.4+a*6);
+  g.save();g.translate(x,y-(c?0:p*26));g.scale(s,s);g.globalAlpha=1-p*p;g.fillStyle='#ff8fae';g.strokeStyle=OUT;g.lineWidth=1.4;
+  g.beginPath();g.moveTo(0,6);g.bezierCurveTo(-9,-1,-7,-9,0,-4);g.bezierCurveTo(7,-9,9,-1,0,6);g.closePath();g.fill();g.stroke();g.restore();g.globalAlpha=1}
+// the name tag over a tapped building, in screen space so it shows even below plaque zoom, for 1.4 s
+function hubTag(g){const a=time-HTAG.t;if(a<0||a>1.4||!HTAG.lab)return;const p=a/1.4,c=calmFx(),x=HTAG.wx*V.Z+V.ox,y=HTAG.wy*V.Z+V.oy;
+  g.save();g.font='900 12px system-ui';if(!HTAG.w)HTAG.w=g.measureText(HTAG.lab).width+16;const w=HTAG.w;
+  const q=Math.min(1,p*5)-1,sc=c?1:1+2.7*q*q*q+1.7*q*q;g.translate(clamp(x,w/2+4,W-w/2-4),clamp(y,108,trayTopY-16)); // kept clear of the top bar and the trayg.scale(sc,sc);g.globalAlpha=c&&p<.1?p*10:p>.8?(1-p)*5:1;
+  g.fillStyle='#e9dbb2';g.strokeStyle='#24160c';g.lineWidth=2;g.beginPath();g.roundRect(-w/2,-11,w,22,6);g.fill();g.stroke();g.fillStyle='#2a1a0a';g.textAlign='center';g.textBaseline='middle';g.fillText(HTAG.lab,0,1);g.restore()}
+// once a frame, before drawing: the particle clock, the welcome-back wave and the idle shutter
+function hubIdle(){const pn=performance.now();if(pn-hubSeenT>1500)hubBack=true;hubSeenT=pn;const dt=clamp(time-hpT,0,.1);hpT=time;
+  if(!calmFx()&&time>HSHUT.next){HSHUT.next=time+8+Math.random()*10;HSHUT.id='';const n=BUILDS.length,s0=Math.floor(Math.random()*n);
+    for(let k=0;k<n;k++){const b=BUILDS[(s0+k)%n];if((b.kind==='shop'||b.kind==='burrow')&&VDRAWN&&VDRAWN.has(b.id)&&b.tier(S)){HSHUT.id=b.id;HSHUT.t=time;break}}}
+  return dt}
+function hubLab(id){if(HSIGN[id])return HSIGN[id];const b=BUILD_BY[id];if(!b)return'';return b.kind==='shop'?SKILLS[b.sk].i+' '+STATIONS[b.st].n:b.tier(S)?bIcon(b)+' '+bName(b):''}
 let vTrayH=-1; // G7: how far the tray reaches up from the bottom (the tip note sits above it on short screens)
 function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
-function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
+function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();const hdt=hubIdle();
   if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
   V.Z=clamp(V.Z,.55,1.9);
   if(V.pan){const p=clamp((time-V.pan.t0)/1.4,0,1),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;V.x=V.pan.x0+(V.pan.x1-V.pan.x0)*e;V.y=V.pan.y0+(V.pan.y1-V.pan.y0)*e;if(p>=1)V.pan=null} // the door's reveal (D3)
   g.fillStyle='#14241a';g.fillRect(0,0,cv.width,cv.height);
   const sx=shake>0?rnd(-4,4)*shake:0,sy=shake>0?rnd(-4,4)*shake:0;
-  const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';
-  const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act})};
-  vGround(g);const[ccx,ccy]=VP(0,0);vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon'});VDRAWN=new Set();VSPOT={};vLabs=[];
+  const ox=W/2-V.x*V.Z+sx,oy=V.cy-V.y*V.Z+sy;g.setTransform(DPR*V.Z,0,0,DPR*V.Z,DPR*ox,DPR*oy);g.lineJoin='round';V.ox=ox;V.oy=oy;
+  const scr=(x,y)=>[x*V.Z+ox,y*V.Z+oy];HIT=[];const hit=(x,y,r,act,lift=0)=>{const[a,b]=scr(x,y-lift);HIT.push({x:a,y:b,r:r*V.Z,act,wx:x,wy:y})};
+  vGround(g);const[ccx,ccy]=VP(0,0);if(hubSq('circle')){g.save();g.translate(ccx,ccy);g.scale(HSQ.x,HSQ.y);vCircle(g,0,0,S.grubs.length?1:.35);g.restore()}else vCircle(g,ccx,ccy,S.grubs.length?1:.35);hit(ccx,ccy,60,{sk:'summon',bid:'circle'});VDRAWN=new Set();VSPOT={};vLabs=[];
   const L=[];const at=(i,j,fn,lab)=>{const[x,y]=VP(i,j);L.push({d:i+j,fn:()=>fn(x,y),x,y,lab})};
   const vis=(x,y)=>{const[a,b]=scr(x,y);return a>-60&&a<W+60&&b>-20&&b<H+120};
-  for(const[i,j,k]of vTrees()){if(Math.hypot(i+8,j+.8)<1.6)continue;const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:0},x,y,time)})}
+  const TL=vTrees();for(let n=0;n<TL.length;n++){const[i,j,k]=TL[n];if(Math.hypot(i+8,j+.8)<1.6)continue;const[x,y]=VP(i,j);if(vis(x,y))L.push({d:i+j,fn:()=>drawObj(g,{kind:k,type:'node',shake:hubShk(n)},x,y,time)})}
   const wob=(x,y,o,fn)=>{g.save();g.translate(x,y);g.rotate(o.r||0);g.transform(1,0,o.sk||0,1,0,0);g.scale(o.s||1,o.s||1);fn();g.restore()};
   // the buildings (H3, js/rebuild.js): rubble, rebuilt or upgraded; only what is on screen is drawn. Rubble has no name.
   const vis2=(x,y)=>{const[a,b]=scr(x,y);return a>-110&&a<W+110&&b>-40&&b<H+140};
   for(const b of BUILDS){const t=b.tier(S);if(b.hidden0&&!t)continue;const[i,j]=b.at;const[x0,y0]=VP(i,j);if(!vis2(x0,y0))continue;
     const lab=b.kind==='shop'?[SKILLS[b.sk].i,STATIONS[b.st].n]:t?[bIcon(b),bName(b)]:null;
-    at(i,j,(x,y)=>{VDRAWN.add(b.id);vBuilding(g,b,x,y,t,wob);
-      const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};
+    at(i,j,(x,y)=>{VDRAWN.add(b.id);vShut=hubShut(b.id);vBuilding(g,b,x,y,t,wob);vShut=0;
+      const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};if(!act.rubble){act.bid=b.id;act.t=t}
       hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?24:6)},lab)}
   // the shop upgrades show in the village
   if(S.up.lantern)at(1.9,-1.4,(x,y)=>{VDRAWN.add('lantern');vLantern(g,x,y)});
   const jobs=S.grubs.filter(q=>!inParty(q)&&HOME[q]);const homed=q=>jobs.includes(q)&&homeOf(q);const busy=k=>(k==='twigtree'&&homed('chopsy'))||(k==='copperrock'&&homed('clonk'));
-  for(const[i,j,k]of VTREES)at(i,j,(x,y)=>{drawObj(g,{kind:k,type:'node',shake:busy(k)&&(time*1.1%1)<.15?.2:0},x,y,time);if(VTAP[k])hit(x,y,24,{sk:VTAP[k]},k==='twigtree'||k==='mossoak'?26:8)});
-  at(2.9,1.2,(x,y)=>{drawObj(g,{kind:'cart',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'shop'},10)},['🛒','Rummage Cart']);
-  at(-2.2,-1.8,(x,y)=>{drawObj(g,{kind:'bounty',type:'sign',shake:0},x,y,time);if(S.up.bounty4){VDRAWN.add('bounty4');vNote(g,x+14,y-14)}hit(x,y,24,{sheet:'play'},18)},['📜','Bounty Board']);
-  at(-2.4,-7.6,(x,y)=>{drawObj(g,{kind:'rootway',type:'sign',shake:0},x,y,time);hit(x,y,26,{sheet:'map'},14)},['🗺️','The Rootway']);
+  VTREES.forEach(([i,j,k],n)=>at(i,j,(x,y)=>{drawObj(g,{kind:k,type:'node',shake:Math.max(busy(k)&&(time*1.1%1)<.15?.2:0,hubShk(1000+n))},x,y,time);if(VTAP[k])hit(x,y,24,{sk:VTAP[k],tr:1000+n,tk:k},k==='twigtree'||k==='mossoak'?26:8)}));
+  const sign=(id,x,y)=>{if(hubSq(id)){g.save();g.translate(x,y);g.scale(HSQ.x,HSQ.y);drawObj(g,{kind:id,type:'sign',shake:0},0,0,time);g.restore()}else drawObj(g,{kind:id,type:'sign',shake:0},x,y,time)};
+  at(2.9,1.2,(x,y)=>{sign('cart',x,y);hit(x,y,26,{sheet:'shop',bid:'cart'},10)},['🛒','Rummage Cart']);
+  at(-2.2,-1.8,(x,y)=>{sign('bounty',x,y);if(S.up.bounty4){VDRAWN.add('bounty4');vNote(g,x+14,y-14)}hit(x,y,24,{sheet:'play',bid:'bounty'},18)},['📜','Bounty Board']);
+  at(-2.4,-7.6,(x,y)=>{sign('rootway',x,y);hit(x,y,26,{sheet:'map',bid:'rootway'},14)},['🗺️','The Rootway']);
   at(-.1,-.1,()=>vStones(g,ccx,ccy,Math.min(9,1+S.grubs.length)));
   // a spirit works at its rebuilt building (moving in from the Circle when it is rebuilt); with no home yet it
   // drifts round the Circle, its finds still popping up over it
   jobs.forEach((q,n)=>{const H_=homeOf(q);const a=n/Math.max(1,jobs.length)*Math.PI*2+time*.07;const di=Math.cos(a)*2.3,dj=Math.sin(a)*2.3;
     if(H_){const[,i,j,dir]=H_;const m=MOVEIN[q]!=null?clamp((time-MOVEIN[q])/MOVE_T,0,1):1;const mv=m<1?moveInAt(q,di,dj,i,j,m):null;
-      at(mv?mv.i:i,mv?mv.j:j,(x,y)=>{VDRAWN.add(q);let px=x,py=y;if(!mv)[px,py]=vJob(g,q,x,y,dir);else{py=y-mv.lift;vSpirit(g,q,x,py,.9,mv.dir,false);vJobPop(g,q,x,py,8)}VSPOT[q]={x:px,y:py,home:H_[0]};hit(px,py,22,{sheet:'gruglins'},24)})}
-    else at(di,dj,(x,y)=>{VDRAWN.add(q);vSpirit(g,q,x,y,.9,Math.sin(a)>0?-1:1,false);vJobPop(g,q,x,y,8);VSPOT[q]={x,y,home:null};hit(x,y,22,{sheet:'gruglins'},24)})});
+      at(mv?mv.i:i,mv?mv.j:j,(x,y)=>{VDRAWN.add(q);let px=x,py=y;if(!mv)[px,py]=vJob(g,q,x,y,dir);else{py=y-mv.lift;vSpirit(g,q,x,py,.9,mv.dir,false);vJobPop(g,q,x,py,8)}VSPOT[q]={x:px,y:py,home:H_[0]};hit(px,py,22,{sheet:'gruglins',sp:q},24)})}
+    else at(di,dj,(x,y)=>{VDRAWN.add(q);const tw=spTw(q);g.save();if(tw!==1){g.translate(x,0);g.scale(tw,1);g.translate(-x,0)}vSpirit(g,q,x,y,.9,spLook(q)?(VMEX>x?1:-1):Math.sin(a)>0?-1:1,false);g.restore();spRing(g,q,x,y-34);vJobPop(g,q,x,y,8);VSPOT[q]={x,y,home:null};hit(x,y,22,{sheet:'gruglins',sp:q},24)})});
   const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
-  const[mx0,my0]=VP(VME[0],VME[1]);S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{VDRAWN.add('party:'+q);vParty(g,q,k,x,y,work,mx0,my0);hit(x,y,22,{sheet:'gruglins'},24)})});
-  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;VME_S={x:ox+x*V.Z,y:oy+(y-22)*V.Z};drawGruglin(g,x-lunge,y-meHop(),1.1,meLook({dir:-1,moving:false,work,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:2},30)});
+  const[mx0,my0]=VP(VME[0],VME[1]);VMEX=mx0;VMEY=my0;S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{VDRAWN.add('party:'+q);vParty(g,q,k,x,y,work,mx0,my0);hit(x,y,22,{sheet:'gruglins',sp:q},24)})});
+  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;VME_S={x:ox+x*V.Z,y:oy+(y-22)*V.Z};const wv=time-meWaveT<1.2&&!calmFx();drawGruglin(g,x-lunge,y-meHop(),1.1,meLook({dir:-1,moving:false,work:work&&!wv,wave:wv,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hubHeart(g,x,y-62);hit(x,y,26,{me:2},30)});
   L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
+  hpDraw(g,hdt); // G3: dust, leaves, pebbles, ripples and sparkles from taps
+  if(hubBack){hubBack=false;if(!calmFx())for(const q in VSPOT){HWAVE.q=q;HWAVE.t=time;break}} // a spirit waves when you come back
   // the repair moment: building dust where something was just rebuilt
   for(const f of VFXB){const a=time-f.b;if(a<0||a>2.2)continue;const b=BUILD_BY[f.id];const[x,y]=VP(b.at[0],b.at[1]);vDust(g,x,y,a)}
   // names when zoomed in, icon pins when zoomed out
   for(const e of L)if(e.lab){vLabs.push(e.lab[1]);if(V.Z>=1.15)vPlaque(g,e.x,e.y+24,e.lab[0]+' '+e.lab[1]);else vPin(g,e.x,e.y-74,e.lab[0],V.Z)}
   if(V.Z>=1.15)vPlaque(g,ccx,ccy+44,'🔮 Summoning Circle');
   // over your Gruglin: the now-training chip, a progress ring round the task icon plus its name (the ring, not a colour, carries it); tap opens its page
-  const[mx,my]=VP(VME[0],VME[1]);const nc=nowChip(g,mx,my-80);if(nc){const ts=taskSkill();const[a,b]=scr(nc.x,nc.y);HIT.push({x:a,y:b,r:nc.r*V.Z,act:task.type==='fight'?{sheet:'hunt'}:ts?{sk:ts}:{me:1}})}
+  const[mx,my]=VP(VME[0],VME[1]);const nc=nowChip(g,mx,my-80);if(nc){const ts=taskSkill();const[a,b]=scr(nc.x,nc.y);HIT.push({x:a,y:b,r:nc.r*V.Z,act:task.type==='fight'?{sheet:'hunt',chip:1}:ts?{sk:ts,chip:1}:{me:1,chip:1}})}
   // Lucky Finds glint around your Gruglin
   for(const l of LUCK){const[x,y]=VP(VME[0]+(l.x-P.x)*1.2,VME[1]+(l.y-P.y)*1.2);const b=Math.abs(Math.sin(time*3+l.seed))*6,fade=Math.min(1,l.t/6);g.globalAlpha=fade;
     const rg=g.createRadialGradient(x,y-18-b,1,x,y-18-b,22);rg.addColorStop(0,'rgba(255,230,140,.7)');rg.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y-18-b,22,0,7);g.fill();
@@ -207,6 +267,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
   // soft dark edge so the forest fades off rather than stopping, and a dusk tint that lifts as the village is rebuilt
   if(!S.set.lite){const vg=g.createRadialGradient(W/2,V.cy,Math.min(W,H)*.35,W/2,V.cy,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,18,12,0)');vg.addColorStop(1,'rgba(10,18,12,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
   g.fillStyle=`rgba(18,26,34,${(.26*(1-rebuiltFrac())).toFixed(3)})`;g.fillRect(0,0,W,H);
+  hubTag(g);
   if(hurtFlash>0){g.fillStyle=`rgba(255,40,20,${hurtFlash*.6})`;g.fillRect(0,0,W,H)}}
 
 /* ---- village input: drag to look around, pinch or scroll to zoom, tap to open ---- */
@@ -221,8 +282,28 @@ cv.addEventListener('wheel',e=>{e.preventDefault();V.Z*=e.deltaY>0?1/1.1:1.1;vCl
 function hubZoom(d){if(!d){V.init=false;return}V.Z*=d>0?1.2:1/1.2;vClamp()}
 function hubTap(sx,sy){if(!$('#sheet').hidden){closeSheet();return}let best=null,bd=1e9;
   for(const h of HIT){const d=Math.hypot(sx-h.x,sy-h.y);if(d<h.r&&d<bd+(h.act.lucky?40:0)){bd=d;best=h}}
-  if(!best)return;hubAct(best.act)}
-function hubAct(a){sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
+  if(hubPend){if(best&&best.act.me&&hubPend.me&&!calmFx()){meWaveT=time;sfx('hhop')}hubFlush();return} // a second tap opens the page at once (on you: a wave)
+  if(!best){hubDecorTap(sx,sy);return}
+  const r=hubReact(best);if(r!==true){hubAct(best.act,r==='q');return}
+  hubPend=best.act;clearTimeout(hubPendTo);hubPendTo=setTimeout(hubFlush,(calmFx()?HUB_DELAY_CALM:HUB_DELAY)*1000)}
+// G3: the reaction to a tap; true when a page should open after the bounce
+function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip)return false;
+  if(a.rubble){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble: a dull thud and a pebble tumble, never a name
+  if(a.me){meTapT=time;meCheerT=performance.now();sfx('hhop');return true} // the G2 cheer hop, and a heart
+  if(a.sp){SPT[a.sp]=time;sfx('hchime',a.sp);return true}
+  if(a.tr){HDEC.k=a.tr;HDEC.t=time;const st=a.tk==='copperrock'||a.tk==='junkpile';sfx(a.tk==='copperrock'?'hstone':st?'hthud':'hleaf');hpBurst(st?2:1,x,y);return true}
+  if(a.bid){const b=BUILD_BY[a.bid],k=b?b.kind:a.bid;
+    if(b&&!a.t&&k!=='shop'){sfx('hthud');hpBurst(2,x,y);return true} // still rubble, but it has a page (a burrow sign, the well's winch)
+    HTAP[a.bid]=time;if(k==='well'){sfx('hstone');hpBurst(3,x,y-2)}else if(k==='circle'){sfx('hhum');hpBurst(4,x,y+30)}else{sfx('htock');hpBurst(0,x,y)}
+    const lab=hubLab(a.bid);if(lab){HTAG.lab=lab;HTAG.w=0;HTAG.wx=x;HTAG.wy=y-(k==='circle'?36:84);HTAG.t=time}return true}
+  return false}
+function hubFlush(){const a=hubPend;if(!a)return;hubPend=null;clearTimeout(hubPendTo);if(B||D||!$('#sheet').hidden)return;hubAct(a,true)} // a board, a delve or a sheet that opened meanwhile wins
+// scenery with no page (the forest ring, bushes and pines in the village): a leaf shake, found only when tapped
+function hubDecorTap(sx,sy){if(V.ox===undefined)return false;const L=vTrees(),n=L.length;let best=-1,bd=1e9,bx=0,by=0;
+  for(let k=0;k<n+VTREES.length;k++){const e=k<n?L[k]:VTREES[k-n];if(k>=n&&VTAP[e[2]])continue;if(k<n&&Math.hypot(e[0]+8,e[1]+.8)<1.6)continue;
+    const[x,y]=VP(e[0],e[1]);const d=Math.hypot(sx-(x*V.Z+V.ox),sy-((y-18)*V.Z+V.oy));if(d<24*V.Z&&d<bd){bd=d;best=k;bx=x;by=y}}
+  if(best<0)return false;HDEC.k=best<n?best:1000+best-n;HDEC.t=time;sfx('hleaf');hpBurst(1,bx,by);return true}
+function hubAct(a,quiet){if(!quiet)sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
   if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me===2){openMe('change');return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
 function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow',rid,label:b[2],d:b[3]}}
 

@@ -23,7 +23,7 @@ function ell(g,x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,
 function ellS(g,x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill();g.stroke()}
 const OUT='#1b1a14',PHAIR='#3b2a1c',PCREAM='#f6e7c1'; // your Gruglin's hair (dark brown) and bow/flower cream
 function drawGruglin(g,x,y,s,o,t){
-  // o: {skin,body,hat,acc,dir,moving,work,seed,player,big,jump}; the player also has pres (g, b or t) and st (PLOOKS, js/ui.js)
+  // o: {skin,body,hat,acc,dir,moving,work,seed,player,big,jump,wave}; the player also has pres (g, b or t) and st (PLOOKS, js/ui.js)
   const sc=s*(o.big?1.25:1);g.save();g.translate(x,y);
   const pl=o.player&&!o.spirit,girl=pl&&o.pres==='g',boy=pl&&o.pres==='b',St=pl?o.st:'',chunky=boy&&St==='chunky',bw=chunky?1.2:1;
   if(!o.spirit)ell(g,0,0,13*sc*bw,5.5*sc,'rgba(0,0,0,.28)');
@@ -42,7 +42,7 @@ function drawGruglin(g,x,y,s,o,t){
   g.restore();
   if(o.hat==='bandana'){g.fillStyle='#e8d9b0';g.beginPath();g.arc(0,-10,3,0,7);g.fill()}
   // arms
-  const sw=o.work?Math.sin(t*9)*.6:0;
+  const sw=o.wave?-1.85+Math.sin(t*14)*.45:o.work?Math.sin(t*9)*.6:0; // wave (G3): the arm up, waggling
   g.save();g.translate(7*bw,-14);g.rotate(.5+sw);ell(g,3,0,chunky?4.8:4,chunky?3:2.6,sk);g.restore();
   // head
   const hy=-27;

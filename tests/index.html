@@ -300,7 +300,7 @@ async function run() {
     expect(!doc().getElementById('tray').hidden && doc().querySelectorAll('#trayB .skc').length === 13, 'skill tray missing');
     expect([...doc().querySelectorAll('#menu button')].map(b => [...b.childNodes].filter(n => !(n.classList && n.classList.contains('bdg'))).map(n => n.textContent).join('')).join(',') === '🎒Bag,🧌Gruglins,⚔️Hunt,🗺️Map,🎲Play', 'bottom bar: ' + doc().getElementById('menu').textContent);
     expect(G.HIT.some(h => h.act.sk === 'summon') && G.HIT.some(h => h.act.sk === 'smelt') && G.HIT.some(h => h.act.burrow), 'village has nothing to tap');
-    const h = G.HIT.find(h => h.act.sk === 'smelt'); G.hubTap(h.x, h.y);
+    const h = G.HIT.find(h => h.act.sk === 'smelt'); G.hubTap(h.x, h.y); G.hubFlush(); // G3: the page opens after the bounce
     expect(G.sheetMode === 'skill' && /Smelting/.test(doc().getElementById('shTitle').textContent), 'tapping the smelter hut did not open Smelting');
     G.closeSheet();
   });
@@ -387,7 +387,7 @@ async function run() {
   });
   await check('H2: the now-training chip and the folded tray card', () => {
     G.closeSheet(); G.trainNode('twigtree'); G.task.arrived = true; G.task.prog = 1.5; G.hubRender();
-    const chip = G.HIT.find(h => h.act.sk === 'woodcut' && h.r > 20); expect(chip, 'no now-training chip over your Gruglin');
+    const chip = G.HIT.find(h => h.act.sk === 'woodcut' && h.act.chip); // G3: the chip, not the Lean-to (whose page waits for its bounce) expect(chip, 'no now-training chip over your Gruglin');
     G.hubTap(chip.x, chip.y); expect(G.sheetMode === 'skill' && /Woodcutting/.test(doc().getElementById('shTitle').textContent), 'the chip does not open Woodcutting'); G.closeSheet();
     G.trayOpen = false; G.renderTray(); const nt = doc().getElementById('ntc');
     expect(!nt.hidden && /Twiggle Tree/.test(nt.textContent), 'the folded tray does not show what is training: ' + nt.textContent);
@@ -814,7 +814,7 @@ async function run() {
     G.V.pan = null; const [x, y] = W.eval('VP(-8,-.8)'); G.V.x = x; G.V.y = y - 30; G.hubRender();
     const h = G.HIT.find(h => h.act.sheet === 'delve'); expect(h, 'nothing to tap at the door');
     expect(G.vLabs.includes('The Deep Burrows'), 'the door has no name');
-    G.hubTap(h.x, h.y); expect(G.sheetMode === 'delve' && /Go down/.test(sheetText()), 'the door page did not open');
+    G.hubTap(h.x, h.y); G.hubFlush(); expect(G.sheetMode === 'delve' && /Go down/.test(sheetText()), 'the door page did not open');
     G.openSheet('map'); expect(/The Deep Burrows/.test(sheetText()) && G.mapPins().some(p => p.id === 'door'), 'no Map entry once open');
     expect(!/Rebuilt[^·]*The Deep Burrows/.test(doc().querySelector('#mp-hub').textContent), 'the door is listed as a rebuilt building');
     G.closeSheet();
@@ -1535,6 +1535,73 @@ async function run() {
       if (G.D) G.closeDelve(); W.eval('closeModal()'); G.closeSheet(); G.S.delves = keep.d; G.S.delve = keep.dl; G.S.beaten = keep.b; G.S.tips = JSON.parse(keep.tips); G.S.set.tips = keep.on; G.S.set.frame = keep.fr;
     }
     expect(!errs.length, errs.join(' | '));
+  });
+  // --- a hub that reacts (PLAN_polish.md G3, js/hub.js, notes/ui.md "A hub that reacts") ---
+  const hubReset = () => { if (G.hubPend) G.hubFlush(); W.eval('closeModal()'); G.closeSheet(); G.time += 5; };
+  await check('G3: a hut tap squashes it, pops its name and opens the page after the bounce; the tap spot holds still', async () => {
+    const fx = G.S.set.fx; G.S.set.fx = 'full'; hubReset(); W.eval('shake=0;V.pan=null'); G.V.init = false; G.hubRender(); // no screen shake, so only a squash could move the spot
+    try {
+      const find = () => G.HIT.find(h => h.act.bid === 'smelter');
+      let h = find(); expect(h, 'no smelter tap spot'); const x0 = h.x, y0 = h.y;
+      G.hubTap(h.x, h.y);
+      expect(G.HTAP.smelter === G.time, 'the hut has no tapT');
+      expect(G.hubPend && W.document.getElementById('sheet').hidden, 'the page opened before the bounce');
+      expect(G.hubSq('smelter') && G.HSQ.y < .9 && G.HSQ.x > 1.08, 'no squash at the tap: ' + JSON.stringify(G.HSQ));
+      expect(G.HTAG.lab && G.HTAG.t === G.time, 'no name tag over the hut');
+      G.time += .2; G.hubRender(); h = find(); expect(Math.abs(h.x - x0) < .01 && Math.abs(h.y - y0) < .01, 'the tap spot moved with the squash');
+      expect(await waitFor(() => G.sheetMode === 'skill', 3000) && /Smelting/.test(doc().getElementById('shTitle').textContent), 'the page did not open after the delay');
+      G.closeSheet(); G.time += .5; expect(!G.hubSq('smelter') && G.HSQ.x === 1 && G.HSQ.y === 1, 'the spring never settled');
+      G.hubRender(); h = find(); G.hubTap(h.x, h.y); expect(G.hubPend, 'no page waiting'); G.hubTap(h.x, h.y);
+      expect(!G.hubPend && G.sheetMode === 'skill', 'a second tap did not open the page at once');
+    } finally { G.S.set.fx = fx; hubReset(); }
+    expect(!errs.length, errs.join(' | '));
+  });
+  await check('G3: rubble says its line, thuds and opens nothing, with no name', () => {
+    const s0 = snap(), fx = G.S.set.fx; G.S.set.fx = 'full';
+    try { hubReset(); ruins(); lookAt(-7, 3.4, 1.2); const r = G.HIT.find(h => h.act.rubble === 'lean'); expect(r, 'the lean-to rubble is not tappable');
+      const t0 = G.HTAG.t, on0 = G.HPP.filter(p => p.on && p.k === 2).length; G.hubTap(r.x, r.y);
+      expect(!G.hubPend && W.document.getElementById('sheet').hidden, 'tapping rubble queued or opened a page');
+      expect([...doc().querySelectorAll('#toasts .toast')].some(t => t.textContent === 'Just rubble, for now.'), 'the rubble line is missing');
+      expect(G.HTAG.t === t0 && G.HTAP.lean === undefined, 'rubble got a name tag or a squash');
+      expect(G.HPP.filter(p => p.on && p.k === 2).length > on0, 'no pebble tumble');
+    } finally { G.S.set.fx = fx; back(s0); hubReset(); G.hubRender(); }
+  });
+  await check('G3: Calm gives no squash, twirl, particles or idle life, but the page still opens', async () => {
+    const fx = G.S.set.fx; G.S.set.fx = 'calm'; hubReset(); G.V.init = false; G.hubRender();
+    try {
+      const on0 = G.HPP.filter(p => p.on).length, h = G.HIT.find(h => h.act.bid === 'smelter'); G.hubTap(h.x, h.y);
+      expect(G.HTAP.smelter === G.time && !G.hubSq('smelter') && G.HSQ.x === 1 && G.HSQ.y === 1, 'Calm still squashes');
+      expect(G.HPP.filter(p => p.on).length === on0, 'Calm still throws dust');
+      expect(await waitFor(() => G.sheetMode === 'skill', 3000), 'Calm did not open the page');
+      G.closeSheet(); G.HSHUT.id = ''; G.HSHUT.next = 0; G.hubRender(); expect(!G.HSHUT.id, 'Calm opened a shutter');
+      G.HSHUT.id = 'smelter'; G.HSHUT.t = G.time - 1; expect(G.hubShut('smelter') === 0, 'Calm draws an open shutter');
+      G.S.set.fx = 'full'; expect(G.hubShut('smelter') === 1, 'no shutter outside Calm'); G.HSHUT.id = '';
+    } finally { G.S.set.fx = fx; hubReset(); }
+  });
+  await check('G3: a spirit twirls and opens the Gruglins sheet; your Gruglin hops (the G2 hop) and waves on a second tap; a spirit waves when you come back', async () => {
+    const s0 = snap(), fx = G.S.set.fx; G.S.set.fx = 'full';
+    try { hubReset(); G.S.grubs = ['chopsy']; G.S.party = []; G.V.init = false; G.hubRender();
+      const sp = G.HIT.find(h => h.act.sp === 'chopsy'); expect(sp, 'no tap spot on the spirit');
+      G.hubTap(sp.x, sp.y); expect(G.SPT.chopsy === G.time && G.hubPend, 'the spirit did not react');
+      G.hubFlush(); expect(G.sheetMode === 'gruglins', 'the spirit did not open the Gruglins sheet'); G.closeSheet(); G.time += 2; G.hubRender();
+      expect(W.eval('typeof meHop()') === 'number', 'meHop is shadowed: your Gruglin is drawn at NaN'); // v1.17 bug: js/me.js had its own meHop
+      const me = G.HIT.find(h => h.act.me === 2); G.hubTap(me.x, me.y);
+      expect(G.meTapT === G.time && W.performance.now() - G.meCheerT < 200 && G.hubPend && G.hubPend.me, 'your Gruglin did not hop');
+      G.hubTap(me.x, me.y); expect(G.meWaveT === G.time && !G.hubPend && !W.document.getElementById('modal').hidden, 'a second tap did not wave and open the card');
+      W.eval('closeModal()'); G.time += 2; W.eval('hubSeenT=0'); G.hubRender(); expect(G.HWAVE.q === 'chopsy' && G.HWAVE.t === G.time, 'no spirit waved when you came back');
+      G.S.set.fx = 'calm'; G.HWAVE.q = ''; W.eval('hubSeenT=0'); G.hubRender(); expect(!G.HWAVE.q, 'a spirit waved in Calm');
+    } finally { G.S.set.fx = fx; back(s0); hubReset(); G.hubRender(); }
+    expect(!errs.length, errs.join(' | '));
+  });
+  await check('G3: scenery with no page shakes and drops a leaf when tapped', () => {
+    const fx = G.S.set.fx; G.S.set.fx = 'full';
+    try { hubReset(); const L = W.eval('vTrees()'); const k = L.findIndex(([i, j]) => Math.hypot(i, j) > 11 && Math.hypot(i + 8, j + .8) > 2);
+      lookAt(L[k][0], L[k][1], 1); const [x, y] = W.eval('VP(' + L[k][0] + ',' + L[k][1] + ')');
+      G.hubTap(x * G.V.Z + G.V.ox, (y - 18) * G.V.Z + G.V.oy);
+      expect(G.HDEC.k === k && G.HDEC.t === G.time, 'the tree did not react (' + G.HDEC.k + ' vs ' + k + ')');
+      expect(!G.hubPend && W.document.getElementById('sheet').hidden, 'scenery opened a page');
+      expect(G.HPP.some(p => p.on && p.k === 1), 'no leaf fell');
+    } finally { G.S.set.fx = fx; hubReset(); G.V.init = false; G.hubRender(); }
   });
   // --- the "Who are you?" card (PLAN_character.md C2, js/me.js) ---
   const dq = s => W.document.querySelector(s), modalUp = () => !W.document.getElementById('modal').hidden;

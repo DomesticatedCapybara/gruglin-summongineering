@@ -69,7 +69,9 @@ function doorMoment(){const[x,y]=VP(BUILD_BY.door.at[0],BUILD_BY.door.at[1]);con
   setTimeout(()=>toast('Tap the door to look inside.'),2700)}
 /* =================== DRAWING THE BUILDINGS =================== */
 let VDRAWN=new Set(),VSPOT={},vLabs=[];// what the last village frame drew (test hooks and "draw only what is visible")
-function vBuilding(g,b,x,y,t,wob){const k=b.kind,sd=b.at[0]*3;
+// G3: a tapped building squashes and springs about its base (hubSq in js/hub.js); transforms only, nothing allocated
+function vBuilding(g,b,x,y,t,wob){if(hubSq(b.id)){g.save();g.translate(x,y);g.scale(HSQ.x,HSQ.y);vBuild1(g,b,0,0,t,wob);g.restore()}else vBuild1(g,b,x,y,t,wob)}
+function vBuild1(g,b,x,y,t,wob){const k=b.kind,sd=b.at[0]*3;
   if(k==='shop'){if(t)wob(x,y,b.o,()=>vHut(g,0,-2,true,sd));else{g.save();g.translate(x-8,y-2);g.scale(1.1,1.1);vRubble(g,0,0);g.restore()}
     drawObj(g,{kind:b.st,type:'station',shake:0},x+b.o.ox,y+b.o.oy,time);if(t>=2)vSignPost(g,x-b.o.ox*.9,y+8,SKILLS[b.sk].i);return}
   if(k==='burrow'){if(t){wob(x,y,b.o,()=>vHut(g,0,0,true,sd));vBurrowProp(g,b.rid,x,y)}else vRubble(g,x,y);return}
