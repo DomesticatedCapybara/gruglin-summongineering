@@ -257,7 +257,7 @@ const RART={smelt:{stone:['mining','stone'],spark:['x','ember'],water:[null,'wat
 function bDrawThemed(g,sk,e,t,tm){const a=RART[sk]&&RART[sk][e];if(!a)return bThemed(g,sk,e,t,tm);const[set,shape]=a;
   if(set===null)return bShape(g,shape,e);if(set!=='x')return bThemed(g,set,shape,t,tm,e);
   const[c1,c2]=ELC[e],O='rgba(20,14,8,.85)';g.lineWidth=2.4;g.strokeStyle=O;g.beginPath();
-  if(shape==='ember'){g.fillStyle='#2a2420';g.moveTo(-16,8);g.quadraticCurveTo(-18,-10,-2,-15);g.quadraticCurveTo(16,-14,17,4);g.quadraticCurveTo(12,16,-2,15);g.closePath();g.fill();g.stroke();const p=.6+.4*Math.sin(tm*5+(t?t.id*9:0));g.strokeStyle=`rgba(255,${150+60*p|0},40,${p})`;g.lineWidth=2.4;g.beginPath();g.moveTo(-10,2);g.lineTo(-2,-4);g.lineTo(4,4);g.lineTo(11,-3);g.moveTo(-4,10);g.lineTo(3,6);g.stroke()}
+  if(shape==='ember'){g.fillStyle='#2a2420';g.moveTo(-16,8);g.quadraticCurveTo(-18,-10,-2,-15);g.quadraticCurveTo(16,-14,17,4);g.quadraticCurveTo(12,16,-2,15);g.closePath();g.fill();g.stroke();g.strokeStyle='rgba(120,50,20,.8)';g.lineWidth=2;g.beginPath();g.moveTo(-10,2);g.lineTo(-2,-4);g.lineTo(4,4);g.lineTo(11,-3);g.moveTo(-4,10);g.lineTo(3,6);g.stroke()}
   else if(shape==='flame'){g.fillStyle='#ff7a2a';g.moveTo(0,-20);g.bezierCurveTo(14,-6,16,6,10,14);g.quadraticCurveTo(0,20,-10,14);g.bezierCurveTo(-16,6,-10,-4,0,-20);g.fill();g.stroke();g.fillStyle=c1;g.beginPath();g.moveTo(0,-8);g.bezierCurveTo(7,0,8,6,4,11);g.quadraticCurveTo(0,14,-4,11);g.bezierCurveTo(-8,6,-5,0,0,-8);g.fill()}
   else if(shape==='plank'){g.fillStyle=c1;g.rect(-20,-10,40,20);g.fill();g.stroke();g.strokeStyle=c2;g.lineWidth=1.4;g.beginPath();g.moveTo(-16,-4);g.bezierCurveTo(-6,-8,4,0,16,-4);g.moveTo(-16,4);g.bezierCurveTo(-4,0,6,8,16,4);g.stroke();g.beginPath();g.ellipse(4,0,3,2,0,0,7);g.stroke()}
   else if(shape==='nail'){g.save();g.rotate(-.7);g.fillStyle=c1;g.rect(-3,-12,6,28);g.fill();g.stroke();g.beginPath();g.ellipse(0,-14,10,4,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-3,16);g.lineTo(0,22);g.lineTo(3,16);g.closePath();g.fill();g.stroke();g.restore()}
@@ -275,7 +275,7 @@ function bThemed(g,sk,e,t,tm,ce){const[c1,c2]=ELC[ce||e];const O='rgba(20,14,8,.
     if(e==='spark'){g.ellipse(0,5,12,13,0,0,7);P();g.fillStyle='#8a5a1a';g.beginPath();g.ellipse(0,-7,15,7,0,Math.PI,0);g.lineTo(15,-5);g.lineTo(-15,-5);g.closePath();g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(-4,4,3,6,0,0,7);g.fill();return}}
   if(sk==='mining'){
     if(e==='stone'){for(let k=0;k<7;k++){const a=k/7*Math.PI*2,r=k%2?17:20;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();P();for(const[a,b]of[[-7,-5],[6,-8],[3,6],[-6,8],[9,3]]){g.fillStyle='#e0823f';g.beginPath();g.arc(a,b,2.8,0,7);g.fill()}
-      if(t&&t.ob==='rich'){const p=.6+.4*Math.sin(tm*5+t.id*7);g.strokeStyle=`rgba(255,215,90,${p})`;g.lineWidth=3;g.beginPath();g.arc(0,0,23,0,7);g.stroke();for(const[a,b]of[[-12,-14],[14,-10],[10,14]]){g.fillStyle='#fff7c0';g.beginPath();g.arc(a,b,2+p,0,7);g.fill()}}return}
+      return}
     if(e==='wood'){g.rect(-18,-9,36,18);P();g.fillStyle=c2;for(const x of[-13,13])for(const y of[-4,4]){g.beginPath();g.arc(x,y,1.8,0,7);g.fill()}return}
     if(e==='water'){for(const[x,h,w]of[[-8,24,7],[3,32,9],[12,20,6]]){g.beginPath();g.moveTo(x,16);g.lineTo(x-w,16-h*.35);g.lineTo(x,16-h);g.lineTo(x+w,16-h*.35);g.closePath();g.fillStyle=c1;g.fill();g.stroke()}g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.moveTo(1,-12);g.lineTo(4,-4);g.lineTo(1,-2);g.fill();return}
     if(e==='moss'){g.moveTo(-16,6);for(let k=0;k<9;k++){const a=Math.PI+k/8*Math.PI;g.quadraticCurveTo(Math.cos(a-.2)*22,Math.sin(a-.2)*16-2,Math.cos(a)*16,Math.sin(a)*13)}g.closePath();P();for(const[a,b]of[[-7,-3],[4,-6],[8,2]]){g.fillStyle=c2;g.beginPath();g.arc(a,b,2.5,0,7);g.fill()}return}
@@ -291,30 +291,80 @@ function bThemed(g,sk,e,t,tm,ce){const[c1,c2]=ELC[ce||e];const O='rgba(20,14,8,.
   if(sk==='forage'){
     if(e==='moss'){const gs=t?(t.grow||0):0;g.strokeStyle='#3f8a32';g.lineWidth=2.6;g.beginPath();g.moveTo(0,18);g.lineTo(0,-2-gs*4);g.stroke();g.strokeStyle=O;g.lineWidth=2;
       leaf(-8,4,9+gs*2,-.5);leaf(8,2,9+gs*2,.5);if(gs>=1)leaf(0,-8-gs*2,8,-1.5);
-      if(gs>=2){for(let k=0;k<5;k++){const a=k/5*Math.PI*2+tm;g.fillStyle='#ffd35a';g.beginPath();g.arc(Math.cos(a)*5,-16+Math.sin(a)*5,3.5,0,7);g.fill()}g.fillStyle='#ff9a3a';g.beginPath();g.arc(0,-16,3,0,7);g.fill()}
       if(gs>0){g.fillStyle='rgba(20,14,8,.8)';g.beginPath();g.arc(14,14,7,0,7);g.fill();g.fillStyle='#ffe08a';g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('×'+(gs+1),14,14.5);g.textBaseline='alphabetic'}return}
     if(e==='wood'){g.lineWidth=6;g.strokeStyle=O;g.beginPath();g.moveTo(-14,16);g.lineTo(4,-4);g.lineTo(14,-16);g.moveTo(4,-4);g.lineTo(-6,-16);g.stroke();g.lineWidth=3.6;g.strokeStyle=c1;g.stroke();return}
     if(e==='stone'){g.arc(0,0,17,0,7);P();g.strokeStyle=c2;g.lineWidth=2;g.beginPath();for(let a=0;a<12;a+=.3){const r=14-a*1.1;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.stroke();return}
     if(e==='junk'){berries();return}
     if(e==='spark'){for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.ellipse(Math.cos(a)*10,Math.sin(a)*10,7,4,a,0,7);g.fillStyle=c1;g.fill();g.stroke()}g.fillStyle='#ff9a3a';g.beginPath();g.arc(0,0,6,0,7);g.fill();g.stroke();return}}
   bShape(g,e)}
-function bShape(g,e,ce){const[c1,c2]=ELC[ce||e];g.lineWidth=2.4;g.strokeStyle='rgba(20,14,8,.85)';g.fillStyle=c1;g.beginPath();
-  if(e==='wood'){g.roundRect?g.roundRect(-17,-17,34,34,9):g.rect(-17,-17,34,34);g.fill();g.stroke();g.strokeStyle=c2;g.lineWidth=2;g.beginPath();g.arc(0,0,10,0,7);g.stroke();g.beginPath();g.arc(0,0,4.5,0,7);g.stroke()}
-  else if(e==='stone'){for(let k=0;k<6;k++){const a=k/6*Math.PI*2-Math.PI/2;g.lineTo(Math.cos(a)*19,Math.sin(a)*19)}g.closePath();g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(-9,-11);g.lineTo(9,-11);g.lineTo(0,-2);g.closePath();g.fill()}
-  else if(e==='water'){g.moveTo(0,-20);g.bezierCurveTo(10,-6,15,2,15,8);g.arc(0,8,15,0,Math.PI);g.bezierCurveTo(-15,2,-10,-6,0,-20);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-6,6,3,5,-.4,0,7);g.fill()}
-  else if(e==='moss'){g.moveTo(-15,15);g.quadraticCurveTo(-18,-14,15,-16);g.quadraticCurveTo(16,14,-15,15);g.fill();g.stroke();g.strokeStyle=c2;g.lineWidth=2;g.beginPath();g.moveTo(-12,12);g.lineTo(11,-12);g.stroke()}
-  else if(e==='junk'){for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=k%2?13:18;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill();g.stroke();g.fillStyle=c2;g.beginPath();g.arc(0,0,5,0,7);g.fill()}
-  else{for(let k=0;k<10;k++){const a=k/10*Math.PI*2-Math.PI/2,rr=k%2?8.5:20;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill();g.stroke()}
-  if(e!=='stone'){g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.ellipse(-5,-8,6,3,-.5,0,7);g.fill()}}
+/* ---- G4b: tiles as materials (PLAN_polish.md G4, notes/ui.md "Board tiles and tags (G4b)") ----
+   The six silhouettes stay exactly as before (shape carries the element for colour-blind play). Each is a material:
+   a drop shadow, light from the top left, a detail (wood grain rings, stone facets, a water sheen, moss veins, a junk
+   cog's hub, a spark's hot core) and a chunky ink outline (Andy's B). Themed boards get the same pass over their own art.
+   Every tile is drawn once per board size, theme and look into a canvas (TC) and blitted each frame. */
+const TINK='#24160c',TLW=2.7,TSPAN=54;let TILE_RAW=false,TC=null;
+function tilePath(g,e){g.beginPath();
+  if(e==='wood'){g.roundRect?g.roundRect(-17,-17,34,34,9):g.rect(-17,-17,34,34)}
+  else if(e==='stone'){for(let k=0;k<6;k++){const a=k/6*Math.PI*2-Math.PI/2;g.lineTo(Math.cos(a)*19,Math.sin(a)*19)}g.closePath()}
+  else if(e==='water'){g.moveTo(0,-20);g.bezierCurveTo(10,-6,15,2,15,8);g.arc(0,8,15,0,Math.PI);g.bezierCurveTo(-15,2,-10,-6,0,-20);g.closePath()}
+  else if(e==='moss'){g.moveTo(-15,15);g.quadraticCurveTo(-18,-14,15,-16);g.quadraticCurveTo(16,14,-15,15);g.closePath()}
+  else if(e==='junk'){for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=k%2?13:18;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath()}
+  else{for(let k=0;k<10;k++){const a=k/10*Math.PI*2-Math.PI/2,rr=k%2?8.5:20;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath()}}
+// the base six as materials; ce colours the shape as another element (refine boards). TILE_RAW (themed cache builds)
+// leaves the shadow and light to the shared pass in tileBuild.
+function bShape(g,e,ce){const[c1,c2]=ELC[ce||e];
+  if(!TILE_RAW){g.save();g.translate(1.2,3);tilePath(g,e);g.fillStyle='rgba(0,0,0,.4)';g.fill();g.restore()}
+  g.save();tilePath(g,e);g.fillStyle=c1;g.fill();g.clip();
+  if(!TILE_RAW){const gr=g.createLinearGradient(-18,-20,16,20);gr.addColorStop(0,'rgba(255,252,235,.5)');gr.addColorStop(.42,'rgba(255,255,255,0)');gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(-24,-24,48,48)}
+  g.strokeStyle=c2;g.lineWidth=1.7;g.lineCap='round';
+  if(e==='wood'){g.beginPath();g.arc(1,1,11,0,7);g.stroke();g.beginPath();g.arc(1,1,6,0,7);g.stroke();g.fillStyle=c2;g.beginPath();g.arc(1.5,1.5,2,0,7);g.fill();g.beginPath();g.moveTo(4,-4);g.lineTo(11,-11);g.stroke()}
+  else if(e==='stone'){g.fillStyle='rgba(255,255,255,.38)';g.beginPath();g.moveTo(0,-19);g.lineTo(16.5,-9.5);g.lineTo(0,0);g.lineTo(-16.5,-9.5);g.closePath();g.fill();g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.moveTo(0,0);g.lineTo(16.5,-9.5);g.lineTo(16.5,9.5);g.lineTo(0,19);g.closePath();g.fill();g.beginPath();g.moveTo(-6,4);g.lineTo(-2,9);g.lineTo(-5,13);g.stroke()}
+  else if(e==='water'){g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-6,5,3,6,-.4,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=2;g.beginPath();g.arc(0,8,9,.2,1.2);g.stroke()}
+  else if(e==='moss'){g.beginPath();g.moveTo(-12,12);g.quadraticCurveTo(0,-2,12,-13);g.stroke();for(const s of[-1,1])for(const q of[.3,.55,.8]){const x=-12+24*q,y=12-25*q;g.beginPath();g.moveTo(x,y);g.lineTo(x+s*5-3,y+s*5-3);g.stroke()}}
+  else if(e==='junk'){g.fillStyle=c2;g.beginPath();g.arc(0,0,6,0,7);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(0,0,2.4,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.32)';g.beginPath();g.arc(0,0,10,3.6,5);g.stroke()}
+  else{const h=g.createRadialGradient(-1,-1,0,-1,-1,8);h.addColorStop(0,'rgba(255,255,235,.95)');h.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=h;g.beginPath();g.arc(-1,-1,8,0,7);g.fill();g.fillStyle='#fffbe6';g.beginPath();g.arc(-1,-1,3,0,7);g.fill()}
+  g.restore();tilePath(g,e);g.lineJoin='round';g.strokeStyle=TINK;g.lineWidth=TLW;g.stroke()}
+function bRotArt(g){g.fillStyle='#4a3a28';g.strokeStyle=TINK;g.lineWidth=TLW;g.beginPath();g.roundRect?g.roundRect(-19,-19,38,38,8):g.rect(-19,-19,38,38);g.fill();g.stroke();g.fillStyle='#6a5a35';for(const[a,b,r]of[[-8,-6,5],[6,4,6],[-4,9,3.5]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}g.fillStyle='#b8ff7a';g.beginPath();g.arc(-7,-7,1.6,0,7);g.arc(-1,-7,1.6,0,7);g.fill()}
+// which cached look a tile uses: 0-5 its element, 6 rot, 7 a fish swimming left, 8-9 a herb grown once or twice
+function tileIdx(t){if(t.ob==='rot')return 6;const th=B.theme;if(!th)return t.t;if(th==='fishing'&&t.t===2&&t.dir<0)return 7;if(th==='forage'&&t.t===3&&t.grow>0)return 7+Math.min(2,t.grow);return t.t}
+const TFAKE={t:0,dir:1,grow:0,id:0};
+// draw one look into a canvas px wide covering TSPAN units. Themed art: shadow, a thicker ink edge and the light, from its own alpha.
+function tileBuild(idx,px,th){const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),k=px/TSPAN;g.setTransform(k,0,0,k,px/2,px/2);
+  if(idx===6){g.save();g.translate(1.2,3);g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.roundRect?g.roundRect(-19,-19,38,38,8):g.rect(-19,-19,38,38);g.fill();g.restore();bRotArt(g);return c}
+  const e=EL[idx<6?idx:idx===7?2:3];if(!th){bShape(g,e);return c}
+  const a=document.createElement('canvas');a.width=a.height=px;const ag=a.getContext('2d');ag.setTransform(k,0,0,k,px/2,px/2);
+  TFAKE.t=EL.indexOf(e);TFAKE.dir=idx===7?-1:1;TFAKE.grow=idx>=8?idx-7:0;TILE_RAW=true;try{bDrawThemed(ag,th,e,TFAKE,null)}finally{TILE_RAW=false}
+  ag.setTransform(1,0,0,1,0,0);ag.globalCompositeOperation='source-atop';const gr=ag.createLinearGradient(px*.12,px*.1,px*.85,px*.9);gr.addColorStop(0,'rgba(255,252,235,.42)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.3)');ag.fillStyle=gr;ag.fillRect(0,0,px,px);
+  const s=document.createElement('canvas');s.width=s.height=px;const sg=s.getContext('2d');sg.drawImage(a,0,0);sg.globalCompositeOperation='source-in';
+  sg.fillStyle='rgba(0,0,0,.4)';sg.fillRect(0,0,px,px);g.setTransform(1,0,0,1,0,0);g.drawImage(s,1.2*k,3*k);
+  sg.fillStyle=TINK;sg.fillRect(0,0,px,px);const d=1.1*k;for(let i=0;i<8;i++){const an=i/8*Math.PI*2;g.drawImage(s,Math.cos(an)*d,Math.sin(an)*d)}
+  g.drawImage(a,0,0);return c}
+function tileCache(cs,dpr){const px=Math.ceil(cs*dpr*TSPAN/50),th=B.theme||'';if(!TC||TC.px!==px||TC.th!==th)TC={px,th,a:[],gear:{},tray:null,ts:0};return TC}
+function tileArt(idx){return TC.a[idx]||(TC.a[idx]=tileBuild(idx,TC.px,TC.th))}
+// what moves on a themed tile, drawn over the cached look each frame: rich ore's glint, an ember's glow, a full bloom's petals
+function tileLive(g,t,tm){const th=B.theme;
+  if(th==='mining'&&t.t===1&&t.ob==='rich'){const p=.6+.4*Math.sin(tm*5+t.id*7);g.globalAlpha=p;g.strokeStyle='#ffd75a';g.lineWidth=3;g.beginPath();g.arc(0,0,23,0,7);g.stroke();g.globalAlpha=1;g.fillStyle='#fff7c0';for(let i=0;i<3;i++){g.beginPath();g.arc(RICH_P[i*2],RICH_P[i*2+1],2+p,0,7);g.fill()}}
+  else if(th==='smelt'&&t.t===5){const p=.6+.4*Math.sin(tm*5+t.id*9);g.globalAlpha=p;g.strokeStyle=p>.8?'#ffd25a':'#ffa83a';g.lineWidth=2.4;g.beginPath();g.moveTo(-10,2);g.lineTo(-2,-4);g.lineTo(4,4);g.lineTo(11,-3);g.moveTo(-4,10);g.lineTo(3,6);g.stroke();g.globalAlpha=1}
+  else if(th==='forage'&&t.t===3&&t.grow>=2){g.fillStyle='#ffd35a';g.strokeStyle=TINK;g.lineWidth=1.2;for(let k=0;k<5;k++){const a=k/5*Math.PI*2+(bCalm()?0:tm);g.beginPath();g.arc(Math.cos(a)*5,-16+Math.sin(a)*5,3.5,0,7);g.fill();g.stroke()}g.fillStyle='#ff9a3a';g.beginPath();g.arc(0,-16,3,0,7);g.fill();g.stroke()}}
+const RICH_P=[-12,-14,14,-10,10,14];
+// the wooden tray with a socket per cell, drawn once per size
+function trayBuild(size,cs,dpr){const c=document.createElement('canvas');c.width=c.height=Math.round(size*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle='#3a2612';g.beginPath();g.roundRect(0,0,size,size,14);g.fill();const w=g.createLinearGradient(0,0,0,size);w.addColorStop(0,'#9a6a3a');w.addColorStop(1,'#6a4422');g.fillStyle=w;g.beginPath();g.roundRect(1.5,1.5,size-3,size-4,12);g.fill();
+  g.strokeStyle='rgba(36,22,12,.22)';g.lineWidth=1;for(let i=1;i<9;i++){const y=size*i/9+Math.sin(i*2.3)*3;g.beginPath();g.moveTo(3,y);g.bezierCurveTo(size*.3,y-3,size*.6,y+3,size-3,y);g.stroke()}
+  const r=Math.max(3,cs*.18);for(let j=0;j<BN;j++)for(let i=0;i<BN;i++){const x=4+i*cs+1.5,y=4+j*cs+1.5,s=cs-3;
+    g.fillStyle=(i+j)%2?'#24352a':'#2b3d30';g.beginPath();g.roundRect(x,y,s,s,r);g.fill();
+    g.save();g.clip();g.fillStyle='rgba(0,0,0,.38)';g.fillRect(x,y,s,Math.max(2,cs*.07));g.fillRect(x,y,Math.max(1.5,cs*.045),s);g.fillStyle='rgba(255,236,200,.07)';g.fillRect(x,y+s-2,s,2);g.restore()}
+  g.strokeStyle=TINK;g.lineWidth=2;g.beginPath();g.roundRect(1,1,size-2,size-2,14);g.stroke();return c}
 function bDrawTile(g,t,x,y,cs,tm,fx){g.save();g.translate(x,y);
   if(fx){if(fx.lift>.01){g.fillStyle=`rgba(0,0,0,${.32*fx.lift})`;g.beginPath();g.ellipse(0,cs*.34,cs*.33,cs*.09,0,0,7);g.fill()}
     g.translate(0,(1-fx.sy)*cs*.42-fx.lift*cs*.09);if(fx.rot)g.rotate(fx.rot);g.scale(fx.sx,fx.sy)}
   const s=cs/50*(t.sc||1)*(t.pop?1+t.pop*.5:1);g.scale(s,s);if(t.pop)g.globalAlpha=Math.max(0,1-t.pop);
-  if(t.ob==='rot'){g.fillStyle='#4a3a28';g.strokeStyle='rgba(20,14,8,.9)';g.lineWidth=2.4;g.beginPath();g.roundRect?g.roundRect(-19,-19,38,38,8):g.rect(-19,-19,38,38);g.fill();g.stroke();g.fillStyle='#6a5a35';for(const[a,b,r]of[[-8,-6,5],[6,4,6],[-4,9,3.5]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}g.fillStyle='#b8ff7a';g.beginPath();g.arc(-7,-7,1.6,0,7);g.arc(-1,-7,1.6,0,7);g.fill();g.restore();return}
+  if(t.ob==='rot'){g.drawImage(tileArt(6),-27,-27,54,54);g.restore();return}
   if(t.sp==='orb'){const gr=g.createRadialGradient(-5,-6,2,0,0,20);gr.addColorStop(0,'#fff');gr.addColorStop(.5,`hsl(${(tm*120)%360},90%,65%)`);gr.addColorStop(1,`hsl(${(tm*120+180)%360},80%,45%)`);g.fillStyle=gr;g.strokeStyle='rgba(20,14,8,.85)';g.lineWidth=2.4;g.beginPath();g.arc(0,0,19,0,7);g.fill();g.stroke();
     g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.beginPath();g.arc(0,0,11,tm*3,tm*3+2.5);g.stroke()}
-  else{if(t.en&&!t.pop){const p=.55+.45*Math.sin(tm*4+t.id*9);g.fillStyle=`rgba(255,220,120,${.25*p})`;g.beginPath();g.arc(0,0,25,0,7);g.fill()}(B&&B.theme?bDrawThemed(g,B.theme,EL[t.t],t,tm):bShape(g,EL[t.t]));
-    if(t.en&&B&&B.gear[t.en]){g.strokeStyle='#ffe08a';g.lineWidth=2;g.beginPath();g.arc(0,0,22,0,7);g.stroke();g.fillStyle='rgba(20,14,8,.85)';g.beginPath();g.arc(14,-14,9,0,7);g.fill();g.font='12px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(ITEMS[B.gear[t.en]].i,14,-13.5);g.textBaseline='alphabetic'}
+  else{if(t.en&&!t.pop){g.globalAlpha=.25*(.55+.45*Math.sin(tm*4+t.id*9));g.fillStyle='#ffdc78';g.beginPath();g.arc(0,0,25,0,7);g.fill();g.globalAlpha=1}g.drawImage(tileArt(tileIdx(t)),-27,-27,54,54);if(B.theme)tileLive(g,t,tm);
+    if(t.en&&B&&B.gear[t.en]){g.strokeStyle=TINK;g.lineWidth=4.4;g.beginPath();g.arc(0,0,22,0,7);g.stroke();g.strokeStyle='#ffe08a';g.lineWidth=2;g.stroke();
+      const ic=TC.gear[t.en]||(TC.gear[t.en]=icoCanvas(B.gear[t.en],TC.px*22/TSPAN));if(ic)g.drawImage(ic,3,-25,22,22)}
     if(t.sp==='h'||t.sp==='v'){g.save();if(t.sp==='v')g.rotate(Math.PI/2);g.fillStyle='rgba(255,255,255,.85)';for(const yy of[-7,0,7]){g.fillRect(-16,yy-1.3,32,2.6)}g.restore()}
     if(t.ob==='spike'){g.fillStyle='#e8dcc4';g.strokeStyle='rgba(20,14,8,.9)';g.lineWidth=1.4;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.moveTo(Math.cos(a-.18)*17,Math.sin(a-.18)*17);g.lineTo(Math.cos(a)*25,Math.sin(a)*25);g.lineTo(Math.cos(a+.18)*17,Math.sin(a+.18)*17);g.closePath();g.fill();g.stroke()}}
     if(t.ob==='root'){g.strokeStyle='#5a3d22';g.lineWidth=4;g.beginPath();g.moveTo(-20,-12);g.bezierCurveTo(-6,-2,6,-20,20,-6);g.moveTo(-18,14);g.bezierCurveTo(-4,4,8,20,20,8);g.stroke();g.strokeStyle='#8ed65a';g.lineWidth=1.6;g.beginPath();g.moveTo(-20,-12);g.bezierCurveTo(-6,-2,6,-20,20,-6);g.stroke()}
@@ -336,8 +386,7 @@ function boardRender(){const cv2=bcv(),wrap=$('#bboard');if(!cv2||!wrap)return;c
   if(cv2.width!==Math.round(size*dpr)){cv2.width=Math.round(size*dpr);cv2.height=Math.round(size*dpr);cv2.style.width=size+'px';cv2.style.height=size+'px'}
   const g=cv2.getContext('2d');const cs=(size-8)/BN;B.L={ox:4,oy:4,cs,size};g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,size,size);
   const sh=B.shake>0&&!bCalm()?rnd(-5,5)*B.shake:0;g.translate(sh,sh*.6);
-  g.fillStyle='rgba(10,18,14,.75)';g.beginPath();g.roundRect?g.roundRect(0,0,size,size,16):g.rect(0,0,size,size);g.fill();
-  for(let r=0;r<BN;r++)for(let c=0;c<BN;c++){g.fillStyle=(r+c)%2?'rgba(255,255,255,.035)':'rgba(255,255,255,.07)';g.fillRect(4+c*cs+1,4+r*cs+1,cs-2,cs-2)}
+  const T_=tileCache(cs,dpr);if(T_.ts!==size){T_.tray=trayBuild(size,cs,dpr);T_.ts=size}g.drawImage(T_.tray,0,0,size,size);
   if(B.sel){g.strokeStyle='rgba(255,224,138,.7)';g.lineWidth=2;g.strokeRect(4+B.sel[1]*cs+3,4+B.sel[0]*cs+3,cs-6,cs-6)}
   g.save();g.beginPath();g.rect(4,4,cs*BN,cs*BN);g.clip();
   const dg=B.drag,late=[];
@@ -536,6 +585,6 @@ function bHUD(force){if(!B)return;bRushBtn();const isB=B.mode==='battle',PD=B.pe
   else{const st=FOCUS_STARS.filter(t=>SC>=t).length,nx=FOCUS_STARS[st];bar.style.width=clamp(SC/FOCUS_STARS[2],0,1)*100+'%';$('#betxt').textContent=`${SC} pts ${'★'.repeat(st)}`;$('#bsub').textContent=`${Math.max(0,B.max-B.moves)} moves left · match ${THEME[B.theme].tgt}${bMechText()}${nx?` · next ★ ${nx}`:''}`}
   $('#bpbar').style.width=isB?clamp(PH/B.pmax,0,1)*100+'%':'100%';{const bt=$('#bptxt'),h=isB?`${meName()?`<span class="bpn">${esc(meName())} </span>`:''}${Math.max(0,Math.ceil(PH))} / ${B.pmax}${BL>0?` · 🛡 ${BL}`:''}`:`Mastery ${'★'.repeat(S.mastery[B.node]||0)||'none yet'}`;if(bt.dataset.h!==h){bt.dataset.h=h;bt.innerHTML=h}}
   $('#bplayer').hidden=!isB&&false;{const pi=$('#bpimg'),pu=portrait('player',80);if(pi&&pi.getAttribute('src')!==pu)pi.src=pu}
-  const sp=$('#bspirits');const key=S.party.join(',');if(force||sp.dataset.k!==key){sp.dataset.k=key;sp.innerHTML=S.party.length?S.party.map(g=>`<button class="bsp" data-bsp="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><i class="ring"></i><b class="tap">TAP</b><span>${GRUBS[g].act.n}</span><em><img src="${tileIconURL(GEL[g])}" alt="${ELN[GEL[g]]}"></em></button>`).join(''):`<p class="small muted">Spirits in your party charge up here when you match their tiles.</p>`}
+  const sp=$('#bspirits');const key=S.party.join(',');if(force||sp.dataset.k!==key){sp.dataset.k=key;sp.innerHTML=S.party.length?S.party.map(g=>`<button class="bsp" data-bsp="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><i class="ring"></i><b class="tap">TAP</b><span>${icoHTML(GRUB_AB[g],11,'bare')}${GRUBS[g].act.n}</span><em><img src="${tileIconURL(GEL[g])}" alt="${ELN[GEL[g]]}"></em></button>`).join(''):`<p class="small muted">Spirits in your party charge up here when you match their tiles.</p>`}
   for(const b of sp.querySelectorAll('.bsp')){const g=b.dataset.bsp,c=Math.max(0,(B.charge[g]||0)-(PD.ch[g]||0));b.style.setProperty('--p',Math.round(c*100)+'%');b.classList.toggle('full',c>=1);b.setAttribute('aria-label',GRUBS[g].act.n+(c>=1?': ready, tap to use':''))}
   document.body.classList.toggle('calm',bCalm());bIntent()}

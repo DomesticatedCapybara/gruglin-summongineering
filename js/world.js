@@ -268,7 +268,7 @@ function finishSummon(g){const G=GRUBS[g];for(const[k,n]of Object.entries(G.cost
   addXP('summon',G.xp);if(gainLog)gainLog.summons.push(g);
   if(!OFF){sfx('summon');shake=.4;
     showModal(`<img class="hero" src="${portrait(g,280)}" alt=""><h1><small>A spirit answers!</small>${G.n}</h1><div class="muted">${G.title}</div><p class="small" style="font-style:italic">${G.lore}</p>
-      <p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span><b>${G.act.n}</b>: ${G.act.d} <span class="muted">(${G.act.cd}s cooldown)</span></p>
+      <p><span class="tag p">PASSIVE</span>${G.passive}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${G.act.d} <span class="muted">(${G.act.cd}s cooldown)</span></p>
       <p class="small muted">${inParty(g)?`${G.n} has joined your party. Tap its button at the bottom left to use ${G.act.n}.`:`Your party is full. Swap spirits in the Gruglins menu.`}</p>
       <button class="btn" data-act="closeModal">Welcome back, ${G.n}!</button>`)}
   dirtyUI=true;save()}

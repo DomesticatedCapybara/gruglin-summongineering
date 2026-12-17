@@ -1811,6 +1811,55 @@ async function run() {
     const need = ['--out', '--wood', '--wood2', '--straw', '--parch', '--felt', '--felt2', '--gold', '--violet', '--hp', '--xp', '--ink', '--mute', '--panel', '--r1', '--r2', '--r3', '--t1', '--t2', '--t3', '--t4', '--t5'];
     const miss = need.filter(k => !r.getPropertyValue(k).trim()); expect(!miss.length, 'missing :root names: ' + miss.join(', '));
   });
+  // --- board tiles as materials, tags and badges (PLAN_polish.md G4b, notes/ui.md "Board tiles and tags (G4b)") ---
+  await check('G4b: the six tiles keep six different silhouettes (alpha masks), on the plain board and every themed board', () => {
+    const S_ = 50, EL = W.eval('EL');
+    const mask = fn => { const c = W.document.createElement('canvas'); c.width = c.height = S_; const x = c.getContext('2d'); x.translate(S_ / 2, S_ / 2); fn(x); const d = x.getImageData(0, 0, S_, S_).data, b = new Uint8Array(S_ * S_); for (let i = 0; i < b.length; i++) b[i] = d[i * 4 + 3] > 128 ? 1 : 0; return b; };
+    const diff = (a, b) => { let n = 0; for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) n++; return n; };
+    const sets = { plain: EL.map(e => mask(x => W.bShape(x, e))) };
+    for (const th of W.eval('Object.keys(THEME)')) sets[th] = EL.map((e, i) => { const cv = W.tileBuild(i, S_, th); return mask(x => x.drawImage(cv, -S_ / 2, -S_ / 2)); });
+    const same = []; let lo = 1e9, lp = '';
+    for (const [th, m] of Object.entries(sets)) for (let i = 0; i < 6; i++) {
+      let n = 0; for (const v of m[i]) n += v; if (n < 300) same.push(th + ' ' + EL[i] + ' is nearly blank (' + n + ')');
+      for (let j = i + 1; j < 6; j++) { const d = diff(m[i], m[j]); if (d < 40) same.push(th + ': ' + EL[i] + '~' + EL[j] + ' (' + d + ')'); if (d < lo) { lo = d; lp = th + ' ' + EL[i] + '~' + EL[j]; } }
+    }
+    expect(!same.length, 'too alike: ' + same.join(', '));
+    log('        (the closest two tiles, ' + lp + ', differ by ' + lo + ' pixels at 50 px)');
+  });
+  await check('G4b: every tag and spirit ability has a drawn icon; Hunt and skill pages draw their tags', async () => {
+    const keys = [...W.eval('Object.keys(ICO_TAG)'), ...W.eval('Object.values(GRUB_AB)')];
+    expect(!keys.filter(k => !W.hasIcon(k)).length, 'no icon for: ' + keys.filter(k => !W.hasIcon(k)).join(', '));
+    const noAb = Object.keys(G.GRUBS).filter(g => !W.eval('GRUB_AB')[g]); expect(!noAb.length, 'spirits without an ability icon: ' + noAb.join(', '));
+    const blank = []; for (const k of keys) for (const s of [14, 20]) { const d = icoAlpha(k, s, true); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; if (n < s * s * .08) blank.push(k + '@' + s); }
+    expect(!blank.length, 'blank: ' + blank.join(', '));
+    try {
+      G.openSheet('hunt'); await sleep(0);
+      expect(dq('#shBody [data-act=battle] .ico.on[data-i=hunt]'), 'the Battle button has no drawn icon');
+      expect(dq('#shBody .ico.on[data-i=auto],#shBody .ico.on[data-i=lock]'), 'no drawn Auto or padlock tag on Hunt');
+      G.closeSheet(); G.openSheet('skill', 'woodcut'); await sleep(0);
+      expect(dq('#shBody [data-act=focus] .ico.on[data-i=focus]'), 'the Focus button has no drawn spark');
+      expect(!W.document.querySelector('.ico.miss'), 'an .ico fell back to its emoji');
+      W.toast('Not enough materials'); await sleep(0); const t = dq('#toasts .toast:last-child');
+      expect(t.querySelector('.ico.on[data-i=bag]') && t.textContent === 'Not enough materials', 'the toast has no drawn icon, or its text changed');
+    } finally { G.closeSheet(); }
+  });
+  await check('G4b: every board (battle, Focus, workshop) draws error-free in the wooden tray, and frames reuse the cached tiles', () => {
+    const bad = [], gearId = W.eval('Object.keys(ITEMS).find(k=>ITEMS[k].gear)');
+    const dress = th => { const row = B().grid[0]; row.forEach((t, i) => { t.t = i % 6; t.sp = null; t.ob = null; }); row[0].ob = 'rot'; row[1].t = 1; if (th === 'mining') row[1].ob = 'rich'; row[2].t = 2; row[2].dir = -1; row[3].t = 3; row[3].grow = 2; row[6].t = 3; row[6].grow = 1;
+      B().gear.g4b = gearId; row[4].en = 'g4b'; row[5].t = 5; };
+    const draw = tag => { W.boardRender(); const tc = W.eval('TC'), n = tc.a.filter(Boolean).length; W.boardRender(); W.boardRender(); const tc2 = W.eval('TC');
+      if (tc2 !== tc || tc2.a.filter(Boolean).length !== n || !tc2.tray) bad.push(tag + ': the tile cache changed between frames'); };
+    for (const th of W.eval('Object.keys(THEME)')) {
+      try {
+        const node = W.eval(`Object.keys(NODES).find(k=>NODES[k].skill===${JSON.stringify(th)}&&!NODES[k].hidden)`);
+        if (node) G.openFocus(node); else { const st = W.eval(`STATION_OF[${JSON.stringify(th)}]`), r = W.eval(`RECIPES[STATION_OF[${JSON.stringify(th)}]].find(r=>!ITEMS[Object.keys(r.out)[0]].gear)`); W.openCraft(st, r.id); }
+        if (!G.B || B().theme !== th) { bad.push(th + ': no board'); continue; }
+        dress(th); draw(th);
+      } catch (e) { bad.push(th + ': ' + e.message); } finally { if (G.B) G.bClose(); }
+    }
+    try { G.openSheet('hunt'); click('[data-act=battle][data-a=mudslug]'); if (!G.B) bad.push('no battle'); else { dress(''); draw('battle'); } } catch (e) { bad.push('battle: ' + e.message); } finally { if (G.B) G.bClose(); G.closeSheet(); }
+    expect(!bad.length, bad.join(' | '));
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

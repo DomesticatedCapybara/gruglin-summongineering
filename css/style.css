@@ -432,3 +432,15 @@ body.short .lvc .lvi .ico{width:30px!important;height:30px!important}
 .skc{border:1px solid rgba(0,0,0,.45);border-radius:var(--r2)}
 #tray .hdl{background:linear-gradient(var(--wood),var(--wood2));border:2px solid var(--out);border-radius:var(--r1);color:#fff3d6}
 .toast{background:linear-gradient(rgba(44,58,44,.97),rgba(31,44,33,.97));border:2px solid var(--wood2)}
+
+/* ---- board tiles, tags and badges (PLAN_polish.md G4b, notes/ui.md "Board tiles and tags (G4b)") ----
+   Tags, buttons, buffs, toasts and the action bar lead with bare drawn icons (the wooden token is for chips and the bar). */
+.btn .ico,.lk .ico,.tag .ico,.goaltag .ico,.mh .ico,.cbl .ico{vertical-align:-3px}
+.goaltag .ico,.tag .ico{margin-right:1px}
+.bsp span .ico{vertical-align:-2px;margin-right:2px}.act .lb .ico{vertical-align:-2px;margin-right:2px}
+#buffs span{display:inline-flex;align-items:center;gap:3px;background:linear-gradient(var(--wood),var(--wood2));border:1.5px solid var(--out);color:#fff3d6;font-weight:800}
+.toast{display:flex;align-items:center;justify-content:center;gap:6px}.toast .ico{width:18px;height:18px}
+#aIco{display:inline-flex;flex:none}#aIco:empty{display:none}
+#aFocus .ico,#aStop .ico{vertical-align:-3px}
+body.narrow #action.drawn::after{content:'';background:var(--aic) center/28px no-repeat,#1f2d24}
+.seg button .ico{vertical-align:-3px}

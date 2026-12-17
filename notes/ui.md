@@ -159,13 +159,44 @@ PLAN_polish.md G4, first half (G4b, board tiles, the wooden tray and tags, comes
   without drawing. Reopening a sheet draws nothing new (tested).
 - **Where:** the bottom bar, tray chips, the level card (`.lvc .lvi`), the skill page title, `itemChip` (Bag, recipes,
   results, gains; `.it.drawn` drops the coloured square), node rows, the Bag flight (G2), the level-up stamp, ribbon
-  and unlock card. Still text for now: the action bar, canvas floaters, village signs, toasts, buffs and shop goods.
+  and unlock card. G4b added tags, buttons, buffs, toasts and the action bar (next section). Still emoji: canvas
+  floaters, village signs and map pins, shop goods, place headers (`.plh`), the goal line, tips and changelog text.
 - **Reveals:** an icon is only drawn where the code already shows that item; the sheet is a lookup, never a list.
 - **Palette and type** (`:root` in style.css): `--out --wood --wood2 --woodlt --straw --parch --parch2 --felt --felt2
   --hp --xp` beside the older `--ink --mute --gold --violet --panel --panel2 --line`; radii `--r1/2/3` 8, 12, 18; type
   `--t1..--t5` 10, 12, 14, 18, 26. Older one-off hexes in the early rules still stand; fold them in when touching them.
 - **Panels:** no blurred glass. HUD `.glass` panels are felt in a dark wooden rim with a hard ink shadow; sheets and
   dialogs are felt in a wooden frame, with a wooden plank header (`.sh-head`); cards are lifted felt.
+
+## Board tiles and tags (G4b)
+
+PLAN_polish.md G4, second half. `js/board.js` (the block after `bThemed`) and `js/icons.js`.
+
+- **Tiles as materials.** `tilePath(g,e)` is the six silhouettes, unchanged (they carry the element for colour-blind
+  play; a test compares their alpha masks). `bShape` draws one as a material: a drop shadow, the fill, light from the
+  top left (a gradient into the element's dark colour), a detail (wood grain rings, stone facets, a water sheen, moss
+  veins, a junk cog's hub, a spark's hot core) and a chunky ink outline `TLW` (Andy's B, no rim). Legend and boon
+  `<img>`s (`tileIconURL`) use the same art.
+- **Themed boards** keep their own art (`bThemed`, `bDrawThemed`). `tileBuild` draws it with `TILE_RAW` set (base
+  shapes skip their own shadow and light) and adds the shared pass from the art's alpha: shadow, a thicker ink edge
+  (the silhouette drawn eight times around) and the light.
+- **Cache and speed.** `TC` holds one canvas per look (`tileIdx`: 0-5 elements, 6 rot, 7 a fish swimming left, 8-9 a
+  herb grown once or twice) for the current board size, `devicePixelRatio` and theme; `bDrawTile` blits it. It is
+  rebuilt only when the size or theme changes (tested: frames reuse it). What moves is drawn over it each frame without
+  allocating (`tileLive`: rich ore's glint, an ember's glow, a full bloom's turning petals, still under Calm).
+- **The tray.** `trayBuild` draws a wooden tray (grain, ink edge) with a dark felt socket per cell, cached in `TC.tray`.
+- **Gear badges** on enchanted tiles are the item's icon on its wooden token (`icoCanvas`, the canvas form of the icon
+  cache in `js/icons.js`), cached per slot in `TC.gear`, inside an ink-and-gold ring.
+- **Tags and buttons** use bare icons (`icoHTML(id,s,'bare')`): `lock` (locked rows, Next unlock, locked Auto), `goal`
+  (Goal tag), `focus` (Focus buttons, the action bar), `stop`, `auto`, `tough`, `boss`, `rebuilt` (Map), and the skill
+  icons on Battle and the fighting styles. Text forms live in `ICO_TAG`.
+- **Spirit abilities:** `GRUB_AB` names each spirit's ability icon (`timber rocktoss bubble mend barrage slam overclock
+  wildcall`), shown before the ability name on the board spirit buttons, the actives, the Gruglins sheet, the summon
+  page and the summon card: only where the code already names that ability.
+- **Buffs** (Bubble Shield, Overclock, Wildcall) use the ability icons on wooden chips; `#buffs` re-renders only when it
+  changes. **Toasts** lead with an icon picked from their words (`TOAST_IC`) or passed as `toast(m,ic)`; the icon has no
+  text, so `textContent` stays the line. **The action bar** shows the task's icon (`#aIco`), and on narrow screens the
+  ring shows it too (`--aic`).
 
 ## Screen sizes (G7)
 

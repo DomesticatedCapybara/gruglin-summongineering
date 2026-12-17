@@ -183,10 +183,44 @@ const ICON={
   glassmail(g,l){icoMat(g,iP(g,[[-5,-13],[0,-9],[5,-13],[13,-9],[15.5,-1],[10,1],[10,13],[-10,13],[-10,1],[-15.5,-1],[-13,-9]]),'#4fb8b0',l);
     g.strokeStyle='rgba(20,60,60,.55)';g.lineWidth=1;for(const y of[-3,2,7])for(const x of[-6,-1,4]){g.beginPath();g.arc(x+2,y,2.5,0,Math.PI);g.stroke()}},
   bramblecloak(g,l){icoMat(g,iP(g,[[-6,-8],[6,-8],[13,12],[9,10],[6,14],[3,10],[0,14],[-3,10],[-6,14],[-9,10],[-13,12]]),'#5a6a4a',l);icoMat(g,iE(g,0,-9,7,6),'#6a7a5a',l);icoMat(g,iE(g,0,-8,3.6,3.4),'#1a1c12',l*.4)},
+  /* tags (G4b): what a row or button is doing; each its own silhouette */
+  lock(g,l){iTube(g,l,'#b9c2cc',3,()=>{g.beginPath();g.moveTo(-6.5,-2);g.lineTo(-6.5,-7);g.arc(0,-7,6.5,Math.PI,0);g.lineTo(6.5,-2)});
+    icoMat(g,iR(g,-11,-3,22,17,3.5),'#e0a83c',l);g.fillStyle=ICO_INK;g.beginPath();g.arc(0,3.5,2.6,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(-1.3,4);g.lineTo(1.3,4);g.lineTo(2,10);g.lineTo(-2,10);g.closePath();g.fill()},
+  goal(g,l){iTube(g,l,'#8a5e34',2.4,()=>{g.beginPath();g.moveTo(-9,15);g.lineTo(-9,-14)});
+    icoMat(g,iP(g,[[-8,-14],[13,-14],[7,-7.5],[13,-1],[-8,-1]]),'#e0603e',l,[-8,-14,13,-1]);iLn(g,'rgba(255,240,220,.55)',1.2,[[-5,-11],[7,-11]]);icoMat(g,iE(g,-9,15,6,2.4),'#6a4422',l*.6,[-15,13,-3,17])},
+  focus(g,l){icoMat(g,()=>iStar(g,-2,1,13.5,4,.3),'#ffd84f',l,[-15,-12,11,14]);icoMat(g,()=>iStar(g,10,-10,5.5,4,.34),'#fff2b0',l*.7,[5,-15,15,-5]);iDot(g,-2,1,3,'rgba(255,255,240,.9)')},
+  stop(g,l){icoMat(g,iR(g,-11,-11,22,22,4),'#e0644a',l);iLn(g,'rgba(255,240,230,.5)',1.6,[[-7,-6.5],[-7,-7],[-3,-7]])},
+  auto(g,l){const arc=(a0,a1)=>()=>{g.beginPath();g.arc(0,0,10,a0,a1)};iTube(g,l,'#7fc8e8',3.4,arc(Math.PI*1.12,Math.PI*1.92));iTube(g,l,'#7fc8e8',3.4,arc(Math.PI*.12,Math.PI*.92));
+    for(const s of[1,-1])icoMat(g,iP(g,[[9.5*s,-6.5*s],[15.5*s,-1*s],[5*s,1.5*s]]),'#7fc8e8',l*.8,[-16,-8,16,8])},
+  tough(g,l){icoMat(g,iP(g,[[0,-14],[14,11],[-14,11]]),'#f2c14e',l);g.fillStyle=ICO_INK;g.beginPath();g.roundRect(-1.8,-6,3.6,10,1.6);g.fill();g.beginPath();g.arc(0,7.3,2.1,0,Math.PI*2);g.fill()},
+  boss(g,l){icoMat(g,iP(g,[[-13,9],[-14,-8],[-6,-1],[0,-13],[6,-1],[14,-8],[13,9]]),'#f2c14e',l,[-14,-13,14,9]);icoMat(g,iR(g,-13,8,26,5,1.5),'#d99a2a',l*.8,[-13,8,13,13]);
+    for(const[x,y]of[[-14,-8],[0,-13],[14,-8]])icoMat(g,iC(g,x,y,2.4),'#fff2b0',l*.5,[x-2,y-2,x+2,y+2]);icoMat(g,()=>{g.beginPath();g.moveTo(0,-1);g.lineTo(3,3);g.lineTo(0,7);g.lineTo(-3,3);g.closePath()},'#8a6ad8',l*.5,[-3,-1,3,7])},
+  rebuilt(g,l){iRot(g,.62,()=>{icoMat(g,iR(g,-2.2,-4,4.4,19,2),'#a8763e',l,[-2,-4,2,15]);icoMat(g,iR(g,-11,-13,22,9,2),'#9aa6b4',l,[-11,-13,11,-4]);icoMat(g,iR(g,7,-14.5,5,12,1.5),'#7a8694',l*.8,[7,-14,12,-3])})},
+  /* spirit abilities (G4b): drawn only where the code already names that ability */
+  timber(g,l){iRot(g,-.5,()=>{icoMat(g,iR(g,-3,-2,6,17,2),'#9a6a3a',l,[-3,-2,3,15]);icoMat(g,()=>{g.beginPath();g.moveTo(0,-15);g.quadraticCurveTo(11,-10,9,0);g.quadraticCurveTo(0,4,-9,0);g.quadraticCurveTo(-11,-10,0,-15);g.closePath()},'#5fae4a',l,[-10,-15,10,2])});
+    g.strokeStyle='rgba(255,250,230,.85)';g.lineWidth=1.6;g.lineCap='round';for(const r of[13,16]){g.beginPath();g.arc(-2,12,r,-1.95,-1.35);g.stroke()}},
+  rocktoss(g,l){icoMat(g,iP(g,[[-3,-8],[6,-11],[13,-4],[12,6],[4,11],[-5,8],[-7,0]]),'#a9b2bc',l,[-7,-11,13,11]);iLn(g,'rgba(36,22,12,.4)',1.1,[[2,-3],[7,1],[5,6]]);
+    for(const[y,w]of[[-5,8],[1,10],[7,6]])iLn(g,'rgba(255,250,230,.9)',2,[[-10-w,y],[-10,y]])},
+  bubble(g,l){g.save();g.globalAlpha=.9;icoMat(g,iC(g,0,0,12.5),'#8fd8f0',l);g.restore();g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.lineCap='round';g.beginPath();g.arc(0,0,8,Math.PI*1.08,Math.PI*1.45);g.stroke();
+    iDot(g,4,4,1.6,'rgba(255,255,255,.6)');icoMat(g,iC(g,11,11,3.2),'#8fd8f0',l*.5,[8,8,14,14])},
+  mend(g,l){icoMat(g,()=>{g.beginPath();g.moveTo(-12,12);g.quadraticCurveTo(-15,-10,13,-13);g.quadraticCurveTo(14,11,-12,12);g.closePath()},'#86dc5e',l);
+    icoMat(g,()=>{g.beginPath();g.moveTo(-1.8,-7);g.lineTo(1.8,-7);g.lineTo(1.8,-1.8);g.lineTo(7,-1.8);g.lineTo(7,1.8);g.lineTo(1.8,1.8);g.lineTo(1.8,7);g.lineTo(-1.8,7);g.lineTo(-1.8,1.8);g.lineTo(-7,1.8);g.lineTo(-7,-1.8);g.lineTo(-1.8,-1.8);g.closePath()},'#fff8e8',l*.6,[-7,-7,7,7])},
+  barrage(g,l){for(const[x,y,r]of[[-7,5,7.5],[7,7,6],[4,-8,6.5]]){icoMat(g,()=>iGear(g,x,y,r,6),'#b393ec',l*.75,[x-r,y-r,x+r,y+r]);iDot(g,x,y,r*.32,ICO_INK)}},
+  slam(g,l){icoMat(g,()=>iStar(g,0,0,15,8,.55),'#ffb24a',l);icoMat(g,()=>iStar(g,0,0,7.5,8,.55),'#fff2b0',l*.5,[-7,-7,7,7])},
+  overclock(g,l){icoMat(g,()=>{g.beginPath();g.arc(0,4,13,Math.PI,0);g.lineTo(13,7);g.lineTo(-13,7);g.closePath()},'#e8d6a8',l,[-13,-9,13,7]);
+    for(let k=0;k<5;k++){const a=Math.PI+k/4*Math.PI;iLn(g,ICO_INK,1.2,[[Math.cos(a)*10,4+Math.sin(a)*10],[Math.cos(a)*7.5,4+Math.sin(a)*7.5]])}iLn(g,'#c0392b',2,[[0,4],[8,-3]]);iDot(g,0,4,2,ICO_INK);
+    icoMat(g,iP(g,[[-2,8],[4,8],[1,11.5],[5,11.5],[-3,16.5],[-1,12.5],[-4,12.5]]),'#ffd84f',l*.55,[-4,8,5,16])},
+  wildcall(g,l){icoMat(g,()=>{g.beginPath();g.moveTo(-13,-3);g.quadraticCurveTo(-2,-2,10,-12);g.lineTo(13,-1);g.quadraticCurveTo(0,5,-12,4);g.closePath()},'#c89660',l,[-13,-12,13,5]);
+    icoMat(g,iE(g,11.5,-6.5,2.8,6,-.6),'#7a5028',l*.6,[9,-12,15,0]);icoMat(g,()=>{g.beginPath();g.moveTo(-6,13);g.quadraticCurveTo(-8,5,0,4);g.quadraticCurveTo(1,11,-6,13);g.closePath()},'#86dc5e',l*.6,[-8,4,1,13]);
+    for(const r of[4,7])iLn(g,'rgba(255,250,230,.85)',1.4,[[14+r*.3,-10-r],[16+r*.6,-6-r*.2]])},
 };
 const ICO_BAR={bag:'🎒',gruglins:'🧌',hunt:'⚔️',map:'🗺️',play:'🎲'};
+// tags and spirit abilities (G4b), with their text forms; GRUB_AB names each spirit's ability icon
+const ICO_TAG={lock:'🔒',goal:'🎯',focus:'✨',stop:'■',auto:'🔁',tough:'⚠',boss:'👑',rebuilt:'🔨',
+  timber:'🪓',rocktoss:'🪨',bubble:'🫧',mend:'🌿',barrage:'⚙️',slam:'💥',overclock:'⚡',wildcall:'🌿'};
+const GRUB_AB={chopsy:'timber',clonk:'rocktoss',gloop:'bubble',mendle:'mend',pip:'barrage',brakka:'slam',sparkwick:'overclock',fernwhisk:'wildcall'};
 function hasIcon(id){return!!ICON[id]}
-function icoText(id){return(ITEMS[id]&&ITEMS[id].i)||(SKILLS[id]&&SKILLS[id].i)||ICO_BAR[id]||''}
+function icoText(id){return(ITEMS[id]&&ITEMS[id].i)||(SKILLS[id]&&SKILLS[id].i)||ICO_BAR[id]||ICO_TAG[id]||''}
 /* ---- the round wooden token (Andy's pick B) ---- */
 function icoToken(g,l){icoMat(g,iC(g,0,0,15.4),'#7a5028',l*.8);const r=g.createRadialGradient(-4,-5,1,0,0,13);r.addColorStop(0,'#dcbc88');r.addColorStop(1,'#b08454');g.fillStyle=r;g.beginPath();g.arc(0,0,12.6,0,Math.PI*2);g.fill();
   g.strokeStyle='rgba(36,22,12,.28)';g.lineWidth=.9;for(const q of[9,5])g.beginPath(),g.arc(.6,.6,q,0,Math.PI*2),g.stroke();g.strokeStyle='rgba(255,236,200,.35)';g.lineWidth=1;g.beginPath();g.arc(0,0,12.6,Math.PI*1.05,Math.PI*1.6);g.stroke()}
@@ -199,6 +233,10 @@ const icoDPR=()=>clamp(Math.ceil((window.devicePixelRatio||1)*2)/2,1,3);
 function icoURL(id,s,bare){const d=icoDPR(),px=Math.ceil(s*d),k=id+'@'+px+(bare?'b':'');if(ICO_URL[k])return ICO_URL[k];if(!ICON[id])return'';
   const c=document.createElement('canvas');c.width=c.height=px;drawIcon(c.getContext('2d'),id,px/2,px/2,px,{bare});return ICO_URL[k]=c.toDataURL('image/png')}
 // the HTML form: the emoji stays inside as the fallback (and for copy/paste); the fill pass hides it under the picture
+// the canvas form for per-frame drawing (board gear badges, floaters): one canvas per id, pixel size and backing
+const ICO_CV={};
+function icoCanvas(id,px,bare){px=Math.max(8,Math.ceil(px));const k=id+'@'+px+(bare?'b':'');if(ICO_CV[k])return ICO_CV[k];if(!ICON[id])return null;
+  const c=document.createElement('canvas');c.width=c.height=px;drawIcon(c.getContext('2d'),id,px/2,px/2,px,{bare});return ICO_CV[k]=c}
 function icoHTML(id,s,cls){return`<i class="ico${cls?' '+cls:''}" data-i="${id}" data-s="${s}" style="width:${s}px;height:${s}px" aria-hidden="true">${icoText(id)}</i>`}
 function icoFillEl(el){const id=el.dataset.i,u=icoURL(id,+el.dataset.s||24,el.classList.contains('bare'));
   if(!u){if(!ICO_WARNED[id]){ICO_WARNED[id]=1;console.warn('icon missing: '+id)}el.classList.add('miss');return}el.style.backgroundImage=`url(${u})`;el.classList.add('on')}

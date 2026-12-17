@@ -5,7 +5,10 @@
 
 /* =================== UI =================== */
 let stylesKey='',dirtyUI=true,sheetMode=null,sheetArg=null,actKey='',bagSel=null;
-function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),2600);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+// G4b: a toast leads with a drawn icon picked from its words (or given); the icon carries no text, so textContent stays the line
+const TOAST_IC=[[/^Needs |needs |first\b/,'lock'],[/^Not enough|^Bought/,'bag'],[/Bounty/,'goal'],[/fainted/,'vitality'],[/needs a fight/,'hunt'],[/rebuilt/,'rebuilt']];
+function toast(m,ic){const d=document.createElement('div');d.className='toast';d.textContent=m;if(!ic)for(const[r,k]of TOAST_IC)if(r.test(m)){ic=k;break}
+  if(ic&&hasIcon(ic)){const i=document.createElement('i');i.className='ico bare';i.dataset.i=ic;i.dataset.s=18;i.setAttribute('aria-hidden','true');d.prepend(i)}$('#toasts').appendChild(d);setTimeout(()=>d.remove(),2600);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
 let bannerT=null;function banner(a,b){const el=$('#banner');el.querySelector('b').textContent=a;el.querySelector('span').textContent=b;el.classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>el.classList.remove('on'),2600)}
 function showModal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true}
@@ -38,7 +41,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
   else if(sheetMode==='gruglins'){title='Gruglins';h+=`<p class="small muted" style="margin:0 2px 8px">Party slots: ${S.party.length}/${partySlots()}${partySlots()<3?' (more slots open at Summongineering 12 and 24)':''}. Spirits in your party give their passive and an active button. The rest work jobs around Hollowburrow, even while you're away. Bond grows as spirits work with you; gift Shinies to speed it up.</p>`;
     for(const g of GRUB_ORDER){const G=GRUBS[g],own=S.grubs.includes(g);
       if(own){const ip=inParty(g);h+=`<div class="card"><div class="gcard"><img src="${portrait(g)}" alt=""><div style="flex:1;min-width:0"><div class="t">${G.n} <small>${G.title}</small></div>
-        <p style="font-style:italic" class="muted">${G.lore}</p><p><span class="tag p">PASSIVE</span>${G.passive}${bondLv(g)>1?` <span class="muted">(+${Math.round((pm(g)-1)*100)}% from bond)</span>`:''}</p><p><span class="tag a">ACTIVE</span><b>${G.act.n}</b>: ${G.act.d} <span class="muted">(${cdOf(g)}s)</span></p>
+        <p style="font-style:italic" class="muted">${G.lore}</p><p><span class="tag p">PASSIVE</span>${G.passive}${bondLv(g)>1?` <span class="muted">(+${Math.round((pm(g)-1)*100)}% from bond)</span>`:''}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${G.act.d} <span class="muted">(${cdOf(g)}s)</span></p>
         <p class="small" style="color:${emp(g)?'var(--gold)':'var(--mute)'}">${emp(g)?'Empowered':'At Bond 5'}: ${EMP[g]}</p>${bondBar(g)}${ip?'':`<p class="small">🛠️ ${JOBS[g].d}, every ${Math.round(JOBS[g].t/(pm(g)*(R_('neighbors')?1.25:1)))}s</p>`}
         <div style="margin-top:8px"><button class="btn ${ip?'alt':''}" data-act="party" data-a="${g}" ${!ip&&S.party.length>=partySlots()?'disabled':''}>${ip?'Send to work':'Add to party'}</button> <button class="btn alt" data-act="gift" data-a="${g}" ${has('shiny',5)?'':'disabled'}>Gift 5 🪙</button></div></div></div></div>`}
       else h+=`<div class="card"><div class="gcard"><img src="${portraitSil()}" alt=""><div><div class="t">???</div><p class="muted">A faint presence. It can be called at the Circle with Summongineering ${G.lvl}.</p></div></div></div>`}}
@@ -302,17 +305,19 @@ function pumpTips(){if(D&&!B){if(curTip&&!$('#tip').hidden){tipQ.unshift(curTip)
 function dismissTip(){if(!curTip)return;S.tips=S.tips||{};S.tips[curTip]=1;curTip=null;$('#tip').hidden=true;save()}
 function updateHUD(){
   const mh=maxHP();$('#hpFill').style.width=clamp(S.hp/mh,0,1)*100+'%';$('#hpTxt').textContent=`${Math.ceil(S.hp)} / ${mh}`;$('#cmb').textContent='Cb '+combatLvl();
-  let bf='';if(S.buff.shield>0)bf+=`<span>🫧 ${S.buff.shield}</span>`;if(S.buff.over>0)bf+=`<span>⚡ ${Math.ceil(S.buff.over)}s</span>`;if(S.buff.wild>0)bf+=`<span>🌿 ${Math.ceil(S.buff.wild)}s</span>`;$('#buffs').innerHTML=bf;
+  let bf='';if(S.buff.shield>0)bf+=`<span>${icoHTML('bubble',14,'bare')} ${S.buff.shield}</span>`;if(S.buff.over>0)bf+=`<span>${icoHTML('overclock',14,'bare')} ${Math.ceil(S.buff.over)}s</span>`;if(S.buff.wild>0)bf+=`<span>${icoHTML('wildcall',14,'bare')} ${Math.ceil(S.buff.wild)}s</span>`;{const bu=$('#buffs');if(bu.dataset.h!==bf){bu.dataset.h=bf;bu.innerHTML=bf}}
   const A=$('#action');let name='Resting. Pick a skill to train.',p=0;
   if(task){if(task.type==='gather'){const N_=NODES[task.obj.kind];name=`${SKILLS[N_.skill].i} ${N_.n}${REGION==='deep'?' · Deepwood':''}`;p=task.prog/N_.t}
     else if(task.type==='refine'){const r=task.rec,o=ITEMS[Object.keys(r.out)[0]];name=`${SKILLS[r.skill].i} Making ${o.n}`;p=task.prog/r.t}
     else if(task.type==='fight'){const f=task.foe;name=f.alive?`⚔️ Fighting ${f.F.n} · ${Math.ceil(Math.max(0,f.hp))}/${f.F.hp}`:`⚔️ ${f.F.n} returns in ${Math.ceil(f.resp)}s`;p=f.alive?task.prog:1-f.resp/10}
     else if(task.type==='restore'){name=`🔨 Restoring the ${RESTORE[task.obj.rid].n}…`;p=task.prog/5}
     else if(task.type==='summon'){name=`🔮 Calling ${GRUBS[task.g].n}'s spirit…`;p=task.prog/2.5}}
-  A.classList.toggle('idle',!task);$('#aName').textContent=name;A.style.setProperty('--p',clamp(p,0,1)*100+'%');A.dataset.ic=task?name.split(' ')[0]:'💤'; // G7: narrow screens show the icon in a ring
+  A.classList.toggle('idle',!task);{const ik=!task?'':task.type==='gather'?NODES[task.obj.kind].skill:task.type==='refine'?task.rec.skill:task.type==='fight'?'hunt':task.type==='restore'?'rebuilt':task.type==='summon'?'summon':'',ai=$('#aIco');
+    if(ai.dataset.k!==ik){ai.dataset.k=ik;ai.innerHTML=ik?icoHTML(ik,18):'';A.classList.toggle('drawn',!!ik);if(ik)A.style.setProperty('--aic',`url(${icoURL(ik,30)})`)}
+    $('#aName').textContent=ik?name.slice(name.indexOf(' ')+1):name}A.style.setProperty('--p',clamp(p,0,1)*100+'%');A.dataset.ic=task?name.split(' ')[0]:'💤'; // G7: narrow screens show the icon in a ring
   $('#aFill').style.width=clamp(p,0,1)*100+'%';
   // actives
-  const key=S.party.join(',');if(key!==actKey){actKey=key;$('#actives').innerHTML=S.party.map(g=>`<button class="act" data-g="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><div class="cd"></div><div class="lb">${GRUBS[g].act.n}</div></button>`).join('')}
+  const key=S.party.join(',');if(key!==actKey){actKey=key;$('#actives').innerHTML=S.party.map(g=>`<button class="act" data-g="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><div class="cd"></div><div class="lb">${icoHTML(GRUB_AB[g],12,'bare')}${GRUBS[g].act.n}</div></button>`).join('')}
   for(const b of $('#actives').children){const g=b.dataset.g,cd=S.cd[g]||0,G=GRUBS[g];b.querySelector('.cd').style.setProperty('--p',(cd/cdOf(g)*100)+'%');b.querySelector('.cd').textContent=cd>0?Math.ceil(cd):'';const rd=activeReady(g);b.classList.toggle('ready',rd);b.classList.toggle('off',!rd&&cd<=0)}
   GOAL=currentGoal();$('#goalTxt').textContent=GOAL.t;const working=task&&((GOAL.node&&task.type==='gather'&&task.obj.kind===GOAL.node)||(GOAL.foe&&task.type==='fight'&&task.foe.kind===GOAL.foe)||(GOAL.rec&&task.type==='refine'&&task.rec.id===GOAL.rec));$('#goalGo').hidden=!GOAL.go||!!working||(GOAL.go.sk&&sheetMode==='skill'&&sheetArg===GOAL.go.sk)||(GOAL.go.sheet&&sheetMode===GOAL.go.sheet);
   const want=new Set();if(GOAL.ui)want.add(GOAL.ui);if(curTip&&TIPS[curTip][2])want.add(TIPS[curTip][2]);

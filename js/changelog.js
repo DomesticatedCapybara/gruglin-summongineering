@@ -4,6 +4,13 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.20',d:'2026-12-16',t:'Tiles you could pick up',n:[
+    'Board tiles are drawn as materials now: wood with grain rings, faceted stone, shiny water, veined moss, a cog with a hub and a spark with a hot core, each with light from the top left and a shadow below.',
+    'The board sits in a wooden tray, with a socket for every tile. The shapes are the same as before.',
+    'Gear on a tile shows its own drawn icon on a wooden token.',
+    'Tags and buttons use drawn icons too: the padlock, Goal flag, Focus spark, Stop square, Auto loop and Tough sign.',
+    'Spirit abilities, buffs, the task bar and the little notes that pop up at the bottom show drawn icons.',
+  ]},
   {v:'1.19',d:'2026-12-16',t:'Drawn icons and wooden panels',n:[
     'Every item, skill and button in the bottom bar has its own drawn icon now, on a round wooden token, in the same chunky style as the village.',
     'Each item has its own shape, so you can tell them apart without the colours: logs, planks and ores differ, and tools carry a stamp for their metal.',
