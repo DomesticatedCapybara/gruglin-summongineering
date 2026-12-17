@@ -1,0 +1,27 @@
+/* The "Who are you?" card (PLAN_character.md C2, js/me.js), shown in #modal. Fits 390x844 and 466x590 without scrolling. */
+#modal .mecard{text-align:left}
+#modal .mecard h1{text-align:center;font-size:23px;margin:0 0 8px}
+#modal .mecard h1 small{font-size:12px}
+.merow{display:flex;gap:10px;align-items:center}
+#meCv{width:96px;height:96px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 70%,#3b5a40,#16221a);border:1px solid var(--line)}
+.mefld{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mefld label,.mesec{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mute)}
+.mesec{margin:9px 2px 4px}
+.menr{display:flex;gap:6px}
+.menr input{flex:1;min-width:0;width:0;font:inherit;font-size:17px;font-weight:800;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:11px;padding:7px 9px;outline:none;-webkit-user-select:text;user-select:text}
+.menr input:focus{border-color:var(--gold)}
+.menr input[aria-invalid=true]{border-style:dashed} /* a dashed edge as well as the warning text */
+#modal .menr .btn{margin:0;padding:0 10px;font-size:13px}
+.mecnt{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute);min-height:14px}
+#meMsg{color:var(--gold);font-weight:700}
+.meseg{flex-wrap:nowrap;gap:5px}
+.meseg button{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;padding:6px 3px;font-size:13px}
+.meseg button small{font-size:10px;font-weight:700;opacity:.85}
+.meseg button.on::before{content:'\25CF';position:absolute;left:5px;top:3px;font-size:9px} /* the chosen one has a dot, not only the colour */
+.meskins button{font-size:11px;padding:5px 2px 4px}
+.meskins i{width:20px;height:20px;border-radius:50%;border:2px solid #1b1a14;display:block}
+#modal .mecard .mepro{font-size:13px;margin:10px 0 0;background:rgba(0,0,0,.2);border-radius:10px;padding:7px 9px;line-height:1.4;min-height:2.8em}
+.mepro b{color:var(--gold)}
+.mefoot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#modal .mecard .melater{text-align:center;margin:6px 0 0;font-size:11px;color:var(--mute)}
+@media (max-height:620px){#modal .mecard h1{font-size:20px;margin-bottom:4px}.mesec{margin:6px 2px 3px}#meCv{width:84px;height:84px}#modal .mefoot .btn{padding:10px 22px;margin-top:6px}}

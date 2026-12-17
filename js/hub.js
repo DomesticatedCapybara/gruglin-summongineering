@@ -187,7 +187,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
     else at(di,dj,(x,y)=>{VDRAWN.add(q);vSpirit(g,q,x,y,.9,Math.sin(a)>0?-1:1,false);vJobPop(g,q,x,y,8);VSPOT[q]={x,y,home:null};hit(x,y,22,{sheet:'gruglins'},24)})});
   const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
   const[mx0,my0]=VP(VME[0],VME[1]);S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{VDRAWN.add('party:'+q);vParty(g,q,k,x,y,work,mx0,my0);hit(x,y,22,{sheet:'gruglins'},24)})});
-  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,meLook({dir:-1,moving:false,work,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:1},30)});
+  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,meLook({dir:-1,moving:false,work,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:2},30)});
   L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
   // the repair moment: building dust where something was just rebuilt
   for(const f of VFXB){const a=time-f.b;if(a<0||a>2.2)continue;const b=BUILD_BY[f.id];const[x,y]=VP(b.at[0],b.at[1]);vDust(g,x,y,a)}
@@ -223,7 +223,7 @@ function hubTap(sx,sy){if(!$('#sheet').hidden){closeSheet();return}let best=null
   for(const h of HIT){const d=Math.hypot(sx-h.x,sy-h.y);if(d<h.r&&d<bd+(h.act.lucky?40:0)){bd=d;best=h}}
   if(!best)return;hubAct(best.act)}
 function hubAct(a){sfx('tap');if(a.lucky){collectLucky(a.lucky);return}if(a.rubble){toast('Just rubble, for now.');return}if(a.sk){openSkill(a.sk);return}if(a.sheet){openSheet(a.sheet);return}
-  if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
+  if(a.burrow){S.seen.burrow=1;openSheet('sign',burrowSign(a.burrow));return}if(a.me===2){openMe('change');return}if(a.me){openSheet(task&&task.type==='fight'?'hunt':'bag')}}
 function burrowSign(rid){const b=BURROWS.find(b=>b[4]===rid);return{kind:'burrow',rid,label:b[2],d:b[3]}}
 
 /* ---- the skill tray: compact chips by group, folds down to a handle ---- */

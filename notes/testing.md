@@ -137,6 +137,13 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   height; on short screens the open tray is at most 110 px of chips and a tip is one line above it, not over it; delve
   tiles are 44 px or more and your Gruglin is in view; `dEdge` marks an off-view monster at the edge and nothing in
   view. Each size logs its village share and delve tile size.
+- Character C2 (the "Who are you?" card): Begin on a new game opens the card (no Keep as is, no way to skip) with a
+  usable random name and sets `meAsk` 2; 300 rolls never give a spirit's name or a rank title; names are cleaned and
+  cut to 14, and a taken, letter-less or empty name greys out That's me! without saying whose name it is; Girl
+  defaults to Braids and Boy to Bushy brow; the chosen skin has a dot; That's me! saves `S.me`. Settings -> You shows
+  the name and look and opens the card with Back (which changes nothing); a tap on your Gruglin in the village opens
+  it without stopping the task. A v7 save with a task boots to While you were away first, then the card with Keep
+  as is on today's look; Keep as is leaves the look as it was, and the next load shows no card.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

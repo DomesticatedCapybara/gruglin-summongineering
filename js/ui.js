@@ -44,7 +44,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       else h+=`<div class="card"><div class="gcard"><img src="${portraitSil()}" alt=""><div><div class="t">???</div><p class="muted">A faint presence. It can be called at the Circle with Summongineering ${G.lvl}.</p></div></div></div>`}}
   else if(sheetMode==='changelog'){title="What's new";h+=changelogHTML()}
   else if(sheetMode==='settings'){title='Settings';const seg=(key,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="${S.set[key]===v?'on':''}" data-act="set" data-a="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
-    h+=`<div class="sec">Sound effects</div>${seg('sound',[[true,'On'],[false,'Off']])}
+    h+=meRowHTML()+`<div class="sec">Sound effects</div>${seg('sound',[[true,'On'],[false,'Off']])}
       <div class="sec">Music</div>${seg('music',[[true,'On'],[false,'Off']])}<label class="mvol"><span>Volume</span><input type="range" id="mvol" min="0" max="100" step="5" value="${Math.round(S.set.mvol*100)}" aria-label="Music volume"><b id="mvolT">${Math.round(S.set.mvol*100)}%</b></label>
       <div class="sec">Tutorial tips</div>${seg('tips',[[true,'On'],[false,'Off']])}<div class="seg" style="margin-top:6px"><button data-act="replayTips">Replay all tips</button></div>
       <div class="sec">Vibration</div>${seg('haptic',[[true,'On'],[false,'Off']])}<p class="small muted" style="margin:4px 2px 0">Works on Android phones. iPhone browsers don't allow vibration.</p>
@@ -172,7 +172,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'copySave':{const t=$('#saveCode');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Save code copied'),()=>{document.execCommand('copy');toast('Save code copied')})}catch(err){document.execCommand('copy');toast('Save code copied')}break}
     case'loadSave':{const v=$('#saveCode').value.trim();try{const d=JSON.parse(decodeURIComponent(escape(atob(v))));if(!d.xp)throw 0;store.set(SAVEKEY,JSON.stringify(d));location.reload()}catch(err){toast("That code didn't work")}break}
     case'reset':{if(b.dataset.armed){store.del(SAVEKEY);skipSave=true;location.reload()}else{b.dataset.armed=1;b.textContent='Tap again to erase everything';}break}
-    case'begin':closeModal();S.intro=true;save();tip('hub');break;
+    case'begin':closeModal();S.intro=true;S.meAsk=2;save();openMe('new');break; // the Who are you? card (js/me.js) gives the first tip
     case'hubNews':closeModal();delete S.hubNews;save();tip('hub');break;
     case'battle':openBattle(a);break;
     case'focus':openFocus(a);break;

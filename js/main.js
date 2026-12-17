@@ -30,6 +30,8 @@ function boot(){
   if(S.intro&&S.hubNews&&$('#modal').hidden)showHubNews();
   // a delve that was open when the app closed resumes on the same turn (one stepped out of waits at the door)
   if(S.intro&&S.delve&&!S.delve.out)delveResume(S.delve);
+  // an old save is asked "Who are you?" once, after any away or welcome-home box and not in a delve (js/me.js)
+  meAskPump();
   addEventListener('resize',()=>resize());
   requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)});
   window.__G={makeIcon(sz,mask){const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');const g=x.createRadialGradient(sz/2,sz*.42,sz*.05,sz/2,sz/2,sz*.75);g.addColorStop(0,'#3b5a40');g.addColorStop(1,'#14201a');x.fillStyle=g;x.fillRect(0,0,sz,sz);

@@ -1438,6 +1438,81 @@ async function run() {
     }
     expect(!errs.length, errs.join(' | '));
   });
+  // --- the "Who are you?" card (PLAN_character.md C2, js/me.js) ---
+  const dq = s => W.document.querySelector(s), modalUp = () => !W.document.getElementById('modal').hidden;
+  const typeName = v => { const i = dq('#meName'); i.value = v; i.dispatchEvent(new W.Event('input', { bubbles: true })); return i.value; };
+  const quietTips = () => { W.eval('tipQ=[];curTip=null'); W.document.getElementById('tip').hidden = true; };
+  await check('character C2: a new game sees the card after Begin; names are checked; That\'s me saves', () => {
+    const keep = { me: G.S.me, ask: G.S.meAsk, intro: G.S.intro }; G.S.me = null;
+    try {
+      G.S.intro = false; W.showModal('<button class="btn" data-act="begin">Begin</button>'); dq('#mBox [data-act=begin]').click();
+      expect(G.S.intro && modalUp() && dq('#meCv') && dq('#meOk') && !dq('[data-me=keep]') && !dq('[data-me=back]'), 'no card after Begin, or it can be skipped');
+      expect(G.S.meAsk === 2, 'a reload during the card would not ask again: meAsk ' + G.S.meAsk);
+      const first = dq('#meName').value; expect(first && W.eval('meCheck(' + JSON.stringify(first) + ')') === '' && !dq('#meOk').disabled, 'no random name filled in: ' + first);
+      // random names: never a spirit's name or a rank title, never too long
+      const taken = W.eval('meTaken()'); expect(taken.includes('chopsy') && taken.includes('fernwhisk') && taken.includes('big grug'), 'taken list: ' + taken);
+      for (let i = 0; i < 300; i++) { const n = W.eval('meRoll("")'); expect(n.length >= 1 && n.length <= 12 && !taken.includes(n.toLowerCase()), 'bad roll: ' + n); }
+      // name checks
+      expect(typeName('  Mug  wick!!7') === 'Mug wick', 'not cleaned: ' + dq('#meName').value);
+      expect(typeName('Abcdefghijklmnopqrst').length === 14 && dq('#meCnt').textContent === '14 / 14', 'not cut to 14: ' + dq('#meCnt').textContent);
+      typeName('Chopsy'); expect(dq('#meOk').disabled && /taken/.test(dq('#meMsg').textContent) && !/spirit/i.test(dq('#mBox').textContent), 'a taken name passes, or the message gives it away');
+      typeName('warren keeper'); expect(dq('#meOk').disabled, 'a rank title passes');
+      typeName("'-"); expect(dq('#meOk').disabled, 'a name with no letter passes');
+      typeName(''); expect(dq('#meOk').disabled && /Roll/.test(dq('#mePro').textContent), 'an empty name passes');
+      dq('[data-me=roll]').click(); expect(!dq('#meOk').disabled && dq('#meName').value.length > 1, 'Roll gave no usable name');
+      // look, style and skin; the chosen one is marked by more than colour
+      dq('#meLook [data-v=b]').click(); expect(dq('#meSt .on').dataset.v === 'brow' && /Bushy brow/.test(dq('#meSt').textContent) && /he \/ him/.test(dq('#meLook').textContent), 'Boy does not default to Bushy brow');
+      dq('#meLook [data-v=g]').click(); expect(dq('#meSt .on').dataset.v === 'braids' && / her /.test(dq('#mePro').textContent), 'Girl: ' + dq('#mePro').textContent);
+      dq('#meLook [data-v=t]').click(); expect(dq('#meSt').children.length === 1 && / their /.test(dq('#mePro').textContent), 'Either: ' + dq('#mePro').textContent);
+      dq('#meLook [data-v=b]').click(); dq('#meSt [data-v=floppy]').click(); dq('#meSkin [data-v=bog]').click();
+      expect(W.getComputedStyle(dq('#meSkin .on'), '::before').content.includes('●') && dq('#meSkin .on').getAttribute('aria-pressed') === 'true', 'the chosen skin has no dot');
+      expect(dq('#meSkin').textContent.replace(/\s/g, '') === 'MossFernBogLichen', 'skins not named: ' + dq('#meSkin').textContent);
+      typeName('Snibwick'); dq('#meOk').click();
+      expect(!modalUp() && G.S.meAsk === 0, 'the card did not close');
+      const saved = JSON.parse(localStorage.getItem(TEST_KEY)).me;
+      expect(JSON.stringify(G.S.me) === JSON.stringify({ name: 'Snibwick', look: 'b', st: 'floppy', skin: 'bog' }) && saved.name === 'Snibwick', 'not saved: ' + JSON.stringify([G.S.me, saved]));
+    } finally { W.eval('closeModal()'); quietTips(); G.S.me = keep.me; G.S.meAsk = keep.ask; G.S.intro = keep.intro; W.eval('for(const k in portraits)delete portraits[k]'); }
+  });
+  await check('character C2: Settings -> You and a tap on your Gruglin reopen the card; Back changes nothing', () => {
+    const keep = { me: G.S.me, ask: G.S.meAsk };
+    try {
+      W.eval('setMe({name:"Mugbottle",look:"g",st:"bow",skin:"moss"})');
+      G.openSheet('settings'); const row = dq('#shBody [data-me=open]'); expect(row && /Mugbottle/.test(dq('#shBody').textContent) && /Girl · Bow · Moss/.test(dq('#shBody').textContent), 'no You row in Settings');
+      row.click(); expect(modalUp() && dq('[data-me=back]') && !dq('[data-me=keep]') && dq('#meName').value === 'Mugbottle' && dq('#meSt .on').dataset.v === 'bow', 'Settings did not open the card with your look');
+      dq('#meSkin [data-v=fern]').click(); typeName('Other'); dq('[data-me=back]').click();
+      expect(!modalUp() && G.S.me.name === 'Mugbottle' && G.S.me.skin === 'moss', 'Back changed something: ' + JSON.stringify(G.S.me));
+      dq('#shBody [data-me=open]').click(); dq('#meSkin [data-v=lichen]').click(); dq('#meOk').click();
+      expect(G.S.me.skin === 'lichen' && /Lichen/.test(dq('#shBody').textContent), 'the You row did not update: ' + JSON.stringify(G.S.me));
+      G.closeSheet(); G.trainNode(focusNode()); const t0 = G.task; G.hubRender();
+      const me = G.HIT.find(h => h.act.me === 2); expect(me, 'your Gruglin has no tap spot');
+      quietTips(); G.tip('bag'); G.pumpTips(); const tipped = G.curTip === 'bag';
+      G.hubAct(me.act); expect(modalUp() && dq('[data-me=back]') && G.task === t0, 'the tap did not open the card, or it stopped the task');
+      if (tipped) expect(W.document.getElementById('tip').hidden && !G.curTip && G.tipQ[0] === 'bag', 'a tip shows behind the card');
+      dq('[data-me=back]').click(); expect(!modalUp(), 'Back did not close it');
+    } finally { W.eval('closeModal()'); G.closeSheet(); quietTips(); G.S.me = keep.me; G.S.meAsk = keep.ask; W.eval('for(const k in portraits)delete portraits[k]'); }
+    expect(!errs.length, errs.join(' | '));
+  });
+  await check('character C2: an old save sees the card once, behind While you were away; Keep as is changes nothing', async () => {
+    G.trainNode(focusNode()); G.save(); const task = JSON.parse(localStorage.getItem(TEST_KEY)).task; // a task, so there is an away box
+    frame.src = 'about:blank'; expect(await waitFor(() => !frame.contentWindow.__G), 'the game did not unload');
+    const V7 = { task, v: 7, xp: { woodcut: 5000, summon: 400 }, bag: { shiny: 9 }, got: { twiglog: 20 }, grubs: [], party: [], hp: 20, intro: true, tips: { move: 1, hub: 1 }, set: { sound: false, music: false, haptic: false }, t: Date.now() - 600000 };
+    localStorage.setItem(TEST_KEY, JSON.stringify(V7)); frame.src = '../index.html?test';
+    expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot with the v7 save');
+    W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
+    expect(G.S.meAsk === 1 && G.S.me === null && modalUp() && !dq('#meCv'), 'the away box should come first: ' + JSON.stringify([G.S.meAsk, !!dq('#meCv')]));
+    const look0 = JSON.stringify(W.meLook());
+    dq('#mBox [data-act=closeModal]').click();
+    expect(modalUp() && dq('#meCv') && dq('[data-me=keep]') && /New/.test(dq('#mBox h1').textContent), 'no card (with Keep as is) after the away box');
+    expect(dq('#meLook .on').dataset.v === 't' && dq('#meSkin .on').dataset.v === 'moss', 'the card does not start on today\'s look');
+    dq('[data-me=keep]').click();
+    expect(!modalUp() && G.S.meAsk === 0 && G.S.me && G.S.me.name === '' && JSON.stringify(W.meLook()) === look0, 'Keep as is changed something: ' + JSON.stringify(G.S.me));
+    G.save(); frame.src = 'about:blank'; expect(await waitFor(() => !frame.contentWindow.__G), 'the game did not unload');
+    frame.src = '../index.html?test'; expect(await waitFor(() => frame.contentWindow.__G), 'the game did not boot again');
+    W = frame.contentWindow; G = W.__G; W.addEventListener('error', e => errs.push(e.message));
+    if (modalUp() && dq('#mBox [data-act=closeModal]')) dq('#mBox [data-act=closeModal]').click();
+    expect(!dq('#meCv') && G.S.meAsk === 0 && G.S.me.name === '', 'the card showed again on the next load');
+    quietTips();
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

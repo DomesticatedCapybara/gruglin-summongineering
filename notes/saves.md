@@ -55,7 +55,8 @@ pools carries on unchanged.
 
 **v7 -> v8 (C1, PLAN_character.md):** `me` (your Gruglin: `{name,look,st,skin}`, notes/ui.md "Your Gruglin's look")
 starts `null`, which draws today's look in Moss, so old saves look the same. A save that had begun (`intro`) gets
-`meAsk=1`: the "Who are you?" card (C2) shows once, with Keep as is. `setMe()` clears `meAsk`.
+`meAsk=1`: the "Who are you?" card (C2) shows once, with Keep as is. Begin on a new game sets `meAsk=2`, so a reload
+while the card is up shows it again (without Keep as is). `setMe()` clears `meAsk`.
 
 ## Export and import
 

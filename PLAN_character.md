@@ -1,6 +1,6 @@
 # PLAN_character: your Gruglin's name and look
 
-Status: **C1 built (look and save); C2 and C3 next.** Mockup: `mockups/gruglin_c0.html`. In C1 a style id is a word
+Status: **C1 and C2 built (look, save and the card); C3 next.** Mockup: `mockups/gruglin_c0.html`. In C1 a style id is a word
 (`braids`, `bow`, `hood`, `brow`, `floppy`, `chunky`, `cone`) stored as `S.me.st`, not a mockup letter.
 
 Today the player's Gruglin has no name. The top bar shows a rank title (`#pname` in `js/ui.js`:

@@ -16,6 +16,7 @@
 | `js/rebuild.js` | Rebuilding the village (notes/ui.md "Rebuilding"): `BUILDS` and their tiers, spirit homes (`HOME`, `homeOf`), the repair moment (`checkBuilds`), moving in (`moveInAt`), the building, upgrade and dust drawings, the drawn Map (`mapVig`, `mapGo`). |
 | `js/board.js` | Every match-3 board (notes/board.md). |
 | `js/delve.js` | Delves, the turn-based map (notes/delves.md): `D`, `delveGen`, `openDelve`, `delveAct`, `delveRender`, `delveAfterBoard`. Players reach it through the burrow door (D3); D4 adds the floor things, boons and spirit map powers. |
+| `js/me.js` (with `css/me.css`) | The "Who are you?" card (notes/ui.md "Who are you? card"): `openMe`, `meCheck`, `meRoll`, `meAskPump`, the Settings -> You row (`meRowHTML`). Loads after `js/feel.js`. |
 | `js/audio.js` | `unlockAudio`, `tone`, `sfx`, haptics (`buzz`) (notes/audio.md). |
 | `js/music.js` | The chiptune sequencer and songs: `SONGS`, `musicEvents`, `musicSync`, `musicPlay`, `musicDuck`, `musicTap` (notes/audio.md). |
 | `js/save.js` | `save`, `exportSave`, `migrate`, `loadSave`, `restoreTask`, `catchUp` (notes/saves.md). |

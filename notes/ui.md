@@ -252,3 +252,24 @@ In `drawGruglin` the player branch reads `o.pres` and `o.st`; spirits ignore the
 outline** (bow, braids, hood with frilled hem, raised goggles, drooping hat tip, wide brim and build), so they differ
 by silhouette, not colour; the test compares their outlines. The hood is robe cloth and takes the robe colour; hair
 (dark brown), bow and flower (cream) and gold trim keep fixed colours that stand apart from every robe by brightness.
+
+## Who are you? card (PLAN_character.md C2)
+
+`js/me.js` and `css/me.css`. `openMe(mode)` shows the card in `#modal`: `new` (after Begin; no way out but That's me!),
+`ask` (an old save, once: adds **Keep as is**, which saves today's look with no name) or `change` (Settings -> You,
+or a tap on your Gruglin in the village, `{me:2}` in `HIT`; adds **Back**). The card edits a draft `meD` and only
+`setMe()` on That's me! (with the `level` chime) or Keep as is. It has a 96 px preview (redrawn with a squash hop on
+every change, a brightness flash under Calm), the name field with **🎲 Roll** and an `n / 14` counter, Look (Girl
+she / her, Boy he / him, Either they / them), Style (the look's `PLOOKS`, named; Either has only Cone hat), Skin (four
+named swatches) and a preview line using the name and pronoun. Choices are `.seg` buttons, so the tactile kit gives
+them the clack and the press; the chosen one has a dot. The new-game draft is Girl, Braids, Moss.
+
+**Names** (`meClean`, `meCheck`, `meRoll`): letters, spaces, `'` and `-`, no leading or double spaces, 1 to 14, at
+least one letter, and not a spirit's name or a rank title (`meTaken()`; the message only says "taken", so it never
+names a spirit). Rolls join two halves (`ME_NA` + `ME_NB`, at most 12 letters).
+
+**When it shows:** Begin sets `S.meAsk=2` and opens it; That's me! then gives the first tip. `meAskPump()` opens it
+for `meAsk` 1 (ask) or 2 (new) when the intro is done, no board or delve is open and no modal is up. It runs at boot
+(after the away and welcome-home boxes) and after a click on a `closeModal` or `hubNews` button, so it always waits
+behind those boxes. **Settings -> You** (`meRowHTML()`, the first row of Settings) shows your portrait, name and look
+with a Change button. A tip showing when the card opens goes back to the front of the queue and shows after it.
