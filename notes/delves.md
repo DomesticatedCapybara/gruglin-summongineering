@@ -212,6 +212,8 @@ next turn (on top, so a sprite never hides them), kind badges, pops. Sprites bor
 
 ## Feel (D5)
 
+Entering runs the G6 door transition and leaving (`closeDelve`, `dStepOut`) a dusk fade (notes/ui.md "Screen transitions").
+
 - **Sounds** (`js/audio.js`, all `d…` keys, the same WebAudio tone style as the rest): `dstep` (a soft footfall, now and
   then a lantern tinkle), `dbump` (you bump a monster or it jumps you), `dspot` (a monster or thing comes into view),
   `dstairs`, `dchest`, `dspring`, `dshrine` (the boon box and the pick), `dtrap` with `root` / `alarm` / `pit`, `dlow` (the

@@ -45,6 +45,9 @@ before `bWin`).
 
 ## Endings
 
+Opening and closing a board run the G6 iris (notes/ui.md "Screen transitions"); `bClose` returns to the page the board
+was opened from.
+
 - **Gruglin Rush** (`bRush`, Focus and Workshop boards): once the score reaches the 3-star mark
   (`FOCUS_STARS[2]`) with moves left, the `#brush` button shows. Tapping it locks input
   (`B.rushing`) and spends each move left on a line blast on a random tile, through the normal

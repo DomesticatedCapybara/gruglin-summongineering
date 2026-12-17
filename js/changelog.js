@@ -4,6 +4,13 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.22',d:'2026-12-16',t:'Smooth moves',n:[
+    'Pages slide up from the bottom bar over a soft dim of the village and slide back down when you close them. Switching tabs slides sideways, in the order of the bar.',
+    'Starting a board flashes its button and opens the board through a round iris; the tiles drop in column by column.',
+    'The result card stamps in, and leaving a board irises back out to the page you came from.',
+    {t:'The door in the hillside swings open into lantern-dark, and climbing out fades back to the village at dusk.',delve:1},
+    'Calm board effects use short fades instead.',
+  ]},
   {v:'1.21',d:'2026-12-16',t:'Lights in the windows',n:[
     'Lit windows and doors throw a warm pool of light onto the ground in front of them.',
     'The Summoning Circle washes the ground with a soft violet glow, and the lantern lights its own spot.',

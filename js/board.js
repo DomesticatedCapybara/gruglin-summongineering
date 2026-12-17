@@ -436,13 +436,13 @@ function bPointer(){const c=bcv();if(!c||c.dataset.bound)return;c.dataset.bound=
     const cap=blocked?.14:.45;B.sel=null;B.drag={r,c:c0,dr:d[0],dc:d[1],off:Math.min(cap,raw<=.3?raw:.3+(raw-.3)*.6),rel:0}});
   const up=()=>{if(B&&B.drag)B.drag.rel=1;if(down&&!down.moved&&down.max<.2&&B&&B.phase==='idle'){const cell=down.cell;if(B.sel&&Math.abs(B.sel[0]-cell[0])+Math.abs(B.sel[1]-cell[1])===1)bTrySwap(B.sel,cell);else{B.sel=(B.sel&&B.sel[0]===cell[0]&&B.sel[1]===cell[1])?null:cell;if(B.sel)sfx('tap')}}down=null};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>{if(B&&B.drag)B.drag.rel=1;down=null})}
-function bOpen(sess){closeSheet();sess.stat={fired:0,maxCas:0,el:{}};const gear={},gearEl={};if(sess.mode==='battle'){for(const[sl,el]of Object.entries(COMBAT_GEAR)){const e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=el}}}else{const sl=TOOL_OF[sess.N.skill],e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=SKEL[sess.N.skill]}}B=Object.assign({gear,gearEl,phase:'idle',cascade:0,moves:0,parts:[],texts:[],shake:0,time:0,hintT:0,cleared:0,charge:{},ready:{},done:false,score:0,fl:[],fxt:[],fxp:[],clr:[],pend:{e:0,p:0,b:0,score:0,ch:{}}},sess);
+function bOpen(sess){closeSheet(bTrBefore(sess));sess.stat={fired:0,maxCas:0,el:{}};const gear={},gearEl={};if(sess.mode==='battle'){for(const[sl,el]of Object.entries(COMBAT_GEAR)){const e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=el}}}else{const sl=TOOL_OF[sess.N.skill],e=equipped(sl);if(e){gear[sl]=e;gearEl[sl]=SKEL[sess.N.skill]}}B=Object.assign({gear,gearEl,phase:'idle',cascade:0,moves:0,parts:[],texts:[],shake:0,time:0,hintT:0,cleared:0,charge:{},ready:{},done:false,score:0,fl:[],fxt:[],fxp:[],clr:[],pend:{e:0,p:0,b:0,score:0,ch:{}}},sess);
   const surge=(S.surge||0)/100*.6;for(const g of S.party)B.charge[g]=surge;if(surge>0.05)bFloat(`Surge! Spirits start ${Math.round(surge*100)}% charged`,3,3,'#d9c2ff');S.surge=0;
   if(B.mode==='battle'&&S.boost.brew>0){S.boost.brew--;for(const g of S.party)B.charge[g]=Math.min(1,(B.charge[g]||0)+.5);B.block+=20;bFloat('Battle Brew!',3,2.5,'#ffd27a',1)}
   if(B.mode==='focus'&&S.boost.tonic>0){S.boost.tonic--;B.max+=5;bFloat('Focus Tonic: +5 moves',3,2.5,'#9fe06a',1)}
-  bFill();bLegend();if(Object.keys(gear).length)tip('gearboard');wake(true);$('#bwrap').hidden=false;$('#bresult').hidden=true;bPointer();bHUD(true);sfx('summon')}
+  bFill();bLegend();if(Object.keys(gear).length)tip('gearboard');wake(true);$('#bwrap').hidden=false;$('#bresult').hidden=true;bPointer();bHUD(true);sfx('summon');bTrIn()}
 let wakeL=null;function wake(on){try{if(on&&navigator.wakeLock&&!wakeL)navigator.wakeLock.request('screen').then(l=>wakeL=l).catch(()=>{});else if(!on&&wakeL){wakeL.release().catch(()=>{});wakeL=null}}catch(e){}}
-function bClose(){const was=B;wake(false);B=null;$('#bwrap').hidden=true;dirtyUI=true;if(was&&was.delve)delveAfterBoard(was);save()}
+function bClose(){const was=B;wake(false);B=null;bTrOut(was);dirtyUI=true;if(was&&was.delve)delveAfterBoard(was);save()}
 const bDmgT=()=>1+maxHit()*.32;
 function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,dir:-1,seed:1,eng:true,cnt:0};const every=2;
   const mh=maxHP();bOpen({mode:'battle',kind,F,fake,ehp:Math.round(F.hp*(F.boss?2.2:3.5)),every,until:every,php:mh,pmax:mh,block:0,atkN:0,

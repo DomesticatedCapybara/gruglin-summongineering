@@ -17,8 +17,9 @@ function portrait(g,size=96){const key=g+size;if(portraits[key])return portraits
   const look=g==='player'?meLook():GRUBS[g].look;x.translate(size/2,size*.86);const sp=g!=='player';if(sp){spiritAura(x,0,-30*s,30*s);x.globalAlpha=.88}drawGruglin(x,0,sp?-4*s:0,s*(look.big?.8:1),{...look,spirit:sp,dir:1,moving:false,seed:1},0);return portraits[key]=c.toDataURL()}
 const itemChip=(id,sm)=>hasIcon(id)?`<span class="it drawn${sm?' sm':''}">${icoHTML(id,sm?22:40)}</span>`:`<span class="it${sm?' sm':''}" style="--c:${ITEMS[id].c}">${ITEMS[id].i}</span>`;
 const reqHTML=(cost)=>Object.entries(cost).map(([k,n])=>`<span class="${has(k,n)?'ok':'no'}">${itemChip(k,1)} ${S.bag[k]||0}/${n} ${ITEMS[k].n}</span>`).join('');
-function openSheet(mode,arg){sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='delve')tip('delve');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true}
-function closeSheet(){$('#sheet').hidden=true;sheetMode=null;dirtyUI=true}
+function openSheet(mode,arg){const tr=shBefore(mode,arg);sheetMode=mode;sheetArg=arg;if(mode==='bag')newBag=false;if(mode==='gruglins'){S.seen.openedGrubs=1;if(S.grubs.some(g=>!inParty(g)))tip('jobs')}if(mode==='delve')tip('delve');if(mode==='sign'&&arg.kind==='burrow'&&arg.rid&&!R_(arg.rid))tip('restore');$('#sheet').hidden=false;$('#sheet').classList.toggle('page',!!HUB_SHEETS[mode]||mode==='play');renderSheet(true);dirtyUI=true;shIn(tr,mode)}
+// G6: the sheet slides down, then hides (js/trans.js); hold (seconds): it stays still under a cover, then hides
+function closeSheet(hold){sheetMode=null;dirtyUI=true;shOut(hold)}
 function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');const st=body.scrollTop;let title='',h='';
   if(HUB_SHEETS[sheetMode]){const r=HUB_SHEETS[sheetMode](sheetArg);title=r[0];h=r[1]}
   else if(sheetMode==='sign'){const o=sheetArg;title=o.rid&&R_(o.rid)?RESTORE[o.rid].n:o.label;h=signHTML(o)}

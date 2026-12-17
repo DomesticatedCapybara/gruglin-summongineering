@@ -199,7 +199,7 @@ const dNew=o=>Object.assign({seed:1,floor:0,turn:0,path:[],walkT:0,pend:null,inf
 function openDelve(seed,tut){if(B)return;closeSheet();seed=seed==null?Math.floor(Math.random()*1e9):seed;
   D=dNew({seed,tut:tut?1:0});delveFloor(1);$('#dwrap').hidden=false;dHUD();dSave();return D}
 // closing gives the run up (tests, and the end of a delve); stepping out keeps it (dStepOut)
-function closeDelve(){D=null;S.delve=null;$('#dwrap').hidden=true;dirtyUI=true}
+function closeDelve(){D=null;S.delve=null;$('#dwrap').hidden=true;dirtyUI=true;dTrOut()}
 function dSetFloor(f){Object.assign(D,{g:f.g,stairs:f.stairs,mons:f.mons,px:f.start.x,py:f.start.y,turn:0,path:[],pend:null,info:null,tinfo:null,pinfo:null,things:f.things||[],used:[],spot:[],pow:[],ford:0,
   seen:new Uint8Array(DCOLS*DROWS),lit:new Uint8Array(DCOLS*DROWS),rs:(Math.imul(f.seed|0,31)+f.floor*977+12345)|0});
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dFov();dPlan();D.vis=dVisIds();dSawInit()}
@@ -349,7 +349,7 @@ function dQuitAsk(){const n=dSum(D.haul);showModal(`<h1><small>The Deep Burrows<
     <p><b>Step out:</b> the delve waits at the door, just as you left it.</p><button class="btn" data-act="dOut">Step out</button>
     <p class="small muted">${n?`Or give up: you keep what you banked, but the ${n} thing${n===1?'':'s'} found on this floor stay${n===1?'s':''} behind.`:'Or give up this delve: you keep everything you banked.'}</p><button class="btn alt" data-act="dGiveUp">Give up the delve</button><br>
     <button class="btn alt" data-act="closeModal">Keep going</button>`)}
-function dStepOut(){if(!D)return;closeModal();if(!D.hand){S.delve=dSer();S.delve.out=1}D=null;$('#dwrap').hidden=true;dirtyUI=true;save();toast('The delve waits for you at the door.')}
+function dStepOut(){if(!D)return;closeModal();if(!D.hand){S.delve=dSer();S.delve.out=1}D=null;$('#dwrap').hidden=true;dTrOut();dirtyUI=true;save();toast('The delve waits for you at the door.')}
 
 /* =================== THINGS ON THE FLOOR (D4) =================== */
 // D.things comes from the seed (dGenThings); D.used and D.spot list which were used or spotted (saved, not the map).
@@ -453,7 +453,7 @@ function delveResume(o){if(B||!o)return null;closeSheet();const f=delveGen(o.see
   D.prx=D.px;D.pry=D.py;for(const m of D.mons){m.rx=m.x;m.ry=m.y}dOpenUsed();
   D.dark=D.lamp<=0;dFov();dPlan();D.vis=dVisIds();dSawInit();$('#dwrap').hidden=false;S.delve=dSer();dHUD();save();if(D.wait==='stairs'&&$('#modal').hidden)dStairsAsk();return D}
 // the door page's button: resume the waiting delve, or start a new one
-function enterDelve(){if(B||D||!delveOpen())return;sfx('whoosh');if(S.delve)delveResume(S.delve);else{const first=!(S.delves||{}).runs;openDelve(null,first);if(!first)dToast(`Floor 1 of ${DFLOORS}. Find the stairs down.`)}}
+function enterDelve(){if(B||D||!delveOpen())return;sfx('whoosh');if(!trOff()&&!trCalm())closeSheet(TR.doorCut);if(S.delve)delveResume(S.delve);else{const first=!(S.delves||{}).runs;openDelve(null,first);if(!first)dToast(`Floor 1 of ${DFLOORS}. Find the stairs down.`)}if(D)dTrIn()}
 // giving up a waiting delve from the door: what was banked is already in the bag; this floor's finds stay behind
 function dropDelve(){const o=S.delve;if(!o||D)return;const st=S.delves;st.runs=(st.runs||0)+1;st.best=Math.max(st.best||0,o.floor);S.delve=null;dirtyUI=true;save();
   dSummary('leave',['Back home','You give that delve up. Everything you banked at the stairs is safe.'],o.bank,o.haul)}

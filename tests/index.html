@@ -1901,6 +1901,53 @@ async function run() {
     try { G.closeSheet(); W.eval('VGR.dk=-1'); G.openSkill('woodcut'); await sleep(0); expect(G.vigTick(true) >= 1, 'the vignette did not draw'); expect(W.eval('VGR.dk') > 0, 'no grade on the vignette');
       expect(W.eval('SHSPR') && W.eval('SHSPR.width') === 64, 'no soft shadow sprite'); } finally { G.closeSheet(); }
   });
+  // G6: screen transitions. Test mode skips them (body.notrans); these checks turn them on.
+  const trOn = async (fn) => { const bd = W.document.body, fx = G.S.set.fx; bd.classList.remove('notrans'); G.S.set.fx = 'full'; bd.classList.remove('calm');
+    try { G.closeSheet(); await sleep(400); await fn(); } finally { G.shStop(); G.irisStop(); if (G.B) G.bClose(); G.closeSheet(); await sleep(450); G.shStop(); bd.classList.add('notrans'); G.S.set.fx = fx; G.closeSheet(); } };
+  const sh = () => W.document.getElementById('sheet');
+  await check('G6: openSheet then closeSheet ends hidden even if the slide never finishes (fallback timer)', () => trOn(async () => {
+    const real = W.Element.prototype.animate; W.Element.prototype.animate = function () { return { cancel() {}, finish() {}, onfinish: null }; }; // never finishes
+    try { G.openSheet('bag'); expect(!sh().hidden, 'the sheet did not show'); expect(G.shSliding(), 'no slide ran');
+      G.closeSheet(); expect(!sh().hidden && sh().classList.contains('closing'), 'the sheet did not slide away'); expect(W.document.getElementById('sdim').classList.contains('on') === false, 'the dim stayed on');
+      await sleep(600); expect(sh().hidden, 'the sheet is still showing after its fallback'); expect(!G.shSliding() && !sh().classList.contains('closing'), 'the slide never ended');
+    } finally { W.Element.prototype.animate = real; }
+  }));
+  await check('G6: pages slide up; the village draws until the slide ends, then pageCovers stops it', () => trOn(async () => {
+    G.openSheet('hunt'); expect(G.shSliding(), 'the page did not slide'); expect(!W.eval('pageCovers()'), 'pageCovers did not wait for the slide');
+    expect(W.document.getElementById('sdim').classList.contains('on'), 'no dim behind the page'); await sleep(550);
+    expect(!G.shSliding(), 'the slide did not end'); expect(W.eval('pageCovers()') === (sh().offsetWidth >= W.eval('W') - 2), 'pageCovers is wrong after the slide');
+  }));
+  await check('G6: rapid tab switching ends on the last tab, one sheet, not half-open', () => trOn(async () => {
+    for (const m of ['bag', 'gruglins', 'hunt', 'map', 'gruglins', 'play']) { W.document.querySelector(`#menu [data-sheet="${m}"]`).click(); await sleep(25); }
+    await sleep(600); expect(G.sheetMode === 'play', 'ended on ' + G.sheetMode); expect(!sh().hidden && !sh().classList.contains('closing'), 'the sheet is not open');
+    expect(W.document.querySelectorAll('#sheet').length === 1, 'a slide left a copy of a page behind'); expect(sh().getAnimations().length === 0, 'an animation is still running');
+    expect(W.getComputedStyle(sh()).opacity === '1', 'the page is not fully shown');
+  }));
+  await check('G6: fast taps and double taps never leave a page half-open or two pages stacked', () => trOn(async () => {
+    const bag = W.document.querySelector('#menu [data-sheet="bag"]'); bag.click(); bag.click(); await sleep(600);
+    expect(sh().hidden && !G.sheetMode, 'a double tap left the Bag ' + (sh().hidden ? 'mode ' + G.sheetMode : 'showing'));
+    bag.click(); await sleep(30); bag.click(); await sleep(30); bag.click(); await sleep(600);
+    expect(!sh().hidden && G.sheetMode === 'bag' && !sh().classList.contains('closing'), 'three taps did not end open');
+    expect(W.document.querySelectorAll('#sheet').length === 1 && sh().getAnimations().length === 0, 'pages stacked or still moving');
+    G.openSheet('hunt'); G.closeSheet(); G.openSheet('map'); await sleep(600); expect(G.sheetMode === 'map' && !sh().hidden && W.document.querySelectorAll('#sheet').length === 1, 'open, close, open did not end on the Map');
+  }));
+  await check('G6: a Settings text field keeps its focus while the page slides', () => trOn(async () => {
+    G.openSheet('settings'); const ta = W.document.getElementById('saveCode'); ta.focus(); expect(W.document.activeElement === ta, 'could not focus the field');
+    await sleep(550); G.updateHUD && G.updateHUD(); expect(W.document.activeElement === ta, 'the field lost focus during the slide');
+  }));
+  await check('G6: a board irises in, tiles drop by column; leaving irises out to the page you came from', () => trOn(async () => {
+    G.openSkill('mining'); await sleep(450); G.openFocus(focusNode()); const bw = W.document.getElementById('bwrap'), ir = W.document.getElementById('iris');
+    expect(G.B && !bw.hidden, 'the board did not open'); expect(!ir.hidden && bw.classList.contains('trpre'), 'no iris over the board');
+    const g = G.B.grid; expect(g[0][5].wait > g[0][0].wait, 'the tiles do not drop column by column');
+    await sleep(850); expect(ir.hidden && !bw.classList.contains('trpre'), 'the iris did not end'); expect(sh().hidden, 'the page stayed under the board');
+    G.bClose(); expect(!G.B, 'the board did not close'); expect(!ir.hidden && !bw.hidden && bw.classList.contains('trout'), 'no iris out');
+    await sleep(850); expect(bw.hidden && ir.hidden, 'the board stayed up'); expect(G.sheetMode === 'skill' && G.sheetArg === 'mining' && !sh().hidden, 'did not come back to the page (' + G.sheetMode + ')');
+  }));
+  await check('G6: the delve door swings to lantern-dark; the stairs fade to dusk; both end', () => trOn(async () => {
+    const d = W.document.getElementById('trdoor'), f = W.document.getElementById('trfade'), dw = W.document.getElementById('dwrap');
+    W.eval('dTrIn()'); expect(!d.hidden && dw.classList.contains('trpre'), 'no door'); await sleep(1100); expect(d.hidden && !dw.classList.contains('trpre'), 'the door did not end');
+    W.eval('dTrOut()'); expect(!f.hidden && f.classList.contains('dusk'), 'no dusk fade'); await sleep(800); expect(f.hidden, 'the dusk fade did not end');
+  }));
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

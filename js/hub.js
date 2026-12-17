@@ -156,7 +156,7 @@ let HIT=[],trayTopY=0,hubDraws=0;
 // second tap. Tap state is in game time (`time`): HTAP by building id, SPT by spirit, HDEC for scenery. HIT is built
 // before any squash, so a bounce never moves a tap spot. Drawing here only sets transforms on pooled state: nothing is
 // allocated per frame. Calm: no squash, twirls, particles or idle life; the sound, the tag and the page stay.
-const HUB_DELAY=.3,HUB_DELAY_CALM=.1;
+const HUB_DELAY=.3,HUB_DELAY_CALM=.1,HUB_DELAY_SLIDE=.15; // G6: with page slides on, the slide starts half-way through the bounce (the village keeps drawing under it)
 const HTAP={},SPT={},HDEC={k:-1,t:-1e9},HSQ={x:1,y:1},HTAG={lab:'',wx:0,wy:0,t:-1e9,w:0},HSHUT={id:'',t:-1e9,next:5},HWAVE={q:'',t:-1e9};
 const HSIGN={cart:'🛒 Rummage Cart',bounty:'📜 Bounty Board',rootway:'🗺️ The Rootway',circle:'🔮 Summoning Circle'};
 let hubPend=null,hubPendTo=0,meTapT=-1e9,meWaveT=-1e9,vShut=0,hubSeenT=0,hubBack=false,hpT=0,VMEX=0,VMEY=0;
@@ -318,12 +318,12 @@ const vUp=e=>{const d=vDown;vPtr.delete(e.pointerId);if(vPtr.size<2)vPinch=0;if(
 cv.addEventListener('pointerup',vUp);cv.addEventListener('pointercancel',vUp);
 cv.addEventListener('wheel',e=>{e.preventDefault();V.Z*=e.deltaY>0?1/1.1:1.1;vClamp()},{passive:false});
 function hubZoom(d){if(!d){V.init=false;return}V.Z*=d>0?1.2:1/1.2;vClamp()}
-function hubTap(sx,sy){if(!$('#sheet').hidden){closeSheet();return}let best=null,bd=1e9;
+function hubTap(sx,sy){if(sheetMode){closeSheet();return}let best=null,bd=1e9;
   for(const h of HIT){const d=Math.hypot(sx-h.x,sy-h.y);if(d<h.r&&d<bd+(h.act.lucky?40:0)){bd=d;best=h}}
   if(hubPend){if(best&&best.act.me&&hubPend.me&&!calmFx()){meWaveT=time;sfx('hhop')}hubFlush();return} // a second tap opens the page at once (on you: a wave)
   if(!best){hubDecorTap(sx,sy);return}
   const r=hubReact(best);if(r!==true){hubAct(best.act,r==='q');return}
-  hubPend=best.act;clearTimeout(hubPendTo);hubPendTo=setTimeout(hubFlush,(calmFx()?HUB_DELAY_CALM:HUB_DELAY)*1000)}
+  hubPend=best.act;clearTimeout(hubPendTo);hubPendTo=setTimeout(hubFlush,(calmFx()?HUB_DELAY_CALM:trOff()?HUB_DELAY:HUB_DELAY_SLIDE)*1000)}
 // G3: the reaction to a tap; true when a page should open after the bounce
 function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip)return false;
   if(a.rubble){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble: a dull thud and a pebble tumble, never a name
@@ -335,7 +335,7 @@ function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip)return false
     HTAP[a.bid]=time;if(k==='well'){sfx('hstone');hpBurst(3,x,y-2)}else if(k==='circle'){sfx('hhum');hpBurst(4,x,y+30)}else{sfx('htock');hpBurst(0,x,y)}
     const lab=hubLab(a.bid);if(lab){HTAG.lab=lab;HTAG.w=0;HTAG.wx=x;HTAG.wy=y-(k==='circle'?36:84);HTAG.t=time}return true}
   return false}
-function hubFlush(){const a=hubPend;if(!a)return;hubPend=null;clearTimeout(hubPendTo);if(B||D||!$('#sheet').hidden)return;hubAct(a,true)} // a board, a delve or a sheet that opened meanwhile wins
+function hubFlush(){const a=hubPend;if(!a)return;hubPend=null;clearTimeout(hubPendTo);if(B||D||sheetMode)return;hubAct(a,true)} // a board, a delve or a sheet that opened meanwhile wins
 // scenery with no page (the forest ring, bushes and pines in the village): a leaf shake, found only when tapped
 function hubDecorTap(sx,sy){if(V.ox===undefined)return false;const L=vTrees(),n=L.length;let best=-1,bd=1e9,bx=0,by=0;
   for(let k=0;k<n+VTREES.length;k++){const e=k<n?L[k]:VTREES[k-n];if(k>=n&&VTAP[e[2]])continue;if(k<n&&Math.hypot(e[0]+8,e[1]+.8)<1.6)continue;

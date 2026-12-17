@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Gruglin Summongineering v1.21</title>
+<title>Gruglin Summongineering v1.22</title>
 <meta name="claude:search" content="Gruglin Summongineering is a phone-friendly idle RPG with match-3 boards, in a run-down 2.5D isometric village. Your goblin-like Gruglin gathers, refines and fights on their own while you play match-3 battles and focus boards that charge spirit companions, unlock auto-hunting and raise mastery. It blends Melvor Idle style skilling with Puzzle Quest style match-3, plus a Deepwood region and a giant tree boss.">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/me.css">
@@ -19,6 +19,7 @@
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
+  <div id="sdim" aria-hidden="true"></div>
   <div id="top">
     <div id="pcard" class="glass"><div class="nm"><span class="who"><b id="pme" hidden></b><span id="pname">Summongineer</span></span><span id="cmb" class="muted"></span></div><div class="bar hp"><i id="hpFill"></i><span id="hpTxt"></span></div><div class="bar surge" title="Spirit Surge"><i id="surgeFill"></i></div><div id="buffs"></div></div>
     <div id="action" class="glass idle"><div class="row"><span id="aIco" data-k=""></span><span id="aName">Resting. Pick a skill to train.</span><button id="aFocus" hidden aria-label="Focus board"><i class="ico bare" data-i="focus" data-s="16" style="width:16px;height:16px" aria-hidden="true">✨</i></button><button id="aStop" aria-label="Stop"><i class="ico bare" data-i="stop" data-s="14" style="width:14px;height:14px" aria-hidden="true">■</i></button></div><div class="bar prog"><i id="aFill"></i></div></div>
@@ -55,6 +56,9 @@
       <div class="lr" id="dlamp"><b aria-label="Lantern"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1C10 5 11 8 10 11C9 14 5 14 4 11C3 8 4 5 7 1Z" fill="#ffd27a" stroke="#1b1a14" stroke-width="1.2"/></svg></b><div class="bar lamp"><i id="dlampf"></i><span id="dlampt"></span></div><span id="dhaul" hidden></span></div><div class="lr" id="dpow" hidden></div></div>
     <div id="dbot"><div id="dinfo" class="glass" hidden></div><p id="dhint">Tap a tile to walk · swipe or arrow keys for one step</p><button id="dwait" class="waitb" aria-label="Wait one turn">⏸<span>Wait</span><small>1 turn</small></button></div>
   </div>
+  <div id="iris" hidden aria-hidden="true"><i class="sq"></i><i></i><i></i><i></i><i></i></div>
+  <div id="trdoor" hidden aria-hidden="true"><div class="dk"></div><div class="dr"><div class="leaf"></div></div></div>
+  <div id="trfade" hidden aria-hidden="true"></div>
   <div id="modal" hidden><div class="box" id="mBox"></div></div>
 </div>
 <div id="frameTag" hidden></div>
@@ -71,6 +75,7 @@
 <script src="js/delve.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/feel.js"></script>
+<script src="js/trans.js"></script>
 <script src="js/reward.js"></script>
 <script src="js/me.js"></script>
 <script src="js/music.js"></script>

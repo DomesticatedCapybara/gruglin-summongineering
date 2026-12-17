@@ -227,6 +227,43 @@ PLAN_polish.md G5. Andy picked a **fixed dusk** that lifts as you rebuild (no da
 - **Test hooks:** `hubMs` (the last frame's draw time), `hubMsSum`/`hubMsN` in test mode. The test page logs the
   median over 60 frames with every building up (3.2 ms in the browser pane on 2026-12-16, 2.5 ms with Lite; a busy machine doubles it).
 
+## Screen transitions (G6)
+
+PLAN_polish.md G6, `js/trans.js` (loaded after `js/feel.js`), styles in the G6 block at the end of `css/style.css`. Only
+`transform` and `opacity` move (Web Animations). Every run ends through a fallback timer as well as its finish event, and
+the end cancels its animations, so a hidden pane (paused timeline) or a lost event never leaves anything half-way.
+- **Sheets.** `openSheet` calls `shBefore` (finishes any running run at once with `shStop`, and copies the open sheet as a
+  still ghost when it is switching), then `shIn`: up from the bottom bar (0.3 s, ease-out, a 1.6% overshoot that
+  settles), or sideways when a sheet was already open (the bar's order gives the direction; anything else slides in
+  from the right; the ghost slides out the other way). `closeSheet(hold)` sets `sheetMode=null` at once, then `shOut`:
+  slides down (0.24 s, ease-in; `.closing`, no input) and hides at the end. `hold` (seconds) keeps it still under a
+  cover and hides it after (boards, the delve door). Re-opening the same sheet with the same arg only re-renders.
+  The ghost keeps the sheet's ids (so its styles hold) and sits after it in the DOM, so `$('#…')` finds the real one;
+  it lives at most 0.3 s. Calm: 0.18 s fades.
+- **Dim.** `#sdim` (right after `#cv`, under every panel) fades in behind any open sheet.
+- **The village under a page** keeps drawing while a slide runs: `pageCovers()` (js/main.js) waits for `!shSliding()`.
+- **Taps.** `hubTap` closes on `sheetMode`, not on `#sheet.hidden`, so a tap during the slide-down reaches the
+  village. Bar taps toggle as before; fast taps always end in one sheet, fully open or hidden.
+- **G3 bounce.** With slides on, a hub tap opens its page after `HUB_DELAY_SLIDE` (0.15 s), half-way through the
+  bounce, which stays visible because the village draws under the slide. Calm keeps 0.1 s, test mode 0.3 s.
+- **Boards.** `bOpen` calls `bTrBefore` (remembers the page it came from, flashes the button pressed in the last
+  0.9 s with `.trflash`, holds the page 0.2 s) and `bTrIn`: `#bwrap` shows at once (B is live) but stays clear
+  (`.trpre`) while `#iris` closes on the tray in 0.2 s, then the iris opens on the board (0.56 s in all) and the tiles
+  drop column by column (`t.wait` 0.26 s + 0.045 s a column). `bClose` sets `B=null` at once and calls `bTrOut`: the
+  board stays on screen (`.trout`, no input) while the iris closes on the result card, then `#bwrap` hides, the page
+  you came from opens (not after a delve battle or when a new board follows, e.g. Battle again) and the iris opens.
+  The result card stamps in (`bstamp`). Calm: `#bwrap`'s own short fade in, a 0.18 s dark fade (`#trfade.calmc`) out;
+  the page still comes back.
+- **The iris** (`irisRun`) is a square with a round radial-gradient hole plus four dark slabs that stay butted to its
+  edges, all moved by `transform` (scaling one big shadow ring would need a huge layer). `IRIS_K/O/E` give the hole
+  size per step with one easing per step, so the 0.2 s reveal timer lands exactly when the iris is shut.
+- **The delve.** `enterDelve` holds the door page (`closeSheet(TR.doorCut)`) and calls `dTrIn`: `#trdoor`'s leaf
+  swings open (rotateY), the doorway grows to fill the screen and a lantern-dark glow fades in; `#dwrap` shows at
+  0.5 s, and the cover fades out by 0.8 s. `closeDelve` and `dStepOut` call `dTrOut`: a dusk cover (`#trfade.dusk`)
+  fades to the village in 0.5 s. Summary boxes (`#modal`) sit above it.
+- **Test mode** adds `body.notrans` (js/main.js boot) unless the URL has `?trans`: everything is instant and in step,
+  as before. The G6 checks remove it to run with transitions on.
+
 ## Screen sizes (G7)
 
 PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).
