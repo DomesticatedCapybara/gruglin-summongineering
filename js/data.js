@@ -135,7 +135,7 @@ const RECIPES={
 const FOES={
   mudslug:{n:'Mudslug',show:'reveal',lvl:1,hp:8,atk:2,def:0,spd:3,xp:12,drop:['goo',1,1],ember:.06,shiny:[.15,1,1]},
   thornback:{n:'Thornback',show:'gloop',lvl:6,hp:28,atk:4,def:4,spd:2.6,xp:30,drop:['thorn',1,2],ember:.09,shiny:[.25,1,2],spines:1,board:{hp:50,atk:8}},
-  grubcrab:{n:'Grubcrab',show:'thornback',lvl:12,hp:60,atk:8,def:10,spd:2.4,xp:65,drop:['chitin',1,2],ember:.14,shiny:[.35,1,3]},
+  grubcrab:{n:'Grubcrab',show:'thornback',lvl:12,hp:60,atk:8,def:10,spd:2.4,xp:65,drop:['chitin',1,2],ember:.14,shiny:[.35,1,3],board:{hp:75,atk:11}},
   bramblewolf:{n:'Bramblewolf',lvl:18,hp:85,atk:11,def:16,spd:1.9,xp:120,drop:['pelt',1,1],ember:.12,shiny:[.45,2,4]},
   rotstump:{n:'Rotstump',lvl:22,hp:140,atk:13,def:24,spd:3,xp:170,drop:['heartwood',1,2],ember:.15,shiny:[.5,2,5]},
   oldgnarl:{n:'Old Gnarl',lvl:30,hp:800,atk:18,def:30,spd:2.8,xp:950,drop:['gnarlheart',1,1],ember:1,shiny:[1,15,30],boss:1,resp:120},

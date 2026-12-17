@@ -58,24 +58,28 @@ function nextNeed(item,qty=1,d=0){const have=S.bag[item]||0;if(have>=qty)return 
   if(nodes.length){const sk=NODES[nodes[0]].skill,k=nodes.find(k=>lv(sk)>=NODES[k].lvl);
     return k?{t:`${GVERB[sk]} ${gPl(I.n,qty)}${pr}`,go:{sk},node:k}:levelNeed(sk,NODES[nodes[0]].lvl,d+1)}
   const rf=recipeFor(item);if(rf){const r=rf.r,sk=r.skill;if(lv(sk)<r.lvl)return levelNeed(sk,r.lvl,d+1);
-    if(hasInputs(r))return{t:`${GVERB[sk]} ${I.gear?'a ':''}${gPl(I.n,qty)}${pr}`,go:{sk},rec:r.id};
-    const batches=Math.ceil((qty-have)/r.out[item]);for(const[k,q]of Object.entries(r.in))if(!has(k,q))return nextNeed(k,q*batches,d+1)}
+    const batches=Math.ceil((qty-have)/r.out[item]);
+    if(hasInputs(r))return keepRun(r,batches,d)||{t:`${GVERB[sk]} ${I.gear?'a ':''}${gPl(I.n,qty)}${pr}`,go:{sk},rec:r.id};
+    for(const[k,q]of Object.entries(r.in))if(!has(k,q))return nextNeed(k,q*batches,d+1)}
   const foes=Object.keys(FOES).filter(k=>FOES[k].drop[0]===item&&placeList().includes(foePlace(k))&&foeShown(k)).sort((a,b)=>FOES[a].lvl-FOES[b].lvl);
   if(foes.length)return{t:`Hunt ${FOES[foes[0]].n}s for ${gPl(I.n,qty)}${pr}`,go:{sheet:'hunt'},foe:foes[0]};
   if(item==='ember'){const f=Object.keys(FOES).filter(k=>FOES[k].ember&&!FOES[k].boss&&placeList().includes(foePlace(k))&&foeShown(k)).sort((a,b)=>FOES[b].ember-FOES[a].ember)[0];
     if(f)return{t:`Hunt ${FOES[f].n}s for ${gPl(I.n,qty)}${pr}`,go:{sheet:'hunt'},foe:f}}
   if(item==='shiny')return{t:`Earn Shinies on the Bounty Board${pr}`,go:{sheet:'play'},ui:'#playBtn'};
   return{t:`Find ${I.n}${pr}`,go:{sheet:'map'}}}
+// Runs (phase 4 follow-up): while you work at a step of a recipe's chain (gathering its ore, smelting its bars), the
+// goal keeps you at that step until there is enough for n batches of the recipe, at any depth, instead of flipping
+// ore, bar, cog after every batch. Idle, the goal is the first thing you can do now. runN: batches to the level, up to 10.
+const onTask=g=>!!(g&&task&&((g.node&&task.type==='gather'&&task.obj.kind===g.node)||(g.rec&&task.type==='refine'&&task.rec.id===g.rec)));
+function keepRun(r,n,d){if(!task||n<2||d>8)return null;for(const[k,q]of Object.entries(r.in))if(!has(k,q*n)){const g=nextNeed(k,q*n,d+1);if(onTask(g))return forWhat(g,Object.keys(r.out)[0])}return null}
+const runN=(sk,L,r)=>Math.max(1,Math.min(10,Math.ceil((XPT[L]-(S.xp[sk]||0))/r.xp)));
 // levelNeed(skill, level): train toward it on the best thing you can do now (or fetch what that needs).
 function levelNeed(sk,L,d=0){if(lv(sk)>=L)return null;const t=`Train ${SKILLS[sk].n} to ${L} · Lv ${lv(sk)}`;
   if(GATHER.has(sk)){const k=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&!nodeHidden(k)&&lv(sk)>=NODES[k].lvl).sort((a,b)=>NODES[b].xp-NODES[a].xp)[0];
     return k?{t,go:{sk},node:k}:{t,go:{sk}}}
   const st=STATION_OF[sk];if(st){const rl=h=>RECIPES[st].filter(r=>!h(r)&&lv(sk)>=r.lvl);let rs=rl(recHidden);if(!rs.length)rs=rl(recHiddenBase);/* the guide's hidden rows only if nothing else trains it */const ok=rs.filter(hasInputs).sort((a,b)=>b.xp-a.xp)[0];
-    if(ok){// while gathering an input for it, keep at it until there is enough for a good run (up to 10 batches), not one
-      const n=Math.min(10,Math.ceil((XPT[L]-(S.xp[sk]||0))/ok.xp)),it=task&&task.type==='gather'&&NODES[task.obj.kind].item,q=it&&ok.in[it];
-      if(q&&n>1&&!has(it,q*n)){const g=nextNeed(it,q*n,d+1);if(g&&g.node===task.obj.kind)return forWhat(g,Object.keys(ok.out)[0])}
-      return{t,go:{sk},rec:ok.id}}const r=rs.sort((a,b)=>a.lvl-b.lvl)[0];
-    if(r&&d<8)for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q,d+1),Object.keys(r.out)[0]);return{t,go:{sk}}}
+    if(ok)return keepRun(ok,runN(sk,L,ok),d)||{t,go:{sk},rec:ok.id};const r=rs.sort((a,b)=>a.lvl-b.lvl)[0];
+    if(r&&d<8){const n=runN(sk,L,r);for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q*n,d+1),Object.keys(r.out)[0])}return{t,go:{sk}}}
   return{t,go:{sheet:'hunt'}}}
 // A goal for "have qty items" that names the step itself when the next action is the step's own row, and says what
 // for when it chains back ("Chop Twiglogs for Twig Planks · 1/8").
@@ -94,7 +98,7 @@ function guideGoal(st){const d=st.done;
   if(d.got){const[k,q]=d.got;return stepNeed(st,k,(S.bag[k]||0)+q-(S.got[k]||0))}
   if(d.own)return stepNeed(st,d.own,1);
   if(d.lv){const L=levelNeed(d.lv[0],d.lv[1]);if(st.rec){const r=RECIPES[STATION_OF[d.lv[0]]].find(r=>r.id===st.rec);if(r&&lv(d.lv[0])>=r.lvl){
-    if(hasInputs(r))return{t:st.t+` · Lv ${lv(d.lv[0])}`,go:{sk:d.lv[0]},rec:r.id};for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q),st.rec)}}return L}
+    const n=runN(d.lv[0],d.lv[1],r);if(hasInputs(r))return keepRun(r,n,0)||{t:st.t+` · Lv ${lv(d.lv[0])}`,go:{sk:d.lv[0]},rec:r.id};for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q*n),st.rec)}}return L}
   if(d.beaten){// the first real fight: bring Gloop (his Bubble Shield) if the party is full without him (phase 4 playtest)
     if(st.id==='h3'&&S.grubs.includes('gloop')&&!inParty('gloop'))return{t:'Bring Gloop: swap him into your party',go:{sheet:'gruglins'},swap:'gloop',ui:'#grubBtn'};
     return{t:st.t,go:{sheet:'hunt'},foe:d.beaten}}
@@ -216,7 +220,10 @@ function vGoalPin(g){GPIN.on=false;const h=goalSpot();if(!h)return;const top=pin
 // The goal right after a refining task stops for want of an input (STOPG, cleared when a task starts): the missing
 // input, through the resolver ("Chop Twiglogs for Twig Planks"). It also shows as the away summary's Next.
 let STOPG=null;
-function stopGoal(){if(task||!STOPG)return null;for(const[k,q]of Object.entries(STOPG.in))if(!has(k,q)){const g=nextNeed(k,q);if(g)return forWhat(g,Object.keys(STOPG.out)[0])}STOPG=null;return null}
+// A run of a middle step (bars for cogs) that ends with its output ready for the next step gives no stop goal: the
+// chain moves on (phase 4 follow-up).
+function stopGoal(){if(task||!STOPG)return null;const out=Object.keys(STOPG.out)[0];
+  if(Object.values(RECIPES).some(l=>l.some(r=>r.in[out]&&!recHidden(r)&&lv(r.skill)>=r.lvl&&hasInputs(r)))){STOPG=null;return null}for(const[k,q]of Object.entries(STOPG.in))if(!has(k,q)){const g=nextNeed(k,q);if(g)return forWhat(g,Object.keys(STOPG.out)[0])}STOPG=null;return null}
 
 // After a faint (an idle fight or a lost battle board), for 3 minutes or until it is done, the goal is one recovery
 // step, picked once in this order: food (fewer than 3), a fighting gear piece you can make, Guard style, an easier

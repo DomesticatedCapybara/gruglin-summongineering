@@ -153,6 +153,21 @@ fight's hp 28 (board 98), atk 4 to `board:{hp:50,atk:8}` (board 175):
 
 "Before" already counts eating on boards (new in v1.26; before that food did nothing on a board). A lost board costs
 only the food eaten and gives the faint recovery goal. Knock-on: none for idle Thornback hunting or delves (they keep
-hp 28, atk 4); the Grubcrab (hp 60, board 210, atk 8, level 12) is now closer to the first Thornback than before, so
-check it when the Grubcrab step is next tuned.
+hp 28, atk 4).
+
+## Grubcrab board (v1.27)
+
+The Grubcrab shows once a Thornback is beaten. On its idle numbers (hp 60, board 210, atk 8, def 10) its board was no
+harder than the tuned Thornback, so it got `board:{hp:75,atk:11}` (board 263). Idle Grubcrab hunting and delves keep
+hp 60, atk 8. `?only=hunt&foe=grubcrab&runs=40`, wins with the full kit (Shiv, Buckler, 5 Roast Mudfish, Clonk and Gloop)
+and bare-handed, at levels (attack, strength, defense, vitality) from right after the first Thornback onwards:
+
+| Levels | Thornback, full kit | Grubcrab before, full kit / bare | Grubcrab after, full kit / bare |
+| --- | --- | --- | --- |
+| 3, 2, 2, 2 | 85% | 93% / 15% | 45% / 0% |
+| 5, 3, 3, 4 | 95% | 95% / 33% | 60% / 30% |
+| 7, 4, 4, 5 | - | 98% / 68% | 57% / 5% |
+
+40 boards a row is noisy (a second run with `&tb=75,11` gave 30%, 60% and 75% with the full kit): read it as "about
+even with the kit a few levels on, a stretch right after the first Thornback, poor bare-handed".
 

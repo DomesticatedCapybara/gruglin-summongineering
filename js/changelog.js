@@ -6,6 +6,10 @@
 // is left out, and an entry with no line left is skipped, so new players never read ahead.
 'use strict';
 const CHANGELOG=[
+  {v:'1.27',d:'2026-12-17',t:'Steady work',n:[
+    'Goals that need several steps (ore into bars into parts) now let you finish a proper run of each step before moving on, instead of switching after every batch.',
+    'Grubcrabs on battle boards are tougher now, a real step up: bring your best gear, food and spirits. Losing still costs nothing.',
+  ]},
   {v:'1.26',d:'2026-12-17',t:'Hearty helpings',n:[
     'A new cozy dish: Grubroot Hash, cooked from Grubroot and Mudfish. It heals more than Roast Mudfish.',
     'When a goal sends you out gathering to train a skill, it lets you gather enough for a proper run instead of switching after every catch.',

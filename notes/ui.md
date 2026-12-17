@@ -125,7 +125,13 @@ pulses a button.
   - **The Hash step (co2)** works now that Grubroot Hash exists (Cooking 5; data.js).
   - **Gathering for a level:** `levelNeed` for a refining skill, while you gather an input of the recipe it would send
     you to, keeps the goal on gathering until there is enough for a run (up to 10 batches, never past the level), so
-    the goal no longer flips to the recipe after each catch. Chains two steps deep (ore, bars, cogs) still flip.
+    the goal no longer flips to the recipe after each catch.
+  - **Runs at any depth (v1.27):** `keepRun(r, n)` (used by `nextNeed`, `levelNeed` and a level step with a `rec`):
+    while the current task is a step of r's chain (`onTask`: mining its ore, smelting its bars), the goal stays on that
+    step until there is enough for n batches of r (`runN`: batches to the level, up to 10). Idle, the goal is the
+    first thing you can do now. `levelNeed` with nothing makeable fetches inputs for a run, not one batch. `stopGoal`
+    gives nothing when the stopped recipe's output can go straight into a makeable recipe (the chain moves on).
+    Tinkering 1 to 6 on a fresh save: 96 goal flips before, 13 after (test "guide runs", cap 16).
   - **Bring Gloop:** at the first Thornback (h3), if Gloop is called but not in a full party, the goal is "Bring Gloop:
     swap him into your party" (`swap:'gloop'`, Go opens Gruglins). His card there gets the goal outline and a "Swap in
     for Chopsy" button (Chopsy if in the party, else the first slot; `data-b`), and the toast says who goes to work.

@@ -2392,6 +2392,27 @@ async function run() {
         G.S.bag.mudfish = 10; g = W.eval('levelNeed("cooking",5)'); expect(g.rec === 'roastfish', 'a full run does not send you to cook: ' + g.t);
       } finally { W.eval('if(task)stopTask()'); useS(s0); W.updateHUD(); }
     });
+    await check('guide runs: Tinkering 1 to 6 on a fresh save walks ore, bars, cogs in runs (few goal flips, never one batch each)', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.intro = true; G.S.guide.step = 'h0'; G.S.grubs = ['chopsy', 'clonk']; G.S.party = ['chopsy', 'clonk'];
+        Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, mudfish: 5, roastfish: 5, grubhash: 1, chatchet: 1, cpick: 1 });
+        G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, burrow: 1 }; G.S.bag = {}; G.S.xp.tinker = 0;
+        // Follow the goal one action at a time (a catch, a batch); a refining task stops when its inputs run out.
+        const r = W.eval(`(()=>{if(task)stopTask();STOPG=null;const keys=[];let last=null,flips=0;
+          for(let i=0;i<3000&&lv('tinker')<6;i++){
+            if(S.bag.shiv&&S.guide.step==='h0'){S.guide.step='g1';S.beaten={mudslug:1};S.got.goo=6;S.grubs.push('gloop')}
+            const g=currentGoal(),key=g.node?'n:'+g.node:g.rec?'r:'+g.rec:null;if(!key)return{stuck:g.t,keys};
+            if(key!==last){keys.push(key);if(last)flips++;last=key}
+            if(g.node){trainNode(g.node);const it=NODES[g.node].item;S.bag[it]=(S.bag[it]||0)+1;S.got[it]=(S.got[it]||0)+1;addXP(NODES[g.node].skill,NODES[g.node].xp)}
+            else{const st=Object.keys(RECIPES).find(s=>RECIPES[s].some(x=>x.id===g.rec)),rc=RECIPES[st].find(x=>x.id===g.rec);trainRecipe(st,rc.id);
+              for(const[k,q]of Object.entries(rc.in))S.bag[k]-=q;for(const[k,q]of Object.entries(rc.out)){S.bag[k]=(S.bag[k]||0)+q;S.got[k]=(S.got[k]||0)+q}addXP(rc.skill,rc.xp);
+              if(!hasInputs(rc)){stopTask();STOPG=rc}}}
+          return{lv:lv('tinker'),flips,keys}})()`);
+        expect(!r.stuck && r.lv >= 6, 'the walk got stuck: ' + JSON.stringify(r));
+        expect(r.flips <= 16, 'the goal flips ' + r.flips + ' times (was 96 before runs): ' + r.keys.join(' '));
+      } finally { W.eval('if(task)stopTask();STOPG=null'); useS(s0); W.updateHUD(); }
+    });
     await check('guide payoff: before the first Thornback, a full party without Gloop gets a goal to swap him in (one tap on the Gruglins page)', () => {
       const s0 = JSON.parse(JSON.stringify(G.S));
       try {
@@ -2429,6 +2450,11 @@ async function run() {
         expect(bare <= .4, 'bare-handed wins too often: ' + bare); expect(kit >= .6, 'the kit does not win often enough: ' + kit); expect(kit - bare >= .35, 'the kit makes too little difference');
         expect(G.FOES.thornback.hp === 28 && G.FOES.thornback.atk === 4, 'the idle Thornback changed');
       } finally { W.Math.random = R0; useS(s0); W.updateHUD(); }
+    });
+    await check('guide runs: the Grubcrab board steps up clearly from the first Thornback (sim: attack 5, full kit about 60%); the idle Grubcrab is unchanged', () => {
+      const t = G.FOES.thornback, c = G.FOES.grubcrab, tb = { ...t, ...t.board }, cb = { ...c, ...c.board };
+      expect(cb.hp >= tb.hp * 1.4 && cb.atk > tb.atk && cb.def > tb.def, 'the Grubcrab board is no step up: ' + JSON.stringify([tb, cb]));
+      expect(c.hp === 60 && c.atk === 8 && c.def === 10, 'the idle Grubcrab changed');
     });
   }
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
