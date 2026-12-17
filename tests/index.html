@@ -1500,6 +1500,9 @@ async function run() {
         // the hub, tray open and folded: the folded tray leaves the village 55% or more of the height
         W.eval('trayOpen=true;trayKey="";renderTray()'); W.updateHUD(); G.hubRender();
         fits(tag + ' hub', '#top,#pcard,#action,#goal,#bottom,#botrow,#tray,#trayB,#menu,#menu button,.skc');
+        // every skill at the top level: two-digit levels still fit every chip and tray row
+        const xp0 = JSON.stringify(G.S.xp); try { for (const k in G.S.xp) G.S.xp[k] = W.eval('XPT[MAXL]'); W.eval('trayOpen=true;trayKey="";renderTray()'); expect(d.querySelector('.skc b').textContent.length >= 2, tag + ': the tray shows no two-digit level');
+          fits(tag + ' hub, every skill at level ' + W.eval('MAXL'), '#tray,#trayB,.grp,.chips,.skc,.skc .nm'); } finally { Object.assign(G.S.xp, JSON.parse(xp0)); W.eval('trayKey="";renderTray()'); }
         const share = () => (d.getElementById('bottom').getBoundingClientRect().top - d.getElementById('top').getBoundingClientRect().bottom) / app().height;
         const open = share(); W.eval('trayOpen=false;trayKey="";renderTray()'); G.hubRender(); const shut = share();
         expect(shut >= 0.55, tag + ': the folded tray leaves the village ' + Math.round(shut * 100) + '%');

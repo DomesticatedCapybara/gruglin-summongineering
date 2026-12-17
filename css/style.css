@@ -218,13 +218,14 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 #ntc .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntc small{display:block;font-size:10px;color:var(--mute);font-weight:700}
 #ntc .btn{padding:6px 12px;font-size:13px}
 .grp{margin-bottom:5px}.grp h5{margin:0 0 3px 2px;font-size:10px;letter-spacing:.8px;color:var(--mute);font-weight:800;text-transform:uppercase}
-.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .skc{position:relative;display:flex;align-items:center;gap:5px;height:36px;border-radius:11px;border:1px solid rgba(241,234,210,.16);background:rgba(42,59,47,.95);padding:0 6px 4px;text-align:left}
 .skc i{font-style:normal;font-size:17px}.skc b{font-size:15px;font-weight:900;color:var(--ink)}.skc .nm{font-size:11px;font-weight:800;color:var(--mute);white-space:nowrap}
 .skc .xb{position:absolute;left:6px;right:6px;bottom:4px;height:4px;border-radius:9px;background:rgba(0,0,0,.5);overflow:hidden}
 .skc .xb>u{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
 .skc.tr{border:2px solid var(--ink);background:#3a4f3e}.skc.tr::after{content:'▶';position:absolute;right:5px;top:3px;font-size:9px;color:var(--ink)}
-.grp:last-child .chips{grid-template-columns:1fr}
+.grp:last-child .chips{grid-template-columns:minmax(0,1fr)}
+.skc{min-width:0}.skc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}.skc .ico{flex:none}
 #tip{bottom:calc(84px + var(--sb))}
 #sheet{bottom:calc(74px + var(--sb));border-bottom:1px solid var(--line);border-radius:20px;padding-bottom:0;max-height:min(70%,640px)}
 #sheet.page{top:calc(58px + var(--st));max-height:none}
@@ -280,6 +281,8 @@ body.short #trayB{max-height:104px;overflow-y:auto;touch-action:pan-y;-webkit-ov
 body.short .grp{margin-bottom:3px}body.short .grp h5{font-size:9px;margin-bottom:2px}body.short .skc{height:34px}
 body.short.broad #tray:not(.shut) #trayB{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 body.short.broad .skc{padding:0 4px 4px;gap:3px}body.short.broad .skc i{font-size:15px}
+/* two columns of four chips at 466 wide: about 49 px a chip, so two-digit levels tighten to fit */
+body.short.broad .chips{gap:3px}body.short.broad .skc{padding:0 3px 4px;gap:2px}body.short.broad .skc b{font-size:14px;letter-spacing:-.3px}
 /* short: the tip note is one line above the tray (tap for the rest), so it never covers the chips */
 body.short #tip:not(.top){bottom:calc(var(--tray,150px) + 16px);width:min(300px,calc(100% - 20px));max-height:calc(100% - var(--tray,150px) - 80px);overflow-y:auto}
 body.short #tip p{-webkit-line-clamp:1;margin:3px 0 6px}body.short #tip.open p{display:block;-webkit-line-clamp:unset}

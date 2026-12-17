@@ -239,6 +239,10 @@ G7 block in `css/style.css`, before the tactile kit.
   rest scrolls with `touch-action: pan-y`); with `broad` two groups share a row, so all four fit. The tip note sits
   above the tray (`--tray`, set on `#app` by `vLayout` in `js/hub.js`: how far the tray reaches up) as one line, and
   `feelTipShown` marks it `long` so a tap opens the rest.
+- **Short and broad (466 wide):** two columns of four chips leave about 49 px a chip, so `.chips` gap 3 px, chip
+  padding 3 px and a 14 px level number make two-digit levels fit. Chip grids use `minmax(0,1fr)` and `.skc` has
+  `min-width:0`, so a chip can never push its row wider; the Summongineering name ellipsizes. The G7 test sets every
+  skill to `MAXL` and checks no chip or tray row overflows.
 - **Narrow:** `#action` is the task icon (`data-ic`) in a conic progress ring (`--p`), no text; the level card says
   "Lv" for "Level" (`.lvw` / `.lvs`); skill and Hunt rows wrap their buttons under the name; tray chips shrink.
 - **Preview frames** (Settings): Duo open (1.42, its 1878x2670 inner screen), Duo closed 466x590 and 466x678, Narrow
