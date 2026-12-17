@@ -444,7 +444,7 @@ function bOpen(sess){closeSheet(bTrBefore(sess));sess.stat={fired:0,maxCas:0,el:
 let wakeL=null;function wake(on){try{if(on&&navigator.wakeLock&&!wakeL)navigator.wakeLock.request('screen').then(l=>wakeL=l).catch(()=>{});else if(!on&&wakeL){wakeL.release().catch(()=>{});wakeL=null}}catch(e){}}
 function bClose(){const was=B;wake(false);B=null;bTrOut(was);dirtyUI=true;if(was&&was.delve)delveAfterBoard(was);save()}
 const bDmgT=()=>1+maxHit()*.32;
-function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,dir:-1,seed:1,eng:true,cnt:0};const every=2;
+function openBattle(kind){const F0=FOES[kind],F=F0.board&&!D?Object.assign({},F0,F0.board):F0;/* Hunt board numbers (data.js) */const fake={kind,F,flash:0,bump:0,dir:-1,seed:1,eng:true,cnt:0};const every=2;
   const mh=maxHP();bOpen({mode:'battle',kind,F,fake,ehp:Math.round(F.hp*(F.boss?2.2:3.5)),every,until:every,php:mh,pmax:mh,block:0,atkN:0,
     onClear(counts,cas,fired){const mult=1+cas*.3+fired*.15;let dmg=0,heal=0,blk=0,wk=0,rs=0;const dt=bDmgT();
       for(const[e,n]of Object.entries(counts)){const m=bElMult(e);if(m>1)wk+=n;else if(m<1)rs+=n;if(e==='moss')heal+=n*(1+lv('vitality')*.3)*m;else dmg+=n*dt*(e==='spark'?2:1)*m;if(e==='stone')blk+=n*(.6+pDef()*.08)}
@@ -457,7 +457,7 @@ function openBattle(kind){const F=FOES[kind];const fake={kind,F,flash:0,bump:0,d
       if(heal>0&&B.php<B.pmax){const h0=B.php;B.php=Math.min(B.pmax,B.php+heal);fxLaunch(at(e=>e==='moss'),'hp','heart',B.php-h0,'p',{label:`+${B.php-h0} ❤`,col:'#9fe06a'})}
       if(blk>0){const b0=B.block;B.block=Math.min(B.pmax,B.block+blk);if(B.block>b0)fxLaunch(at(e=>e==='stone'),'block','shield',B.block-b0,'b',{label:`+${B.block-b0} 🛡`,col:'#bfe0ff',delay:.05})}
       bCharge(counts);if(B.ehp<=0)bWon();bHUD()},
-    onTurn(){if(B.won){bKO();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}if(B.php<=0)bLose();else if(B.skirm&&B.moves>=B.skirm)dSkirmEnd();bHUD()}});
+    onTurn(){if(B.won){bKO();return}B.until--;if(B.until<=0){B.until=B.every;bEnemyAttack()}bEat();if(B.php<=0)bLose();else if(B.skirm&&B.moves>=B.skirm)dSkirmEnd();bHUD()}});
   tip('battle');tip('foeread')}
 function bCharge(counts){const cl=B.clr||[];for(const g of S.party){const e=GEL[g],old=B.charge[g]||0;B.charge[g]=Math.min(1,old+((counts[e]||0)*.11+(counts.spark||0)*.04)*pm(g));const d=B.charge[g]-old;
     if(d>0)fxLaunch(cl.filter(x=>x[2]===e||x[2]==='spark').map(x=>[x[0],x[1],'']),'sp:'+g,'mote',d,'ch',{g,col:ELC[e][0],max:4,delay:.06})}}
@@ -503,6 +503,10 @@ function bEnemyAttack(){const F=B.F;B.atkN++;B.bumpT=.25;B.lunge=.4;let dmg;
   let blocked=0;if(dmg>0&&B.block>0){blocked=Math.min(B.block,dmg);B.block-=blocked;dmg-=blocked;B.clang=.55;sfx('clang');bFloat('CLANG! 🛡 '+blocked,3,BN-.6,'#bfe0ff',dmg<=0)}
   B.php-=dmg;if(dmg>0){B.tookDmg=1;B.hurt=.35;sfx('hurt');B.slash={t:0,dmg};B.edge=bCalm()?0:Math.min(1,.45+dmg/B.pmax*2.2);B.stop=Math.max(B.stop||0,Math.min(.1,.04+dmg/B.pmax*.2));bFloat('-'+dmg,1,BN-.6,'#ff6a4d',1)}else if(!blocked)bFloat('miss',3,1,'#cfd');
   bTrick(F.boss&&B.atkN%4===0)}
+// Food on Hunt boards (guide phase 4): below 45% HP you eat your best food from the Bag, one a move, as in idle fights
+// (the food tip: "Food in your Bag heals you automatically mid-fight"). Not in delves: their HP and springs are their own.
+function bEat(){if(B.mode!=='battle'||B.delve||B.php<=0||B.php>=B.pmax*.45)return;const k=Object.keys(ITEMS).filter(k=>ITEMS[k].heal&&has(k)).sort((a,b)=>ITEMS[b].heal-ITEMS[a].heal)[0];if(!k)return;
+  take(k);const h0=B.php;B.php=Math.min(B.pmax,B.php+healOf(k));B.ate=(B.ate||0)+1;sfx('eat');bFloat(`${ITEMS[k].i} +${B.php-h0} ❤`,1,BN-1.6,'#9fe06a',1)}
 function bUseSpirit(g){if(!B||B.done||B.rushing||(B.charge[g]||0)<1||B.phase!=='idle')return;const e=emp(g);B.charge[g]=0;B.ready[g]=0;sfx('active');sfx('whoosh');B.flashSp=g;
   const from=B.L&&fxTargets()['sp:'+g];B.stop=Math.max(B.stop||0,.08);B.shake=Math.max(B.shake,.25);bFloat(GRUBS[g].act.n+'!',3,BN/2-1.6,'#fff3c0',1);
   if(from&&!S.set.lite)for(let k=0;k<14;k++){const a=k/14*Math.PI*2;B.fxp.push({x:from[0],y:from[1],vx:Math.cos(a)*160,vy:Math.sin(a)*160-40,t:0,life:.45,col:'#ffe27a'})}

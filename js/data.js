@@ -16,7 +16,7 @@ const ITEMS={
   goo:{n:'Slug Goo',i:'💧',c:'#6a5a35'},thorn:{n:'Thornback Spine',i:'🌵',c:'#556b2f'},chitin:{n:'Grubcrab Chitin',i:'🦀',c:'#a8452f'},ember:{n:'Summoning Ember',i:'✨',c:'#7a3fb0'},
   copperbar:{n:'Copper Bar',i:'🧱',c:'#c27a40'},ironbar:{n:'Iron Bar',i:'🧱',c:'#7d8796'},
   twigplank:{n:'Twig Plank',i:'🪚',c:'#b08a58'},mossplank:{n:'Mossy Plank',i:'🪚',c:'#5f8a46'},glowplank:{n:'Glowcap Plank',i:'🪚',c:'#3a9a95'},
-  roastfish:{n:'Roast Mudfish',i:'🍢',c:'#a3683a',heal:6},grilledeel:{n:'Grilled Eel',i:'🍖',c:'#8a4a2a',heal:14},rootstew:{n:'Root Stew',i:'🍲',c:'#9a5a2a',heal:22},
+  roastfish:{n:'Roast Mudfish',i:'🍢',c:'#a3683a',heal:6},grubhash:{n:'Grubroot Hash',i:'🥘',c:'#b8743a',heal:10},grilledeel:{n:'Grilled Eel',i:'🍖',c:'#8a4a2a',heal:14},rootstew:{n:'Root Stew',i:'🍲',c:'#9a5a2a',heal:22},
   grubcharm:{n:'Grubcharm',i:'🧿',c:'#5a3f8c'},thornsigil:{n:'Thornsigil',i:'🔱',c:'#4a3f8c'},embercore:{n:'Ember Core',i:'🔥',c:'#8c3f7a'},cogs:{n:'Copper Cogs',i:'⚙️',c:'#8a6a3a'},
   scrap:{n:'Scrap',i:'🔩',c:'#6a6a72'},shiny:{n:'Shinies',i:'🪙',c:'#b08a2a'},
   elderlog:{n:'Elderroot Log',i:'🪵',c:'#5a3a5a'},elderplank:{n:'Elderroot Plank',i:'🪚',c:'#6a4a6a'},
@@ -91,6 +91,7 @@ const RECIPES={
   ],
   cookpot:[
     {id:'roastfish',skill:'cooking',lvl:1,t:2.5,xp:8,in:{mudfish:1},out:{roastfish:1}},
+    {id:'grubhash',skill:'cooking',lvl:5,t:3,xp:12,in:{grubroot:2,mudfish:1},out:{grubhash:1}},
     {id:'grilledeel',skill:'cooking',lvl:10,t:3.2,xp:18,in:{pondeel:1},out:{grilledeel:1}},
     {id:'rootstew',skill:'cooking',lvl:12,t:4,xp:26,in:{grubroot:1,mudfish:1,sporecap:1},out:{rootstew:1}},
     {id:'smokedtrout',skill:'cooking',lvl:20,t:3.6,xp:30,in:{gloomtrout:1},out:{smokedtrout:1}},
@@ -129,9 +130,11 @@ const RECIPES={
 };
 // show (PLAN_guide.md D4): when a guided player first sees the foe: 'reveal' (the combat reveal), 'gloop' (once
 // Gloop is called) or a foe key (once that foe is beaten). guideOff() shows every foe (js/guide.js foeShown).
+// board: a Hunt battle board's numbers where they differ from the idle fight (not in delves, which have their own).
+// The Thornback's are tuned with tests/sim.html ?only=hunt (PLAN_guide.md phase 4, notes/board.md "First Thornback").
 const FOES={
   mudslug:{n:'Mudslug',show:'reveal',lvl:1,hp:8,atk:2,def:0,spd:3,xp:12,drop:['goo',1,1],ember:.06,shiny:[.15,1,1]},
-  thornback:{n:'Thornback',show:'gloop',lvl:6,hp:28,atk:4,def:4,spd:2.6,xp:30,drop:['thorn',1,2],ember:.09,shiny:[.25,1,2],spines:1},
+  thornback:{n:'Thornback',show:'gloop',lvl:6,hp:28,atk:4,def:4,spd:2.6,xp:30,drop:['thorn',1,2],ember:.09,shiny:[.25,1,2],spines:1,board:{hp:50,atk:8}},
   grubcrab:{n:'Grubcrab',show:'thornback',lvl:12,hp:60,atk:8,def:10,spd:2.4,xp:65,drop:['chitin',1,2],ember:.14,shiny:[.35,1,3]},
   bramblewolf:{n:'Bramblewolf',lvl:18,hp:85,atk:11,def:16,spd:1.9,xp:120,drop:['pelt',1,1],ember:.12,shiny:[.45,2,4]},
   rotstump:{n:'Rotstump',lvl:22,hp:140,atk:13,def:24,spd:3,xp:170,drop:['heartwood',1,2],ember:.15,shiny:[.5,2,5]},

@@ -80,7 +80,7 @@ pulses a button.
     resolver's `recipeFor` uses `recHiddenBase`, and `levelNeed` falls back to it when the guide leaves no recipe.
   - **Spirit cards:** `spiritHinted(g)` (a hidden cost item, or a hidden word in its texts) shows the Summoning page's
     next spirit as a silhouette with "Not yet. Follow your goal." Called spirits show as before.
-  - The reveal *moment* (banner, sound, view swing) is phase 4; here things simply appear.
+  - The reveal *moment* (banner, sound, view swing) is phase 4 (below).
 - **Voices and pointers (phase 3, v1.25, the end of `js/guide.js`):**
   - **Voices** (choice C1): a step's `who`/`line` (text, or `n=>text` when it says your name; `n` is `''` with no name)
     shows as tip `v_<step>` through the one queue: `tip()` accepts it (`voiceStep`), `pumpTips` shows `voiceTip(id)`
@@ -110,6 +110,25 @@ pulses a button.
     beats what you wear (never one whose path is a hunt); else Guard style (Go opens Hunt and pulses the Guard button);
     else "Warm up on Mudslugs first" (the highest beaten easier foe); else 3 more food. `faintGoal()` comes first in
     `currentGoal` for 3 minutes or until the step is done. The `faint` tip is unchanged.
+- **The payoff (phase 4, v1.26, the end of `js/guide.js`):**
+  - **The reveal moment:** when Hunt first shows for a guided player in this session (`guideSync` sets `S.guide.rv=1`;
+    a save loaded with Hunt already shown, an old save or Guide off never gets it), `revealPump()` (from `updateHUD`)
+    waits for the village (no page, board, delve, card, level-up, banner or repair moment due) and plays it once
+    (`rv=2`): the view swings to the Moss Garden (`GSLUG`, placed between the banner and the voice note), the
+    `squelch` sound and the banner "Something is nibbling the Moss Garden!" / "A Mudslug: slow, soft and very hungry.",
+    then Clonk's voice `v_reveal` ("Hmm-hmm… a Mudslug, munching the moss in the garden. Slow and soft. Get ready, and
+    we'll shoo it!"; `voiceStep` knows it). Calm: no swing, just the banner and the sound.
+  - **The garden Mudslug:** from the moment until the first Mudslug win (`gardenSlug()`), a Mudslug nibbles by the Moss
+    Garden in the village (`hubRender`, 1.3x, a little bob; still in Calm). Its tap (`act.slug`) squelches and opens
+    Hunt, and a Mudslug goal's pin points at it (`goalSpot`). The Hunt page's Mudslug row says "A garden pest: slow,
+    soft and easy to shoo." until it is beaten.
+  - **The Hash step (co2)** works now that Grubroot Hash exists (Cooking 5; data.js).
+  - **Gathering for a level:** `levelNeed` for a refining skill, while you gather an input of the recipe it would send
+    you to, keeps the goal on gathering until there is enough for a run (up to 10 batches, never past the level), so
+    the goal no longer flips to the recipe after each catch. Chains two steps deep (ore, bars, cogs) still flip.
+  - **Bring Gloop:** at the first Thornback (h3), if Gloop is called but not in a full party, the goal is "Bring Gloop:
+    swap him into your party" (`swap:'gloop'`, Go opens Gruglins). His card there gets the goal outline and a "Swap in
+    for Chopsy" button (Chopsy if in the party, else the first slot; `data-b`), and the toast says who goes to work.
 
 No tip or goal may say walk or tap the tree (a test checks).
 

@@ -33,6 +33,8 @@ function sfx(k,a){if(k==='tap'){if(performance.now()-uiTapT>150)uiTap();return} 
     [392,494,587,784].forEach((f,i)=>tone(f,.7,'triangle',.05,null,.52+i*.07));tone(1568,.5,'sine',.02,null,.8);break;
   case'upgrade':for(let i=0;i<2;i++){tone(260,.06,'square',.04,140,i*.12);tone(100,.09,'triangle',.05,65,i*.12)}
     [523,659,784,1046,1318].forEach((f,i)=>tone(f,.45,'triangle',.05,null,.3+i*.06));tone(400,.5,'sine',.035,1600,.3);break;
+  // the combat reveal (guide phase 4): a soft wet squelch sliding down, a little pop, then a cheeky two-note wobble
+  case'squelch':tone(260,.22,'sine',.09,70);tone(140,.18,'triangle',.05,60,.04);tone(900,.05,'sine',.04,300,.22);[330,294].forEach((f,i)=>tone(f,.16,'triangle',.045,f*.92,.34+i*.14));break;
   // the delve door's reveal (D3): a low rumble, a long wooden creak sliding down, then two dark low notes
   case'door':tone(55,.9,'sine',.1,40);tone(80,.6,'triangle',.05,50,.1);tone(190,.9,'sawtooth',.025,120,.35);tone(150,.5,'square',.02,95,.9);
     [196,147].forEach((f,i)=>tone(f,.8,'triangle',.05,null,1.2+i*.25));break;

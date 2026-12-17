@@ -120,6 +120,9 @@ const ICON={
   gloomtrout(g,l){iRot(g,-.4,()=>{icoMat(g,iP(g,[[-4,-5],[1,-11],[4,-5]]),'#3a4a60',l*.7,[-4,-11,4,-5]);icoMat(g,()=>{g.beginPath();g.moveTo(-14,0);g.quadraticCurveTo(-3,-8,9,-1);g.lineTo(15,-7);g.lineTo(13,0);g.lineTo(15,7);g.lineTo(9,1);g.quadraticCurveTo(-3,8,-14,0);g.closePath()},'#4a5f78',l);
     for(const[x,y]of[[-1,-2],[3,1],[6,-1.5]])iDot(g,x,y,.9,'#d0dcf0');iDot(g,-9,-1,1.6,ICO_INK)})},
   roastfish(g,l){iTube(g,l,'#c8a070',1.8,()=>{g.beginPath();g.moveTo(-14,13);g.lineTo(14,-13)});iRot(g,-.75,()=>{g.scale(.8,.8);iFish(g,l*1.2,'#b8743a');for(const x of[-3,1,5])iLn(g,'rgba(36,22,12,.6)',1.3,[[x,-4],[x-2,4]])})},
+  grubhash(g,l){iSteam(g,[-8,-3,2],-8);icoMat(g,iR(g,7,-1,10,4.4,2.2),'#4a3a30',l*.8,[7,-1,17,3]);icoMat(g,iE(g,-3,3,12.5,8.5),'#3e3834',l);
+    icoMat(g,iE(g,-3,1.6,9.8,6),'#a8642e',l*.55,[-13,-5,7,8]);for(const[x,y,c]of[[-9,0,'#e8a050'],[-4.5,-2.5,'#d07a3a'],[0,0,'#e8a050'],[-6,3.2,'#d07a3a'],[1.6,-3.4,'#f0dcb0'],[-1.5,3.4,'#f0dcb0']])icoMat(g,iR(g,x-1.9,y-1.9,3.8,3.8,.9),c,l*.42,[x-2,y-2,x+2,y+2]);
+    for(const[x,y]of[[-11,-1.5],[3,2.2]])icoMat(g,iE(g,x,y,1.6,2.8,.5),'#6fae45',l*.4)},
   grilledeel(g,l){iTube(g,l,'#9a5a32',5,()=>{g.beginPath();for(let i=0;i<=40;i++){const t=i/40,a=t*Math.PI*2.6,r=11-t*7;g.lineTo(Math.cos(a)*r,1+Math.sin(a)*r)}});
     for(const[x,y]of[[9,-4],[-6,-8],[-10,5]])iLn(g,'rgba(36,22,12,.7)',1.2,[[x-1,y-1.4],[x+1,y+1.4]])},
   smokedtrout(g,l){iSteam(g,[-3,3,9],-7);icoMat(g,()=>{g.beginPath();g.moveTo(-14,7);g.quadraticCurveTo(-2,-8,14,-1);g.quadraticCurveTo(3,13,-14,7);g.closePath()},'#d88a4a',l);for(const x of[-6,-1,4,9])iLn(g,'rgba(255,240,220,.75)',1.1,[[x,-1+Math.abs(x)*.05],[x-2,6]])},

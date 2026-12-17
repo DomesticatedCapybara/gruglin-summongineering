@@ -14,6 +14,9 @@ It takes a few seconds. Run it after every change.
 plays real boards with the best-move bot (taking the best move 60% of the time, otherwise a random one, and spirits
 when full) and whole delves with a map bot, then prints fight and run tables. Don't run it at the same time as the test
 page: both use the test save key. The numbers it gave for D5 are in notes/delves.md "Balance (D5)".
+`?only=hunt` plays Hunt battle boards against the guide's first Thornback (`foe=`, `lv=attack,strength,defense,vitality;…`
+profiles, `tb=hp,atk` to try board numbers) with kits from bare to the full kit (Shiv, Buckler, food, Clonk and Gloop);
+notes/board.md "First Thornback" has the numbers. A game tab on `?test` uses the same key, so close it first.
 
 ## Test mode
 
@@ -169,6 +172,11 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   reveal) fighting gear. A new skill gets a NEW tag that
   opening it clears; Hunt joins the bar the same way. Guide off (after its confirm) and an old save show
   everything. The bar and tray fit with 4 and 5 buttons at 466x590 and 280x653.
+- The guide's payoff (phase 4, "guide payoff:"): the reveal plays once after co1 (banner, squelch, swing toward the
+  garden Mudslug, Clonk after the banner; waits while a page is open; Calm gets no swing) and never for an old save,
+  Guide off or a save loaded with Hunt shown; the garden Mudslug and its goal pin; Grubroot Hash's numbers, icon and
+  hiding until Cooking; the gather-for-a-run goal; the Gloop swap goal; eating on Hunt boards; and a sim check of 24
+  first-Thornback boards each way (attack 3, vitality 2): bare ≤ 40%, full kit ≥ 60%, at least 35 points apart.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

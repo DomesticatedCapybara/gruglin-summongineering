@@ -40,10 +40,10 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
     h+=`<div class="sec">Items</div>`+(ids.length?`<div class="grid">${ids.map(k=>`<button class="cell${k===bagSel?' sel':''}" data-act="bagsel" data-a="${k}">${itemChip(k)}<span data-roll="bag:${k}">${S.bag[k]}</span><small>${ITEMS[k].n}</small></button>`).join('')}</div>`:`<p class="muted">Empty. Pick a skill in the village and tap Train to start gathering.</p>`)}
   else if(sheetMode==='gruglins'){title='Gruglins';h+=`<p class="small muted" style="margin:0 2px 8px">Party slots: ${S.party.length}/${partySlots()}${partySlots()<3?' (more slots open at Summongineering 12 and 24)':''}. Spirits in your party give their passive and an active button. The rest work jobs around Hollowburrow, even while you're away. Bond grows as spirits work with you; gift Shinies to speed it up.</p>`;
     for(const g of GRUB_ORDER){const G=GRUBS[g],own=S.grubs.includes(g);
-      if(own){const ip=inParty(g);h+=`<div class="card"><div class="gcard"><img src="${portrait(g)}" alt=""><div style="flex:1;min-width:0"><div class="t">${G.n} <small>${G.title}</small></div>
+      if(own){const ip=inParty(g),full=S.party.length>=partySlots(),sw=!ip&&full&&GOAL&&GOAL.swap===g?(inParty('chopsy')?'chopsy':S.party[0]):null;h+=`<div class="card${sw?' goal':''}"><div class="gcard"><img src="${portrait(g)}" alt=""><div style="flex:1;min-width:0"><div class="t">${G.n} <small>${G.title}</small>${goalMark(!!sw)}</div>
         <p style="font-style:italic" class="muted">${G.lore}</p><p><span class="tag p">PASSIVE</span>${G.passive}${bondLv(g)>1?` <span class="muted">(+${Math.round((pm(g)-1)*100)}% from bond)</span>`:''}</p><p><span class="tag a">ACTIVE</span>${icoHTML(GRUB_AB[g],15,'bare')} <b>${G.act.n}</b>: ${actD(g)} <span class="muted">(${cdOf(g)}s)</span></p>
         <p class="small" style="color:${emp(g)?'var(--gold)':'var(--mute)'}">${emp(g)?'Empowered':'At Bond 5'}: ${empD(g)}</p>${bondBar(g)}${ip?'':`<p class="small">🛠️ ${JOBS[g].d}, every ${Math.round(JOBS[g].t/(pm(g)*(R_('neighbors')?1.25:1)))}s</p>`}
-        <div style="margin-top:8px"><button class="btn ${ip?'alt':''}" data-act="party" data-a="${g}" ${!ip&&S.party.length>=partySlots()?'disabled':''}>${ip?'Send to work':'Add to party'}</button> <button class="btn alt" data-act="gift" data-a="${g}" ${has('shiny',5)?'':'disabled'}>Gift 5 🪙</button></div></div></div></div>`}
+        <div style="margin-top:8px">${sw?`<button class="btn" data-act="party" data-a="${g}" data-b="${sw}">Swap in for ${GRUBS[sw].n}</button>`:`<button class="btn ${ip?'alt':''}" data-act="party" data-a="${g}" ${!ip&&full?'disabled':''}>${ip?'Send to work':'Add to party'}</button>`} <button class="btn alt" data-act="gift" data-a="${g}" ${has('shiny',5)?'':'disabled'}>Gift 5 🪙</button></div></div></div></div>`}
       else h+=`<div class="card"><div class="gcard"><img src="${portraitSil()}" alt=""><div><div class="t">???</div><p class="muted">A faint presence. It can be called at the Circle with Summongineering ${G.lvl}.</p></div></div></div>`}}
   else if(sheetMode==='changelog'){title="What's new";h+=changelogHTML()}
   else if(sheetMode==='settings'){title='Settings';const seg=(key,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="${S.set[key]===v?'on':''}" data-act="set" data-a="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
@@ -171,7 +171,7 @@ document.addEventListener('click',e=>{const st=e.target.closest('[data-style]');
     case'closeModal':closeModal();if(S.intro&&S.hubNews)showHubNews();break;
     case'bagsel':bagSel=a;renderSheet();break;
     case'eat':{const it=ITEMS[a];if(S.hp>=maxHP()){toast('You are already at full HP');break}take(a);const h0=S.hp;S.hp=Math.min(maxHP(),S.hp+healOf(a));sfx('eat');numPopAt(b,'+'+Math.round(S.hp-h0)+' HP','heal');renderSheet();break}
-    case'party':{if(inParty(a))S.party=S.party.filter(x=>x!==a);else if(S.party.length<partySlots())S.party.push(a);dirtyUI=true;actKey='';renderSheet();save();break}
+    case'party':{if(inParty(a))S.party=S.party.filter(x=>x!==a);else if(S.party.length<partySlots())S.party.push(a);else if(b.dataset.b&&inParty(b.dataset.b)){S.party=S.party.map(x=>x===b.dataset.b?a:x);toast(`${GRUBS[a].n} joins your party. ${GRUBS[b.dataset.b].n} goes to work in Hollowburrow.`)}dirtyUI=true;actKey='';renderSheet();save();break}
     case'set':{let v=b.dataset.v;v=v==='true'?true:v==='false'?false:(v!==''&&!isNaN(+v)?+v:v);S.set[b.dataset.a]=v;resize();renderSheet();save();musicSync();break}
     case'zoom':hubZoom(+a);break;
     case'copySave':{const t=$('#saveCode');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Save code copied'),()=>{document.execCommand('copy');toast('Save code copied')})}catch(err){document.execCommand('copy');toast('Save code copied')}break}
@@ -317,7 +317,7 @@ function updateHUD(){
   for(const el of document.querySelectorAll('.pulse'))if(![...want].some(q=>el.matches(q)))el.classList.remove('pulse');
   for(const q of want){const el=document.querySelector(q);if(el&&!el.hidden)el.classList.add('pulse')}
   $('#tip').classList.toggle('top',!!B);$('#tip').classList.toggle('up',!!B&&!$('#brush').hidden);$('#surgeFill').style.width=(S.surge||0)+'%';$('#aFocus').hidden=!(task&&(task.type==='gather'||(task.type==='refine'&&task.obj.kind!=='circle')));if(B)bHUD();
-  guideVoicePump();pumpTips();
+  if(S.guide&&S.guide.rv===undefined&&!guideOff())guideSync();revealPump();guideVoicePump();pumpTips(); // the reveal moment sees Hunt the same frame it shows
   $('#pname').textContent=lv('summon')>=30?'Big Grug':lv('summon')>=15?'Warren Keeper':'Summongineer';meTop();
   const fighting=task&&task.type==='fight';const sb=$('#styles');sb.hidden=!fighting;
   if(fighting&&stylesKey!==S.style){stylesKey=S.style;sb.innerHTML=Object.entries(STYLES).map(([k,v])=>`<button class="${S.style===k?'on':''}" data-style="${k}">${v[0]} ${v[1]}</button>`).join('')}

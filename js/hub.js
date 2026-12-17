@@ -269,6 +269,8 @@ function hubRender(){hubDraws++;const hT0=performance.now();vlN=0;const g=ctx;g.
     at(i,j,(x,y)=>{VDRAWN.add(b.id);vShut=hubShut(b.id);vBuilding(g,b,x,y,t,wob);vShut=0;if(b.light&&t>=b.light.min)vLitB(b,x,y);
       const act=b.kind==='burrow'?{burrow:b.rid}:b.kind==='camp'?{sheet:'map'}:b.kind==='door'?{sheet:'delve'}:(b.kind==='shop'||b.kind==='well'||b.kind==='garden'||t)?{sk:b.sk}:{rubble:b.id};if(!act.rubble){act.bid=b.id;act.t=t}
       hit(x,y,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?40:b.kind==='well'?26:30,act,b.kind==='shop'||(b.kind==='burrow'&&t)||b.kind==='door'?24:6)},lab)}
+  // guide phase 4: after the combat reveal a Mudslug nibbles in the Moss Garden until the first one is beaten (tap: Hunt)
+  if(gardenSlug())at(GSLUG[0],GSLUG[1],(x,y)=>{VDRAWN.add('gardenslug');const c=calmFx(),k=time*.9%1;g.save();g.translate(x,y);g.scale(1.3,1.3);drawFoe(g,{kind:'mudslug',dir:-1,flash:0,bump:c||k>.25?0:k,seed:2},0,0,c?0:time);g.restore();hit(x,y,20,{sheet:'hunt',slug:1},8)});
   // the shop upgrades show in the village
   if(S.up.lantern)at(1.9,-1.4,(x,y)=>{VDRAWN.add('lantern');vLantern(g,x,y);vLight('lantern',x+8,y+6,42,3,.7);vLight('lantern',x+10,y-30,14,3,.7)});
   const jobs=S.grubs.filter(q=>!inParty(q)&&HOME[q]);const homed=q=>jobs.includes(q)&&homeOf(q);const busy=k=>(k==='twigtree'&&homed('chopsy'))||(k==='copperrock'&&homed('clonk'));
@@ -330,6 +332,7 @@ function hubTap(sx,sy){if(sheetMode){closeSheet();return}let best=null,bd=1e9;
 // G3: the reaction to a tap; true when a page should open after the bounce
 function hubReact(h){const a=h.act,x=h.wx,y=h.wy;if(a.lucky||a.chip||a.goal)return false;
   if(a.rubble||a.notyet){sfx('hthud');hpBurst(2,x,y);return'q'} // rubble, or a skill the guide hasn't brought in: a dull thud and a pebble tumble, never a name
+  if(a.slug){sfx('squelch');hpBurst(1,x,y);return true} // the garden Mudslug (guide phase 4)
   if(a.me){meTapT=time;meCheerT=performance.now();sfx('hhop');return true} // the G2 cheer hop, and a heart
   if(a.sp){SPT[a.sp]=time;sfx('hchime',a.sp);return true}
   if(a.tr){HDEC.k=a.tr;HDEC.t=time;const st=a.tk==='copperrock'||a.tk==='junkpile';sfx(a.tk==='copperrock'?'hstone':st?'hthud':'hleaf');hpBurst(st?2:1,x,y);return true}
@@ -396,7 +399,7 @@ function huntPageHTML(){let h=!skillShown('attack')?`<div class="card small">Max
   for(const pl of placeList()){const P_=PLACES[pl];h+=`<div class="plh">${P_.i} ${P_.n}${P_.foeSpot?' · '+P_.foeSpot:''}</div>`;
     for(const k of P_.foes.filter(foeShown)){const F=FOES[k],d=ITEMS[F.drop[0]],tough=F.lvl>combatLvl()+3,on=task&&task.type==='fight'&&task.foe.kind===k,bt=!!S.beaten[k],gl=GOAL.foe===k&&!on;
       h+=`<div class="hr${on?' on':''}${gl?' goal':''}"><canvas class="fvig" data-vig="foe:${k}" width="192" height="128" role="img" aria-label="${F.n} in its haunt"></canvas><div class="bd"><b>${F.n}</b><span class="lvt">Lv ${F.lvl}</span>${F.boss?`<span class="tag boss">${icoHTML('boss',12,'bare')} BOSS</span>`:''}${tough?`<span class="tag tough">${icoHTML('tough',12,'bare')} TOUGH</span>`:''}${goalMark(gl)}
-        <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div></div>
+        <div class="dr">Drops ${itemChip(F.drop[0],1)} ${d.n}</div><div class="dr">${stars3(k)} best${TRICKS[k]?' · 🌀 '+TRICKS[k]:''}</div>${k==='mudslug'&&!bt?'<div class="dr">🌿 A garden pest: slow, soft and easy to shoo.</div>':''}</div>
         <div class="bcol"><button class="btn" data-act="battle" data-a="${k}">${icoHTML('hunt',14,'bare')} Battle</button>${on?`<button class="btn alt" data-act="stopT">${icoHTML('stop',14,'bare')} Stop</button>`:bt?`<button class="btn alt" data-act="hunt" data-a="${k}">${icoHTML('auto',14,'bare')} Auto</button>`:`<span class="lk sm" aria-label="Win a battle to unlock auto-hunting">${icoHTML('lock',13,'bare')} Auto</span>`}</div></div>`}}
   h+=`<p class="small muted">Battles are match-3 boards and pay best. Win one against a foe to unlock ${icoHTML('auto',13,'bare')} Auto: ${esc(meWho())} then hunts it on ${pro('own')} own, even while you're away. Your stars against a foe raise auto-hunt drops by 15% each.</p>`;
   return['⚔️ Hunt',h]}

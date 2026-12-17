@@ -1,7 +1,15 @@
 # PLAN_guide: a guided introduction to the skills
 
-Status: **agreed** (2026-12-16, all option 1). Phase 1 (engine and resolver) built in v1.23,
-phase 2 (reveals) in v1.24, phase 3 (voices and pointers) in v1.25. Phase 4 follows (§8). Grubroot Hash (D2) waits for phase 4, as §8 lists it there.
+Status: **done** (2026-12-17). Agreed 2026-12-16, all option 1. Phase 1 (engine and resolver) built in v1.23,
+phase 2 (reveals) in v1.24, phase 3 (voices and pointers) in v1.25, phase 4 (the payoff and balance: the reveal moment,
+Grubroot Hash, the first Thornback tuned, the fresh-save playtest) in v1.26. Notes: notes/ui.md "Tips and goals",
+notes/board.md "First Thornback".
+
+**Built differently from the plan (phase 4):**
+- The reveal swings to the Moss Garden, where a Mudslug nibbles until the first win (not to Gloom Hollow's edge).
+- The Thornback's new numbers apply to Hunt battle boards only (`FOES.thornback.board`); the idle fight and delves
+  keep theirs. Food now heals on Hunt boards (below 45% HP), so cooked food counts in the first fight.
+- With two party slots, Chopsy, Clonk and Gloop can't all come along: the h3 goal asks to swap Gloop in for Chopsy.
 
 **The problem:** a playtester kept asking "Where do I go?" and "What do I do?".
 

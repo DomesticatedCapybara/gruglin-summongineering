@@ -6,6 +6,13 @@
 // is left out, and an entry with no line left is skipped, so new players never read ahead.
 'use strict';
 const CHANGELOG=[
+  {v:'1.26',d:'2026-12-17',t:'Hearty helpings',n:[
+    'A new cozy dish: Grubroot Hash, cooked from Grubroot and Mudfish. It heals more than Roast Mudfish.',
+    'When a goal sends you out gathering to train a skill, it lets you gather enough for a proper run instead of switching after every catch.',
+    'Food in your Bag now helps on battle boards too: when your HP runs low you eat your best dish, one a move.',
+    'The first big fight asks a little more of you, so your gear, food and spirits really count. Losing still costs nothing.',
+    'Before a big fight, your goal can swap the right spirit into your party with one tap.',
+  ]},
   {v:'1.25',d:'2026-12-17',t:'Voices and pointers',n:[
     'The Circle, and then the spirits you call, talk you through each new skill. Turning tips off quiets them.',
     'A pin in the village points at your goal. Tap it to go there.',

@@ -118,6 +118,10 @@ zero (tested).
   spirits (`bUseSpirit`), `bWin` / `bLose`, results in `bResult`. Winning unlocks auto-hunting.
   In a delve (`B.delve`) the delve code sets HP, charge, the dial and `B.skirm` after opening;
   `onTurn` ends a skirmish through `dSkirmEnd` and `#bsub` shows `dBattleSub()` (notes/delves.md).
+- **Food on Hunt boards** (v1.26, `bEat` in `onTurn`): after each move, below 45% HP, you eat your best food from the
+  Bag (`healOf`), one a move, with a float and the `eat` sound. Not in delves (their HP and springs are their own).
+- **Board numbers:** `FOES[k].board` overrides the foe's numbers on a Hunt board only (`openBattle` merges it when no
+  delve is open); the idle fight and delves keep the base numbers.
 - **Focus** `openFocus(kind)`: 20 moves on a gathering node, stars by score, `bFocusEnd`.
 - **Craft** `openCraft(station,rid)`: orders and blueprints (`newOrder`, `newBlueprint`).
 - Themes (`THEME`, `RART`, `bDrawThemed`) dress tiles per skill; colours always pair with a shape.
@@ -129,3 +133,26 @@ zero (tested).
 Gruglin Rush, knockout slow motion) shipped in v1.4. Phase 4 (foe intents, weaknesses, charged spirits, the foe's hit, Full/Calm effects)
 shipped in v1.5. All four phases are done. Update the plan's status line and this section when
 a phase ships.
+
+## First Thornback (guide phase 4)
+
+The guide's first real fight (PLAN_guide.md h3) is a Hunt battle board. Tuned with `tests/sim.html?only=hunt` (60 boards
+a row, the bot taking the best move 60% of the time) at the levels a guided player had at that step in the fresh-save
+playtest (Attack 2, Strength 1, Defense 1, Vitality 1: 20 HP, max hit 3). The board numbers went from the idle
+fight's hp 28 (board 98), atk 4 to `board:{hp:50,atk:8}` (board 175):
+
+| Kit | Before | After |
+| --- | --- | --- |
+| Bare (no gear or food; Chopsy and Clonk) | 80% | 20% |
+| Shiv and Buckler only | 100% | 38% |
+| 5 Roast Mudfish only | 97% | 37% |
+| Gloop only (Clonk and Gloop) | 78% | 30% |
+| Shiv, Buckler, food (Chopsy and Clonk) | 98% | 58% |
+| The full kit (Shiv, Buckler, food, Clonk and Gloop) | 100% | 68% |
+| The full kit with a Grubroot Hash | 100% | 73% |
+
+"Before" already counts eating on boards (new in v1.26; before that food did nothing on a board). A lost board costs
+only the food eaten and gives the faint recovery goal. Knock-on: none for idle Thornback hunting or delves (they keep
+hp 28, atk 4); the Grubcrab (hp 60, board 210, atk 8, level 12) is now closer to the first Thornback than before, so
+check it when the Grubcrab step is next tuned.
+

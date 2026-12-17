@@ -10,6 +10,8 @@ notes/ui.md "Tactile kit"); `sfx('tap')` hands over to `uiTap()` unless a press 
 Rewards (G2, notes/ui.md "Rewards you can see"): `bag` (an item lands), `roll` (odometer ticks, more for a bigger jump),
 `levelA` (fanfare, a low thump, then a chord as the unlock card rises) and `levelB` (the ribbon's fanfare). The old
 `level` sound stays for bonds and Lucky Finds.
+The guide's combat reveal (v1.26) plays `squelch`: a soft wet slide down, a pop and a cheeky two-note wobble (also
+when you tap the garden Mudslug), always with the banner or a burst.
 
 ## Music
 

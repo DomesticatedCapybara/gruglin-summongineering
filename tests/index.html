@@ -2319,6 +2319,117 @@ async function run() {
         }
       } finally { frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); useS(s0); W.eval('tipQ=' + tq + ';curTip=null;trayKey=""'); d.getElementById('tip').hidden = true; bannerOff(); W.updateHUD(); }
     });
+    // --- the guide's payoff (phase 4): the reveal moment, Grubroot Hash, food on Hunt boards, the first Thornback ---
+    const atCo1 = () => { useS(freshS()); G.S.intro = true; G.S.set.tips = true; G.S.tips = {}; G.S.set.fx = 'full'; G.S.guide.step = 'co1'; G.S.grubs = ['chopsy', 'clonk']; G.S.party = ['chopsy', 'clonk'];
+      Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, mudfish: 5, chatchet: 1, cpick: 1 }); G.S.xp.tinker = W.eval('XPT')[3]; G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1 };
+      G.checkBuilds(); quietFrame(); W.eval('trayKey=""'); W.updateHUD(); bannerOff(); W.updateHUD(); quietFrame(); };
+    const sfxSpy = () => { const heard = [], o = W.sfx; W.sfx = (k, ...a) => { heard.push(k); return o(k, ...a); }; heard.undo = () => { W.sfx = o; }; return heard; };
+    await check('guide payoff: the reveal plays once after the pantry step (banner, squelch, swing to the Moss Garden, Clonk), waits for the village, and Calm gets just the banner', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)'), heard = sfxSpy(), bn = doc().getElementById('banner'), vx0 = G.V.x, vy0 = G.V.y;
+      try {
+        atCo1(); expect(!W.huntShown() && !G.S.guide.rv && !bn.classList.contains('on'), 'the reveal came before the pantry step');
+        G.openSkill('cooking'); G.S.got.roastfish = 5; W.updateHUD();
+        expect(G.S.guide.rv === 1 && !bn.classList.contains('on'), 'the reveal did not wait for the page to close: ' + G.S.guide.rv);
+        G.closeSheet(); G.V.x = 0; G.V.y = 300; const x0 = G.V.x; W.updateHUD();
+        expect(G.S.guide.rv === 2 && bn.classList.contains('on') && /Something is nibbling the Moss Garden!/.test(bn.textContent), 'no reveal banner: ' + bn.textContent);
+        expect(heard.includes('squelch'), 'no squelch: ' + heard.join(' ')); expect(G.V.pan && G.V.pan.x1 !== x0, 'the view did not swing');
+        const [gx] = W.eval('VP(GSLUG[0],GSLUG[1])'); expect(Math.abs(G.V.pan.x1 - gx) < 1, 'the swing is not toward the Moss Garden');
+        expect(W.eval('tipQ').includes('v_reveal') && W.eval('curTip') !== 'v_reveal', 'Clonk did not wait for the banner');
+        bannerOff(); W.updateHUD(); expect(W.eval('curTip') === 'v_reveal' && doc().getElementById('tipT').textContent === 'Clonk', 'Clonk does not speak: ' + W.eval('curTip'));
+        const line = doc().getElementById('tipD').textContent, e = expected(); expect(line.length <= 110, 'the reveal line is ' + line.length + ' characters'); scan('the reveal line', line, e);
+        for (const it of hiddenItems(e)) expect(!line.includes(it), 'the reveal line names ' + it);
+        for (const t of ['Something is nibbling the Moss Garden!', bn.querySelector('span').textContent]) scan('the reveal banner', t, e);
+        heard.length = 0; quietFrame(); for (let i = 0; i < 3; i++) { bannerOff(); W.updateHUD(); } expect(!heard.includes('squelch') && !bn.classList.contains('on'), 'the reveal played twice');
+        G.hubRender(); expect(G.VDRAWN.has('gardenslug') && G.HIT.some(h => h.act.slug && h.act.sheet === 'hunt'), 'no Mudslug nibbling in the garden');
+        G.S.beaten.mudslug = 1; G.hubRender(); expect(!G.VDRAWN.has('gardenslug'), 'the garden Mudslug stays after the first win');
+        // Calm: the banner and the sound, no swing
+        atCo1(); G.S.set.fx = 'calm'; G.V.pan = null; const cx = G.V.x, cy = G.V.y; G.S.got.roastfish = 5; heard.length = 0; W.updateHUD();
+        expect(G.S.guide.rv === 2 && bn.classList.contains('on') && /nibbling/.test(bn.textContent) && !G.V.pan && G.V.x === cx && G.V.y === cy, 'Calm: ' + JSON.stringify([G.S.guide.rv, !!G.V.pan, G.V.x - cx]));
+      } finally { heard.undo(); G.closeSheet(); useS(s0); W.eval('tipQ=' + tq + ';curTip=null;trayKey=""'); doc().getElementById('tip').hidden = true; bannerOff(); G.V.pan = null; G.V.x = vx0; G.V.y = vy0; W.updateHUD(); }
+    });
+    await check('guide payoff: the reveal never plays for an old save, with Guide off, or for a save loaded with Hunt already shown', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), heard = sfxSpy(), bn = doc().getElementById('banner');
+      try {
+        for (const how of ['old', 'off', 'loaded']) {
+          atCo1(); if (how === 'old') G.S.guide.done = 1; if (how === 'off') W.guideTurnOff();
+          if (how === 'loaded') { G.S.got.roastfish = 5; delete G.S.guide.intro.hunt; W.eval('guideSynced=false'); W.guideSync(); } else G.S.got.roastfish = 5;
+          heard.length = 0; W.updateHUD(); W.updateHUD();
+          expect(!G.S.guide.rv && !heard.includes('squelch') && !/nibbling/.test(bn.classList.contains('on') ? bn.textContent : ''), how + ': the reveal played');
+          G.hubRender(); expect(!G.VDRAWN.has('gardenslug'), how + ': a Mudslug in the garden'); bannerOff(); }
+      } finally { heard.undo(); W.eval('guideSynced=true'); useS(s0); bannerOff(); W.updateHUD(); }
+    });
+    await check('guide payoff: the Mudslug goal pin points at the garden Mudslug, and the Hunt page calls it a garden pest', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        atCo1(); Object.assign(G.S.got, { roastfish: 5, grubhash: 1, shiv: 1 }); G.S.bag = { shiv: 1, roastfish: 5 }; G.S.seen.burrow = 1; G.S.guide.rv = 2; W.updateHUD();
+        const g = G.currentGoal(); expect(g.foe === 'mudslug' && g.go.sheet === 'hunt', 'not the Mudslug step: ' + g.t);
+        W.eval('GOAL=currentGoal()'); G.hubRender(); const sp = W.eval('goalSpot()'); expect(sp && sp.act.slug, 'the pin does not point at the garden Mudslug');
+        G.openSheet('hunt'); expect(/garden pest/.test(doc().getElementById('shBody').textContent), 'the Hunt page does not frame the Mudslug gently');
+      } finally { G.closeSheet(); useS(s0); W.updateHUD(); }
+    });
+    await check('guide payoff: Grubroot Hash (Cooking 5, 2 Grubroot + 1 Mudfish, heals 10) has a drawn icon and stays hidden until Cooking is brought in', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        const I = G.ITEMS.grubhash, r = G.RECIPES.cookpot.find(x => x.id === 'grubhash');
+        expect(I && I.heal === 10 && r && r.skill === 'cooking' && r.lvl === 5 && r.in.grubroot === 2 && r.in.mudfish === 1 && Object.keys(r.in).length === 2 && r.out.grubhash === 1, 'the Hash: ' + JSON.stringify([I, r]));
+        expect(W.eval('typeof ICON.grubhash') === 'function' && /^data:image/.test(W.eval('icoURL')('grubhash', 32) || ''), 'no drawn icon');
+        useS(freshS()); G.S.guide.step = 'fi1'; Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, chatchet: 1, cpick: 1 }); G.S.grubs = ['chopsy', 'clonk'];
+        expect(W.eval('guideItemHidden("grubhash")') && G.recHidden(r), 'the Hash shows before Cooking');
+        G.S.got.mudfish = 5; W.eval('gItemK=""'); expect(W.eval('guideStep()').id === 'co1' && !W.eval('guideItemHidden("grubhash")') && !G.recHidden(r), 'the Hash is still hidden once Cooking is in');
+        G.openSkill('cooking'); expect(/Grubroot Hash/.test(doc().getElementById('shBody').textContent) && /heals 10/.test(doc().getElementById('shBody').textContent), 'the Cooking page has no Hash row');
+        G.closeSheet(); G.S.got.roastfish = 5; const st = W.eval('guideStep()'); expect(st.id === 'co2', 'the Hash step still skips: ' + st.id);
+        let g = G.currentGoal(); expect(g.go.sk === 'fishing' && /Mudfish/.test(g.t), 'the Hash step\'s goal (no fish): ' + g.t);
+        G.S.bag = { mudfish: 3, grubroot: 2 }; g = G.currentGoal(); expect(g.go.sk === 'cooking' && /Train Cooking to 5/.test(g.t), 'the Hash step\'s goal: ' + g.t);
+        G.S.xp.cooking = W.eval('XPT')[5]; g = G.currentGoal(); expect(g.go.sk === 'cooking' && g.rec === 'grubhash' && /Cook a Grubroot Hash/.test(g.t), 'the Hash step\'s goal at Cooking 5: ' + g.t);
+      } finally { G.closeSheet(); useS(s0); W.updateHUD(); }
+    });
+    await check('guide payoff: training a refining skill, a goal fetching its input keeps you gathering for a good run (no flip after one fish)', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.guide.done = 1; G.S.xp.cooking = W.eval('XPT')[2]; G.S.xp.fishing = 1; G.S.bag = { mudfish: 1 };
+        let g = W.eval('levelNeed("cooking",5)'); expect(g.rec === 'roastfish', 'not resting: ' + g.t);
+        G.trainNode('mudspot'); g = W.eval('levelNeed("cooking",5)'); expect(g.node === 'mudspot' && /Mudfish.* · 1\/10/.test(g.t), 'fishing flips to cooking after one fish: ' + g.t);
+        G.S.bag.mudfish = 10; g = W.eval('levelNeed("cooking",5)'); expect(g.rec === 'roastfish', 'a full run does not send you to cook: ' + g.t);
+      } finally { W.eval('if(task)stopTask()'); useS(s0); W.updateHUD(); }
+    });
+    await check('guide payoff: before the first Thornback, a full party without Gloop gets a goal to swap him in (one tap on the Gruglins page)', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.intro = true; G.S.guide.step = 'h3'; G.S.grubs = ['chopsy', 'clonk', 'gloop']; G.S.party = ['chopsy', 'clonk']; G.S.beaten = { mudslug: 1 }; G.S.guide.rv = 2;
+        Object.assign(G.S.got, { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, mudfish: 5, roastfish: 5, grubhash: 1, chatchet: 1, cpick: 1, shiv: 1, goo: 6, buckler: 1 }); G.S.xp.tinker = W.eval('XPT')[6];
+        G.S.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, burrow: 1 }; W.updateHUD();
+        let g = G.currentGoal(); expect(W.eval('guideStep()').id === 'h3' && g.swap === 'gloop' && g.go.sheet === 'gruglins' && g.t.length <= 64, 'no swap goal: ' + g.t);
+        doc().getElementById('goalGo').click(); expect(G.sheetMode === 'gruglins', 'Go does not open Gruglins');
+        const b = doc().querySelector('#shBody .card.goal [data-act=party][data-b=chopsy]'); expect(b && !b.disabled && /Swap in for Chopsy/.test(b.textContent), 'no Swap button on Gloop');
+        b.click(); expect(G.S.party.includes('gloop') && G.S.party.includes('clonk') && !G.S.party.includes('chopsy'), 'the swap: ' + G.S.party.join());
+        G.closeSheet(); W.updateHUD(); g = G.currentGoal(); expect(g.foe === 'thornback' && g.go.sheet === 'hunt', 'after the swap: ' + g.t);
+      } finally { G.closeSheet(); useS(s0); W.updateHUD(); }
+    });
+    await check('guide payoff: on a Hunt board you eat your best food below 45% HP (one a move), never in a delve', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), heard = sfxSpy();
+      try {
+        G.S.bag = { roastfish: 2, grubhash: 1 }; W.eval('if(task)stopTask()'); W.openBattle('mudslug'); const b = B(); b.until = 9;
+        b.php = Math.round(b.pmax * .7); b.onTurn(); expect(G.S.bag.grubhash === 1 && G.S.bag.roastfish === 2, 'ate above 45% HP');
+        b.php = 2; b.onTurn(); expect(!G.S.bag.grubhash && G.S.bag.roastfish === 2 && b.php === Math.min(b.pmax, 2 + W.eval('healOf("grubhash")')) && heard.includes('eat'), 'did not eat the Hash first: ' + JSON.stringify([G.S.bag, b.php]));
+        G.bClose();
+      } finally { heard.undo(); useS(s0); W.updateHUD(); }
+    });
+    await check('guide payoff: the first Thornback board (sim): poor bare-handed, a clear win more often than not with Shiv, Buckler, food and Gloop', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), R0 = W.Math.random;
+      try {
+        let sd = 777; W.Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = sd; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+        const XPT = W.eval('XPT'), N = 24, rate = (bag, party) => { let won = 0;
+          for (let i = 0; i < N; i++) { G.S.xp = { attack: XPT[3], strength: 0, defense: 0, vitality: XPT[2] }; G.S.bag = { ...bag }; G.S.grubs = ['chopsy', 'clonk', 'gloop']; G.S.party = party.slice(); G.S.bond = {}; G.S.style = 'stab'; G.S.boost = {}; G.S.surge = 0;
+            W.openBattle('thornback'); for (let k = 0; k < 60 * 900 && B() && !B().done; k++) { const b = B();
+              if (b.phase === 'idle') { const sp = G.S.party.find(q => (b.charge[q] || 0) >= 1); if (sp) G.bUseSpirit(sp); else { const all = G.bAllMoves(), m = (W.Math.random() < .6 ? G.bBestMove() : all[Math.floor(W.Math.random() * all.length)]) || G.bFindMove(); if (m) G.bTrySwap(m[0], m[1]); } }
+              step(); }
+            if (B() && B().won) won++; G.bClose(); W.closeModal(); delete G.S.faint; } return won / N; };
+        const bare = rate({}, ['chopsy', 'clonk']), kit = rate({ shiv: 1, buckler: 1, roastfish: 5 }, ['clonk', 'gloop']);
+        log(`        first Thornback, attack 3 vitality 2: bare ${Math.round(bare * 100)}%, full kit ${Math.round(kit * 100)}% (${N} boards each)`);
+        expect(bare <= .4, 'bare-handed wins too often: ' + bare); expect(kit >= .6, 'the kit does not win often enough: ' + kit); expect(kit - bare >= .35, 'the kit makes too little difference');
+        expect(G.FOES.thornback.hp === 28 && G.FOES.thornback.atk === 4, 'the idle Thornback changed');
+      } finally { W.Math.random = R0; useS(s0); W.updateHUD(); }
+    });
   }
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));

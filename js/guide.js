@@ -71,7 +71,10 @@ function levelNeed(sk,L,d=0){if(lv(sk)>=L)return null;const t=`Train ${SKILLS[sk
   if(GATHER.has(sk)){const k=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&!nodeHidden(k)&&lv(sk)>=NODES[k].lvl).sort((a,b)=>NODES[b].xp-NODES[a].xp)[0];
     return k?{t,go:{sk},node:k}:{t,go:{sk}}}
   const st=STATION_OF[sk];if(st){const rl=h=>RECIPES[st].filter(r=>!h(r)&&lv(sk)>=r.lvl);let rs=rl(recHidden);if(!rs.length)rs=rl(recHiddenBase);/* the guide's hidden rows only if nothing else trains it */const ok=rs.filter(hasInputs).sort((a,b)=>b.xp-a.xp)[0];
-    if(ok)return{t,go:{sk},rec:ok.id};const r=rs.sort((a,b)=>a.lvl-b.lvl)[0];
+    if(ok){// while gathering an input for it, keep at it until there is enough for a good run (up to 10 batches), not one
+      const n=Math.min(10,Math.ceil((XPT[L]-(S.xp[sk]||0))/ok.xp)),it=task&&task.type==='gather'&&NODES[task.obj.kind].item,q=it&&ok.in[it];
+      if(q&&n>1&&!has(it,q*n)){const g=nextNeed(it,q*n,d+1);if(g&&g.node===task.obj.kind)return forWhat(g,Object.keys(ok.out)[0])}
+      return{t,go:{sk},rec:ok.id}}const r=rs.sort((a,b)=>a.lvl-b.lvl)[0];
     if(r&&d<8)for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q,d+1),Object.keys(r.out)[0]);return{t,go:{sk}}}
   return{t,go:{sheet:'hunt'}}}
 // A goal for "have qty items" that names the step itself when the next action is the step's own row, and says what
@@ -92,7 +95,9 @@ function guideGoal(st){const d=st.done;
   if(d.own)return stepNeed(st,d.own,1);
   if(d.lv){const L=levelNeed(d.lv[0],d.lv[1]);if(st.rec){const r=RECIPES[STATION_OF[d.lv[0]]].find(r=>r.id===st.rec);if(r&&lv(d.lv[0])>=r.lvl){
     if(hasInputs(r))return{t:st.t+` · Lv ${lv(d.lv[0])}`,go:{sk:d.lv[0]},rec:r.id};for(const[k,q]of Object.entries(r.in))if(!has(k,q))return forWhat(nextNeed(k,q),st.rec)}}return L}
-  if(d.beaten)return{t:st.t,go:{sheet:'hunt'},foe:d.beaten};
+  if(d.beaten){// the first real fight: bring Gloop (his Bubble Shield) if the party is full without him (phase 4 playtest)
+    if(st.id==='h3'&&S.grubs.includes('gloop')&&!inParty('gloop'))return{t:'Bring Gloop: swap him into your party',go:{sheet:'gruglins'},swap:'gloop',ui:'#grubBtn'};
+    return{t:st.t,go:{sheet:'hunt'},foe:d.beaten}}
   if(st.id==='i4'){const b=BURROWS.find(b=>!R_(b[4]));return{t:st.t,go:{burrow:b[4]}}}
   return{t:st.t,go:st.go,node:st.node,ui:st.ui}}
 
@@ -146,7 +151,7 @@ const NEWSK=new Set();let guideSynced=false;
 function guideSync(){if(guideOff()){NEWSK.clear();guideSynced=true;return}const gi=S.guide.intro||(S.guide.intro={});
   const fresh=!Object.values(S.xp).some(x=>x>0); // a brand-new game tags its first skill; a loaded one tags nothing old
   for(const k of Object.keys(SKILLS))if(!gi[k]&&skillShown(k)){gi[k]=1;if(guideSynced||fresh)NEWSK.add(k)}
-  const hs=huntShown();if(hs&&!gi.hunt){gi.hunt=1;if(guideSynced)NEWSK.add('hunt')}guideSynced=true}
+  const hs=huntShown();if(hs&&!gi.hunt){gi.hunt=1;if(guideSynced){NEWSK.add('hunt');if(!S.guide.rv)S.guide.rv=1}}guideSynced=true}
 // Settings -> Guide: Off (one way, after a confirm) ends the guide, so everything shows.
 function guideTurnOff(){if(!S.guide)return;S.guide.done=1;S.guide.step=null;NEWSK.clear();trayKey='';dirtyUI=true;save()}
 // Texts that name fights have a quiet twin (dq) for before the reveal (D3): the Cookpot, Clonk's Rock Toss.
@@ -176,7 +181,7 @@ const spiritHinted=g=>{const G=GRUBS[g];return!guideOff()&&(Object.keys(G.cost).
 // (tip(), pumpTips), so it waits for a board, a delve, a card, a banner or a level-up, and the Tips setting quiets it.
 // The Circle speaks with its icon and hum, a spirit with its portrait and chime. A step that brings in a skill also
 // gets a banner, "New skill", and the tip sound. S.guide.said marks steps already introduced (once each).
-const voiceStep=id=>typeof id==='string'&&id.startsWith('v_')?GUIDE[GUIDE_BY[id.slice(2)]]||null:null;
+const voiceStep=id=>id==='v_reveal'?{id:'reveal',who:'clonk',line:REVEAL_LINE}:typeof id==='string'&&id.startsWith('v_')?GUIDE[GUIDE_BY[id.slice(2)]]||null:null;
 const voiceWho=w=>w==='circle'?'The Circle':GRUBS[w].n;
 const voiceLine=(st,n=meName())=>typeof st.line==='function'?st.line(n||''):st.line;
 function voiceTip(id){const st=voiceStep(id);return st?[voiceWho(st.who),voiceLine(st)]:null}
@@ -193,6 +198,7 @@ function guideVoicePump(){if(OFF||guideOff()||!S.intro)return;const st=guideStep
 let GPIN={on:false,x:0,y:0,a:0};
 function goalSpot(){const G_=GOAL;if(!G_||!G_.go||goalWorking())return null;const go=G_.go,H=HIT.filter(h=>!h.act.chip&&!h.act.notyet&&!h.act.goal);
   if(go.burrow)return H.find(h=>h.act.burrow===go.burrow)||null;
+  if(go.sheet==='hunt'&&G_.foe==='mudslug'){const s=H.find(h=>h.act.slug);if(s)return s}
   if(go.sheet){const bid={shop:'cart',play:'bounty',map:'rootway'}[go.sheet];return bid?H.find(h=>h.act.bid===bid)||null:null}
   if(!go.sk)return null;const sk=go.sk,c=H.filter(h=>h.act.sk===sk);if(!c.length)return null;
   return(G_.node&&c.find(h=>h.act.tk===G_.node))||c.find(h=>h.act.bid&&!h.act.tk)||c[0]}
@@ -234,3 +240,20 @@ function faintGoal(){const f=S.faint;if(!f)return null;if(Date.now()-f.at>FAINT_
   else if(f.kind==='guard'){if(S.style!=='guard')g={t:'Try 🛡️ Guard style: it blocks more',go:{sheet:'hunt'},ui:'[data-style=guard]'}}
   else if(f.kind==='easy'&&FOES[f.easy])g={t:`Warm up on ${FOES[f.easy].n}s first`,go:{sheet:'hunt'},foe:f.easy};
   if(!g)delete S.faint;return g}
+
+/* =================== THE PAYOFF (phase 4) =================== */
+// The reveal moment: when Hunt first shows for a guided player (after the pantry step, co1, in this session), the
+// village plays it once: the view swings to the Moss Garden, a squelch, the banner, and Clonk frames the Mudslug as a
+// garden pest (a voice tip). Calm: no swing, just the banner (and the sound). It waits for the village to be in view,
+// like the door's moment. S.guide.rv: 1 waiting, 2 played. Old saves and Guide off never get it (guideSync stops first,
+// and a save loaded with Hunt already shown sets gi.hunt without it). Until the first Mudslug is beaten, one nibbles
+// in the garden (hub.js, gardenSlug), and a Mudslug goal's pin points at it.
+const REVEAL_LINE="Hmm-hmm… a Mudslug, munching the moss in the garden. Slow and soft. Get ready, and we'll shoo it!";
+const GSLUG=[.5,5.9]; // where the garden Mudslug nibbles (village tiles, by the Moss Garden)
+const gardenSlug=()=>!!(S.guide&&S.guide.rv===2&&!guideOff()&&!S.beaten.mudslug);
+function revealPump(){const gd=S.guide;if(OFF||!gd||gd.rv!==1||guideOff())return;
+  if(pageCovers()||B||D||!$('#modal').hidden||lvNow||$('#lvup')||$('#banner').classList.contains('on'))return;
+  if(BUILDS.some(b=>b.tier(S)>((S.built||{})[b.id]||0)))return; // a repair moment due first (checkBuilds), so its banner never covers this one
+  gd.rv=2;
+  if(!calmFx()){const[x,y]=VP(GSLUG[0],GSLUG[1]);V.pan={x0:V.x,y0:V.y,x1:x,y1:y+5,t0:time};vClamp()} // the garden sits between the banner and the voice note
+  banner('Something is nibbling the Moss Garden!','A Mudslug: slow, soft and very hungry.');sfx('squelch');if(S.grubs.includes('clonk'))tip('v_reveal');dirtyUI=true;save()}

@@ -10,7 +10,7 @@ iframe{width:390px;height:780px;border:1px solid #445;flex:none}
 </style>
 </head>
 <body>
-<pre id="out">Running... (options: ?runs=40&combat=7,10,14&gather=8&gear=0)
+<pre id="out">Running... (options: ?runs=40&combat=7,10,14&gather=8&gear=0 · ?only=hunt&runs=60&lv=3,1,1,2;4,2,2,3&foe=thornback&tb=hp,atk,def)
 </pre>
 <iframe id="game" title="game under test"></iframe>
 <script>
@@ -24,7 +24,7 @@ iframe{width:390px;height:780px;border:1px solid #445;flex:none}
 const TEST_KEY = 'grublin-save-test', PLAYER_KEY = 'grublin-save-v1';
 const out = document.getElementById('out'), frame = document.getElementById('game');
 const q = new URLSearchParams(location.search), RUNS = +(q.get('runs') || 40), COMBAT = (q.get('combat') || '7,10,14').split(',').map(Number), GATHER = +(q.get('gather') || 8);
-const ONLY = q.get('only') || ''; // 'fights' or 'runs'
+const ONLY = q.get('only') || ''; // 'fights', 'runs' or 'hunt' (the guide's first Thornback, PLAN_guide.md phase 4)
 const AIM = +(q.get('aim') || 0.6); // how often the board bot takes the best move; otherwise a random valid one (a person, roughly)
 const THOROUGH = q.get('quick') == null; // the default bot explores the whole floor before the stairs; ?quick heads straight down
 // balance overrides for trying numbers: ?boss=hp,atk&lamp=80&pool=JSON&hpm=JSON&trap=n
@@ -105,6 +105,27 @@ function runDelve(seed) { G.openDelve(seed); const D0 = G.D; const st = { floors
   if (!st.clear && !st.faint && !st.stuck) st.stuck = 1;
   return st; }
 
+// ?only=hunt: the guide's first real fight (PLAN_guide.md phase 4, step h3): a Hunt battle board against the
+// Thornback at the combat levels a guided player has by then (attack, strength, defense, vitality from ?lv, ';' between
+// profiles), bare (no gear, no food, Chopsy and Clonk) and with the kit the guide hands over on the way (Copper Shiv,
+// Plank Buckler, 5 Roast Mudfish, Clonk and Gloop). The aim: about even with the kit, poor without (?tb=hp,atk,def tries numbers).
+const KITS = [['bare', {}, ['chopsy', 'clonk']], ['gear only', { shiv: 1, buckler: 1 }, ['chopsy', 'clonk']], ['food only', { roastfish: 5 }, ['chopsy', 'clonk']],
+  ['Gloop only', {}, ['clonk', 'gloop']], ['kit, no Gloop', { shiv: 1, buckler: 1, roastfish: 5 }, ['chopsy', 'clonk']], ['full kit', { shiv: 1, buckler: 1, roastfish: 5 }, ['clonk', 'gloop']], ['kit + Hash', { shiv: 1, buckler: 1, roastfish: 3, grubhash: 2 }, ['clonk', 'gloop']]];
+function huntProfile(l, bag, party) { const S = G.S; ['attack', 'strength', 'defense', 'vitality'].forEach((k, i) => S.xp[k] = XPT[l[i]]);
+  S.bag = Object.assign({}, bag); S.grubs = ['chopsy', 'clonk', 'gloop']; S.party = party.slice(); S.bond = {}; S.style = 'stab'; S.boost = {}; S.surge = 0; S.built = S.built || {}; }
+async function huntSim() { const foe = q.get('foe') || 'thornback', F = G.FOES[foe];
+  const FB = F.board || (F.board = {}); if (q.get('tb')) { const [h, a, d] = q.get('tb').split(',').map(Number); if (h) FB.hp = h; if (a) FB.atk = a; if (d != null && !isNaN(d)) FB.def = d; }
+  const bF = Object.assign({}, F, FB); log(`hunt sim: ${F.n} board numbers: hp ${bF.hp} (board ${Math.round(bF.hp * 3.5)}) atk ${bF.atk} def ${bF.def} (idle fight: hp ${F.hp} atk ${F.atk}) lvl ${bF.lvl} · aim ${AIM} · ${RUNS} boards a row`);
+  for (const ls of (q.get('lv') || '2,1,1,1;3,1,1,2;4,1,2,3').split(';')) { const l = ls.split(',').map(Number);
+    huntProfile(l, {}, ['chopsy', 'clonk']); log(`\n=== attack ${l[0]} strength ${l[1]} defense ${l[2]} vitality ${l[3]}: max HP ${G.maxHP()}, max hit ${G.maxHit()} (${G.maxHit() + 2} with Shiv), def ${G.pDef()} ===`);
+    log('kit            win   HP left  food eaten  moves  its HP left');
+    for (const [name, bag, party] of KITS) { if (bag.grubhash && !G.ITEMS.grubhash) continue; const rs = [];
+      for (let i = 0; i < RUNS; i++) { huntProfile(l, bag, party); const food0 = Object.keys(G.S.bag).reduce((a, k) => a + (G.ITEMS[k].heal ? G.S.bag[k] : 0), 0);
+        G.openBattle(foe); const moves = playBoard(); const b = B(); const won = !!b.won, left = Math.max(0, b.php), eh = Math.max(0, Math.ceil(b.ehp)), pmax = b.pmax; G.bClose(); try { W.eval('closeModal()'); } catch (e) {}
+        const eaten = food0 - Object.keys(G.S.bag).reduce((a, k) => a + (G.ITEMS[k] && G.ITEMS[k].heal ? G.S.bag[k] : 0), 0);
+        rs.push({ won, left: left / pmax, eaten, moves, eh }); delete G.S.faint; if (i % 5 === 4) await sleep(0); }
+      log(`${name.padEnd(13)} ${pct(rs.filter(r => r.won).length, rs.length).padStart(4)}  ${pct(avg(rs.map(r => r.left)) * 100, 100).padStart(7)}  ${f1(avg(rs.map(r => r.eaten))).padStart(10)}  ${f1(avg(rs.map(r => r.moves))).padStart(5)}  ${f1(avg(rs.map(r => r.eh))).padStart(6)}`); } } }
+
 async function run() {
   const playerSave = localStorage.getItem(PLAYER_KEY);
   localStorage.removeItem(TEST_KEY); frame.src = '../index.html?test';
@@ -117,6 +138,7 @@ async function run() {
   log('numbers: boss ' + JSON.stringify(G.DBOSS) + ' · pools ' + JSON.stringify(G.DPOOL) + ' · HP scale ' + JSON.stringify(G.DHPM) + ' · lantern ' + G.DTUNE.lamp);
   G.S.set.haptic = false; G.S.set.sound = false; G.S.intro = 1;
   W.Math.random = (() => { let s = 12345; return () => { s = (s + 0x6D2B79F5) | 0; let t = s; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  if (ONLY === 'hunt') { await huntSim(); log('\nplayer save untouched: ' + (localStorage.getItem(PLAYER_KEY) === playerSave)); log('SIM DONE'); return; }
   log('booted ' + W.document.title + ' · board aim ' + AIM + ' · runs ' + RUNS + ' · gathering ' + GATHER + ' · no gear');
   for (const c of COMBAT) { profile(c, GATHER); log(`\n=== combat skills ${c}: max HP ${G.maxHP()}, max hit ${G.maxHit()}, def ${G.pDef()} ===`);
     if (ONLY !== 'runs') {
