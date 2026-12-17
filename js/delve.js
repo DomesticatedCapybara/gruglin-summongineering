@@ -519,6 +519,15 @@ function delveTap(x,y){if(!D||D.pend||D.wait||B)return;const m=dMonAt(x,y);
     if(Math.hypot(dx,dy)>24){D.path=[];if(Math.abs(dx)>Math.abs(dy))delveAct(Math.sign(dx),0);else delveAct(0,Math.sign(dy));return} // swipe: one step
     const cell=dCellAt(e.clientX-r.left,e.clientY-r.top);if(cell)delveTap(cell[0],cell[1])});
   c.addEventListener('pointercancel',()=>{down=null});
+  // G7: two fingers pan a floor bigger than the screen (no tap or swipe then); the wheel pans too
+  const pts=new Map();let pan0=null;const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+  c.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){down=null;pan0=mid()}});
+  c.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&pan0&&D&&D.L){const p=mid();dPan.x-=(p.x-pan0.x)/D.L.cw;dPan.y-=(p.y-pan0.y)/D.L.ch;pan0=p}});
+  const lift=e=>{pts.delete(e.pointerId);if(pts.size<2)pan0=null};c.addEventListener('pointerup',lift);c.addEventListener('pointercancel',lift);
+  c.addEventListener('wheel',e=>{if(!D||!D.L||!D.L.scroll)return;e.preventDefault();dPan.x+=(e.shiftKey?e.deltaY:e.deltaX)/D.L.cw;if(!e.shiftKey)dPan.y+=e.deltaY/D.L.ch},{passive:false});
+  // G7: on short screens the card is one line; a tap opens the rest. It closes again when the card shows something new.
+  const di=$('#dinfo');let diKey='';di.addEventListener('click',e=>{if(e.target.closest('button'))return;if(di.classList.contains('long')||di.classList.contains('open'))di.classList.toggle('open')});
+  new MutationObserver(()=>{if(di.innerHTML!==diKey){diKey=di.innerHTML;di.classList.remove('open')}di.classList.toggle('long',!di.hidden&&(!!di.querySelector('br')||di.scrollWidth>di.clientWidth+2))}).observe(di,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
   $('#dwait').addEventListener('click',()=>{if(D){D.path=[];delveAct(0,0)}});
   $('#dquit').addEventListener('click',()=>{if(D&&!B&&!D.pend)dQuitAsk()});
   // a spirit power: the first tap reads it, the second uses it
@@ -541,9 +550,22 @@ const DOUT='#1b1a14';
 const DTOPH={mudslug:20,thornback:26,grubcrab:26,bramblewolf:26,rotstump:38}; // how tall each foe stands, for its badge
 function dRR(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 const dHash=(i,j)=>{const s=Math.sin(i*12.9898+j*78.233)*43758.5453;return s-Math.floor(s)};
-function dLayout(c){const W=c.clientWidth,H=c.clientHeight,top=$('#dtop').getBoundingClientRect().bottom,bot=$('#dbot').getBoundingClientRect().top;
-  const availH=Math.max(200,bot-top-14);const cw=Math.min((W-12)/DCOLS,availH/(DROWS*.8+.45));const ch=cw*.8,R=cw*.3;
-  return{W,H,cw,ch,R,ox:(W-DCOLS*cw)/2,oy:top+(availH-DROWS*ch)/2+R*.7+6,sc:cw/42*.95}}
+// G7: the map fills the space the HUD leaves (beside the side column on wide screens). A tile is never narrower than DTAP
+// (a reliable tap); a floor bigger than that space scrolls with your Gruglin, and two fingers (or the wheel) pan it until
+// your next step. dEdge marks any monster you can see that is off view at the edge, so the view never hides one.
+const DTAP=44;let dPan={x:0,y:0,at:''};
+function dLayout(c){const W=c.clientWidth,H=c.clientHeight,cr=c.getBoundingClientRect(),top=$('#dtop').getBoundingClientRect().bottom-cr.top,br=$('#dbot').getBoundingClientRect(),side=document.body.classList.contains('wide');
+  const bot=side?H-8:br.top-cr.top,right=side?br.left-cr.left-6:W;
+  const availH=Math.max(120,bot-top-14),availW=Math.max(120,right-12);const cw=Math.max(DTAP,Math.min(availW/DCOLS,availH/(DROWS*.8+.45)));const ch=cw*.8,R=cw*.3;
+  const at=D.px+','+D.py;if(dPan.at!==at){dPan.x=dPan.y=0;dPan.at=at}dPan.x=clamp(dPan.x,-DCOLS,DCOLS);dPan.y=clamp(dPan.y,-DROWS,DROWS);
+  const ax=6,ay=top+6,gw=DCOLS*cw,gh=DROWS*ch+R,fitX=gw<=availW,fitY=gh<=availH;
+  const ox=fitX?ax+(availW-gw)/2:clamp(ax+availW/2-(D.prx+.5+dPan.x)*cw,ax+availW-gw,ax);
+  const oy=fitY?top+(availH-DROWS*ch)/2+R*.7+6:clamp(ay+availH/2-(D.pry+.5+dPan.y)*ch,ay+availH-DROWS*ch,ay+R);
+  return{W,H,cw,ch,R,ox,oy,sc:cw/42*.95,ax,ay,aw:availW,ah:availH,scroll:!fitX||!fitY}}
+// a monster you can see but the view doesn't show: its badge ('!' once it is awake) pinned at the edge, pointing at it
+function dEdge(g,L,x,y,ic){const m=14,ex=clamp(x,L.ax+m,L.ax+L.aw-m),ey=clamp(y,L.ay+m,L.ay+L.ah-m);if(ex===x&&ey===y)return;
+  const a=Math.atan2(y-ey,x-ex),r=Math.max(9,10.5*L.cw/42);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#f1ead2';g.strokeStyle='#1b1a14';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(r+9,0);g.lineTo(r-1,-6);g.lineTo(r-1,6);g.closePath();g.fill();g.stroke();g.restore();dBadge(g,ex,ey,ic,L.cw/42)}
 function dFlame(g,x,y,s,tt){const f=1+.08*Math.sin(tt*13)+.05*Math.sin(tt*7.3);g.save();g.translate(x,y);g.scale(s,s*f);
   const glow=g.createRadialGradient(0,-6,1,0,-6,16);glow.addColorStop(0,'rgba(255,210,120,.55)');glow.addColorStop(1,'rgba(255,210,120,0)');g.fillStyle=glow;g.beginPath();g.arc(0,-6,16,0,7);g.fill();
   g.fillStyle='#ff9a3a';g.beginPath();g.moveTo(0,-16);g.quadraticCurveTo(7,-6,5,-1);g.quadraticCurveTo(0,3,-5,-1);g.quadraticCurveTo(-7,-6,0,-16);g.fill();
@@ -647,6 +669,7 @@ function delveRender(){const c=$('#dcv');if(!c||!D)return;const dpr=Math.min(2,d
     const x=x0+(D.px===m.x&&D.py===m.y-1?CW*.55:0);dBadge(g,x,by,ic,CW/42); // D5: moved aside when you stand just above it
     if(m.hp){const full=dFullHP(m),w=CW*.7,h=Math.max(4,CW*.11),bx=x-w/2,yy=by+Math.max(9,10.5*CW/42)+3; // a wounded monster's HP
       g.fillStyle='rgba(16,23,15,.92)';g.fillRect(bx-1,yy-1,w+2,h+2);g.fillStyle='#f1ead2';g.fillRect(bx,yy,w*Math.max(0,Math.min(1,m.hp/full)),h)}
+    dEdge(g,L,x,by,m.type==='sleeper'&&!m.awake?'Zz':'!');
     if(!D.pend&&dOrth(m.x,m.y,D.px,D.py))dTag(g,x,y+CH*.42,DENC[dEnc(m,'you')],m,CW/42);if(D.info===m.id){g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y-CH*.1,CW*.5,CH*.38,0,0,7);g.stroke();g.restore()}}
   if(D.tinfo!=null){const o=D.things.find(q=>q.id===D.tinfo);if(o&&TH[o.x+o.y*DCOLS]){const[x,y]=S(o.x+.5,o.y+.5);g.save();g.strokeStyle='#f2c14e';g.lineWidth=2.5;g.setLineDash([5,3]);g.beginPath();g.ellipse(x,y,CW*.55,CH*.5,0,0,7);g.stroke();g.restore()}}
   // pops: '!' when a monster is spotted or wakes, a puff when one is beaten, a cross on a tap you can't reach

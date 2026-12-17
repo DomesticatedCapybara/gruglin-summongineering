@@ -1382,6 +1382,62 @@ async function run() {
     } finally { W.eval('closeModal()'); G.S.delves = keep.d; G.S.delve = keep.dl; G.S.beaten = keep.b; G.S.me = me0; W.eval('for(const k in portraits)delete portraits[k]'); }
     expect(!errs.length, errs.join(' | '));
   });
+  // --- short, wide and narrow screens (PLAN_polish.md G7) ---
+  await check('G7: hub, skill page, Bag, battle and delve fit at 375x812, 466x590, 466x678 and 280x653', async () => {
+    const d = doc(), keep = { d: G.S.delves, dl: G.S.delve, b: Object.assign({}, G.S.beaten), tips: JSON.stringify(G.S.tips || {}), on: G.S.set.tips, fr: G.S.set.frame };
+    const app = () => d.getElementById('app').getBoundingClientRect();
+    // nothing wider than its box, and nothing past the screen's sides
+    const fits = (where, sels) => { const A = app(), bad = [];
+      for (const el of d.querySelectorAll(sels)) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue;
+        if (el.scrollWidth > el.clientWidth + 1) bad.push((el.id || el.className) + ' scroll ' + el.scrollWidth + '>' + el.clientWidth);
+        if (r.left < A.left - 1 || r.right > A.right + 1) bad.push((el.id || el.className) + ' sticks out ' + Math.round(r.left) + '..' + Math.round(r.right)); }
+      expect(!bad.length, where + ': ' + bad.slice(0, 4).join(', ')); };
+    const sizes = [[375, 812], [466, 590], [466, 678], [280, 653]], rows = [];
+    G.S.set.frame = 'off'; G.closeSheet(); W.eval('closeModal()');
+    try {
+      for (const [w, h] of sizes) {
+        frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(60); W.resize();
+        const cl = d.body.classList, tag = w + 'x' + h;
+        expect(cl.contains('short') === (h < 700) && cl.contains('narrow') === (w < 320) && cl.contains('wide') === (h / w < 1.15), tag + ': layout classes ' + d.body.className);
+        // the hub, tray open and folded: the folded tray leaves the village 55% or more of the height
+        W.eval('trayOpen=true;trayKey="";renderTray()'); W.updateHUD(); G.hubRender();
+        fits(tag + ' hub', '#top,#pcard,#action,#goal,#bottom,#botrow,#tray,#trayB,#menu,#menu button,.skc');
+        const share = () => (d.getElementById('bottom').getBoundingClientRect().top - d.getElementById('top').getBoundingClientRect().bottom) / app().height;
+        const open = share(); W.eval('trayOpen=false;trayKey="";renderTray()'); G.hubRender(); const shut = share();
+        expect(shut >= 0.55, tag + ': the folded tray leaves the village ' + Math.round(shut * 100) + '%');
+        if (h < 700) { const tb = d.getElementById('trayB'); W.eval('trayOpen=true;trayKey="";renderTray()'); G.hubRender();
+          expect(tb.clientHeight <= 110, tag + ': the short tray is ' + tb.clientHeight + ' px tall');
+          // a tip sits above the open tray as one line, never over the chips
+          G.S.set.tips = true; G.S.tips = {}; W.eval('tipQ=[];curTip=null'); G.tip('level'); G.pumpTips(); G.hubRender();
+          const t = d.getElementById('tip'); expect(!t.hidden, tag + ': no tip showed');
+          expect(t.getBoundingClientRect().bottom <= d.getElementById('tray').getBoundingClientRect().top + 1, tag + ': the tip covers the tray');
+          expect(t.classList.contains('long'), tag + ': a short-screen tip is not one line with "tap for more"');
+          d.getElementById('tipOk').click(); }
+        // a skill page and the Bag
+        G.openSkill('woodcut'); fits(tag + ' skill page', '#sheet,#shBody,.lvc,.rw,.rw .btn'); G.openSheet('bag'); fits(tag + ' Bag', '#sheet,#shBody,.cell'); G.closeSheet();
+        // a battle board
+        G.openSheet('hunt'); click('[data-act=battle][data-a=mudslug]'); expect(G.B, tag + ': no battle'); W.boardRender(); fits(tag + ' battle', '#bwrap,#bhead,#bfoot,#bboard'); G.bClose(); G.closeSheet();
+        // a delve: tiles a reliable tap, your Gruglin in view, the HUD and controls on screen
+        G.S.beaten.thornback = 1; G.S.delves = { runs: 1 }; G.S.delve = null; G.enterDelve(); expect(G.D, tag + ': no delve'); W.eval('closeModal()'); G.delveRender();
+        const L = G.D.L, [px, py] = [L.ox + (G.D.prx + .5) * L.cw, L.oy + (G.D.pry + .5) * L.ch];
+        expect(L.cw >= 44, tag + ': delve tiles are ' + L.cw.toFixed(1) + ' px');
+        expect(px >= L.ax && px <= L.ax + L.aw && py >= L.ay && py <= L.ay + L.ah, tag + ': your Gruglin is off view');
+        fits(tag + ' delve', '#dtop,#dbot,#dtop .r1,.waitb');
+        rows.push(tag + ' ' + d.body.className.replace(/\b(calm|framed)\b/g, '').trim().replace(/\s+/g, '.') + ': village ' + Math.round(open * 100) + '% (tray open) / ' + Math.round(shut * 100) + '% (folded), delve tile ' + L.cw.toFixed(0) + ' px' + (L.scroll ? ', scrolls' : ''));
+        G.closeDelve();
+      }
+      // a monster the view doesn't show gets its badge at the edge, pointing at it
+      const c = d.createElement('canvas'); c.width = c.height = 100; const g = c.getContext('2d'), L = { ax: 0, ay: 0, aw: 100, ah: 100, cw: 44 };
+      const ink = () => { const p = g.getImageData(0, 0, 100, 100).data; let n = 0; for (let i = 3; i < p.length; i += 4) if (p[i]) n++; return n; };
+      W.dEdge(g, L, 50, 50, '!'); expect(ink() === 0, 'a monster in view got an edge marker');
+      W.dEdge(g, L, 400, 50, '!'); const p = g.getImageData(80, 40, 20, 20).data; let n = 0; for (let i = 3; i < p.length; i += 4) if (p[i]) n++; expect(n > 40, 'no edge marker at the right edge');
+      for (const r of rows) log('        (' + r + ')');
+    } finally {
+      frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); W.eval('trayOpen=true;trayKey="";renderTray();tipQ=[];curTip=null'); d.getElementById('tip').hidden = true;
+      if (G.D) G.closeDelve(); W.eval('closeModal()'); G.closeSheet(); G.S.delves = keep.d; G.S.delve = keep.dl; G.S.beaten = keep.b; G.S.tips = JSON.parse(keep.tips); G.S.set.tips = keep.on; G.S.set.frame = keep.fr;
+    }
+    expect(!errs.length, errs.join(' | '));
+  });
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 

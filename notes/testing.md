@@ -131,6 +131,12 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   `touch-action` to pan-y at full size and none zoomed in, every pin on screen is tappable at x1 and x2.5, a double
   tap zooms in and at full zoom back out (Calm), the still map doesn't redraw each frame, and zooming in shows no
   Deepwood pin before it's found.
+- G7 (screen sizes): the test iframe is resized to 375x812, 466x590, 466x678 and 280x653. At each size the body
+  classes match (`short`, `wide`, `narrow`); the hub (tray open and folded), a skill page, the Bag, a battle and a delve
+  have nothing wider than its box or past the screen's sides; the folded tray leaves the village 55% or more of the
+  height; on short screens the open tray is at most 110 px of chips and a tip is one line above it, not over it; delve
+  tiles are 44 px or more and your Gruglin is in view; `dEdge` marks an off-view monster at the edge and nothing in
+  view. Each size logs its village share and delve tile size.
 - No script errors, and the player's save key is never written.
 
 ## Adding a check

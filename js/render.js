@@ -9,10 +9,12 @@ const iso=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2-z*HZ];
 const appEl=$('#app');
 function resize(){
   const VW=innerWidth,VH=innerHeight,fr=S.set.frame;let w=VW,h=VH,fx=0,fy=0;
-  if(fr!=='off'){const ar=fr==='duo'?1.41:2.16;const avW=VW-24,avH=VH-40;w=Math.min(avW,avH/ar);h=w*ar;w=Math.floor(w);h=Math.floor(h);fx=Math.round((VW-w)/2);fy=Math.round((VH-h)/2-8)}
+  const FIX={fold:[466,590],foldt:[466,678],thin:[280,653]}[fr]; // G7: real CSS sizes (the Duo's outer screen with and without Safari's bars, an older fold)
+  if(FIX){w=Math.min(FIX[0],VW-24);h=Math.min(FIX[1],VH-40);fx=Math.round((VW-w)/2);fy=Math.round((VH-h)/2-8)}
+  else if(fr!=='off'){const ar=fr==='duo'?1.42:2.16;const avW=VW-24,avH=VH-40;w=Math.min(avW,avH/ar);h=w*ar;w=Math.floor(w);h=Math.floor(h);fx=Math.round((VW-w)/2);fy=Math.round((VH-h)/2-8)}
   Object.assign(appEl.style,{left:fx+'px',top:fy+'px',width:w+'px',height:h+'px'});document.body.classList.toggle('framed',fr!=='off');
-  $('#frameTag').hidden=fr==='off';$('#frameTag').textContent=fr==='duo'?'Previewing the iPhone Duo (open) screen':fr==='max'?'Previewing the iPhone 13 Pro Max screen':'';
-  W=w;H=h;DPR=Math.min(devicePixelRatio||1,S.set.lite?1.5:2);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR)}
+  $('#frameTag').hidden=fr==='off';$('#frameTag').textContent=fr==='duo'?'Previewing the iPhone Duo (open) screen':fr==='max'?'Previewing the iPhone 13 Pro Max screen':FIX?`Previewing a ${FIX[0]}×${FIX[1]} screen`:'';
+  W=w;H=h;DPR=Math.min(devicePixelRatio||1,S.set.lite?1.5:2);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);layoutClass()}
 const TOP={deepmoss:'#3f7552',deepforest:'#2f5d43',ridge:'#727b74',arena:'#6a5a44',bridge:'#8a6a42',grass:'#5f9a46',forest:'#4b8040',meadow:'#6ea84a',dirt:'#a98456',stone:'#8b8576',gloom:'#3f4a3e',water:'#2f6f88',cobble:'#8d7f6a',rune:'#6f6a80'};
 function shadeHex(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f<0?0:255,a=Math.abs(f);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return`rgb(${r},${g},${b})`}
 /* ---- sprite drawing ---- */

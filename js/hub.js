@@ -148,7 +148,8 @@ function vChips(g,x,y,col,seed){for(let k=0;k<5;k++){const p=(time*1.4+k/5+seed)
 function taskIcon(){if(!task)return null;if(task.type==='gather')return SKILLS[NODES[task.obj.kind].skill].i;if(task.type==='refine')return SKILLS[task.rec.skill].i;if(task.type==='fight')return'⚔️';if(task.type==='summon')return'🔮';if(task.type==='restore')return'🔨';return null}
 function taskProg(){if(!task)return 0;if(task.type==='gather')return task.prog/NODES[task.obj.kind].t;if(task.type==='refine')return task.prog/task.rec.t;if(task.type==='fight')return task.foe.alive?task.prog:0;if(task.type==='summon')return task.prog/2.5;if(task.type==='restore')return task.prog/5;return 0}
 let HIT=[],trayTopY=0,hubDraws=0;
-function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
+let vTrayH=-1; // G7: how far the tray reaches up from the bottom (the tip note sits above it on short screens)
+function vLayout(){const r=appEl.getBoundingClientRect(),b=$('#bottom').getBoundingClientRect();trayTopY=b.top-r.top;const tr=Math.round(r.height-trayTopY);if(tr!==vTrayH){vTrayH=tr;appEl.style.setProperty('--tray',tr+'px')}const top=96;V.cy=Math.round(top+Math.max(80,(trayTopY-top))*.5)}
 function vClamp(){V.Z=clamp(V.Z,.55,1.9);const[cx,cy]=VP(0,0);V.x=clamp(V.x,cx-330,cx+330);V.y=clamp(V.y,cy-220,cy+240)}
 function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout();
   if(!V.init){V.init=true;const[x,y]=VP(0,0);V.x=x;V.y=y;V.Z=clamp(W/430,.7,1.2)*.85}
@@ -242,7 +243,7 @@ function nodeThumb(k){if(thumbs[k])return thumbs[k];const c=document.createEleme
 function spiritFor(sk){for(const[g,G]of Object.entries(GRUBS)){if(G.sk===sk||(G.sk==='refine'&&REFINE.has(sk)&&sk!=='summon'))return g}return null}
 const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l}</span>`;
 function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
-  return`<div class="lvc"><div class="top"><b>Level ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
+  return`<div class="lvc"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
 const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
 function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: your Gruglin at work"></canvas>`+levelCard(sk);
   if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;

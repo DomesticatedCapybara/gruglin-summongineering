@@ -267,6 +267,42 @@ textarea{width:100%;height:70px;background:#0f1712;color:var(--ink);border:1px s
 /* have/need never by colour alone (Andy is deutan) */
 .req .ok::before{content:'✓ '}.req .no::before{content:'✗ '}
 #aFocus,#aStop{font-size:13px!important;padding:2px 8px!important;line-height:1.2}
+/* ---- G7: short, wide and narrow screens (PLAN_polish.md G7, notes/ui.md "Screen sizes"). layoutClass() in js/ui.js sets
+   body.short (under 700 tall), .wide (height under 1.15x the width), .narrow (under 320 wide), .broad (430 wide or more) ---- */
+/* short: a slimmer bottom bar and smaller actives; the skill tray shows two rows of chips and the rest scrolls */
+body.short #menu button{height:50px}body.short #bottom{bottom:calc(64px + var(--sb))}body.short #sheet{bottom:calc(62px + var(--sb))}
+body.short .act{width:46px;height:46px;border-radius:14px}body.short .act .lb{font-size:8px}
+body.short #tray:not(.shut){padding-top:14px}
+body.short #trayB{max-height:104px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin}
+body.short .grp{margin-bottom:3px}body.short .grp h5{font-size:9px;margin-bottom:2px}body.short .skc{height:34px}
+body.short.broad #tray:not(.shut) #trayB{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+body.short.broad .skc{padding:0 4px 4px;gap:3px}body.short.broad .skc i{font-size:15px}
+/* short: the tip note is one line above the tray (tap for the rest), so it never covers the chips */
+body.short #tip:not(.top){bottom:calc(var(--tray,150px) + 16px);width:min(300px,calc(100% - 20px));max-height:calc(100% - var(--tray,150px) - 80px);overflow-y:auto}
+body.short #tip p{-webkit-line-clamp:1;margin:3px 0 6px}body.short #tip.open p{display:block;-webkit-line-clamp:unset}
+body.short #tip .tt{font-size:13px}body.short #tip .btn{padding:5px 10px}
+/* short delves: a two-column HUD, a one-line card that opens on tap, a smaller Wait; all in one bottom strip */
+body.short #dtop{padding:6px 8px;gap:4px 10px;grid-template-columns:1fr 1fr;top:calc(6px + var(--st))}body.short #dtop .r1,body.short #dpow{grid-column:1/-1}
+body.short #dtop .lr>b{width:auto}body.short.narrow #dtop{grid-template-columns:1fr}
+body.short #dbot{bottom:calc(8px + var(--sb))}body.short .waitb{width:70px;height:50px;border-radius:15px;font-size:17px}body.short #dhint{font-size:10px;margin-bottom:2px}
+body.short:not(.wide) #dinfo:not([hidden]){position:relative;cursor:pointer;min-width:0}
+body.short:not(.wide) #dinfo:not([hidden]):not(.open){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:58px}body.short:not(.wide) #dinfo:not(.open) br{display:none}body.short:not(.wide) #dinfo:not(.open)>b:first-child::after{content:' \00B7 '}
+body.short:not(.wide) #dinfo:not([hidden])~#dhint{display:none}
+body.short:not(.wide) #dinfo.long:not(.open)::after{content:'\25BE  more';position:absolute;right:8px;top:8px;font-size:10px;font-weight:800;color:var(--gold)}
+body.short:not(.wide) #dinfo.open{max-height:45%;overflow-y:auto}
+/* wide (landscape-like): the delve card and Wait move to a column on the right, the HUD sits left of it */
+body.wide #dtop{right:calc(16px + min(170px,30%) + var(--sr))}
+body.wide #dbot{left:auto;top:calc(10px + var(--st));width:min(170px,30%);flex-direction:column;align-items:stretch;justify-content:flex-end}
+body.wide #dinfo{flex:0 1 auto;min-height:0;overflow-y:auto}body.wide .waitb{margin:0;width:auto}body.wide #dhint{flex:none}
+/* narrow: the status pill is the task icon in a progress ring, "Lv" for "Level", skill rows stack their buttons */
+body.narrow #action{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ink) var(--p,0%),rgba(255,255,255,.14) 0)}
+body.narrow #action>*{display:none}
+body.narrow #action::after{content:attr(data-ic);width:36px;height:36px;border-radius:50%;background:#1f2d24;display:grid;place-items:center;font-size:17px;line-height:1}
+.lvs{display:none}body.narrow .lvw{display:none}body.narrow .lvs{display:inline}
+body.narrow .rw,body.narrow .hr{flex-wrap:wrap}body.narrow .rw .bd,body.narrow .hr .bd{flex:1 1 calc(100% - 56px)}
+body.narrow .rw>.bcol,body.narrow .hr>.bcol{flex:1 1 100%;flex-direction:row;flex-wrap:wrap}body.narrow .rw>.bcol .btn,body.narrow .hr>.bcol .btn{flex:1}
+body.narrow .rw>.lk,body.narrow .hr>.lk{margin-left:auto}body.narrow .hr .bd{flex-basis:calc(100% - 100px)}
+body.narrow .chips{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}body.narrow .skc{padding:0 3px 4px;gap:2px}body.narrow .skc i{font-size:14px}body.narrow .skc b{font-size:13px}
 /* ---- the tactile kit (PLAN_polish.md G1, js/feel.js, notes/ui.md "Tactile kit") ----
    Every button family is a physical button: a lit top edge and a hard lip below (one shadow, no blur). js/feel.js sets
    .press on pointerdown: the button moves down 3 px, squashes and loses its lip; on release it springs back.

@@ -196,7 +196,15 @@ Tap a far obstacle or a spotted trap for its card (no turn); tap a trap twice to
 ## Drawing (look C · Tabletop)
 
 `delveRender()` draws `#dcv` each frame while `D` is open (the island isn't drawn). `dLayout` fits
-the 11×17 grid between `#dtop` and `#dbot` (tile height 0.8 × width, walls 0.3 × width tall). A
+the 11×17 grid between `#dtop` and `#dbot` (tile height 0.8 × width, walls 0.3 × width tall), or beside `#dbot` when
+it is a side column (`body.wide`). A tile is never narrower than `DTAP` (44 px, a reliable tap, PLAN_polish.md G7);
+when the floor is bigger than that space the view follows your Gruglin (clamped to the floor's edges), and two fingers
+or the mouse wheel pan it (`dPan`, in tiles, reset by your next step; a two-finger drag is never a tap or swipe).
+`dEdge` pins the badge of a monster you can see but the view doesn't show at the edge of the map area, with a pointer
+toward it ('!' once it is awake, Zz while it sleeps), so the camera never hides one. `D.L` keeps the area
+(`ax, ay, aw, ah`) and whether it scrolls. On short screens (`body.short`) `#dtop` is two columns, Wait is smaller and
+`#dinfo` is one line (line breaks hidden, ellipsis, "▾ more"; a tap opens it, new content closes it; a
+MutationObserver sets `long`); the walking hint hides while the card shows. A
 faint dashed edge shows the whole floor's size. Order: floors and stairs, lantern glow, route,
 ground arrows and stay rings, then walls and sprites row by row, then arrows that will hit you
 next turn (on top, so a sprite never hides them), kind badges, pops. Sprites borrow

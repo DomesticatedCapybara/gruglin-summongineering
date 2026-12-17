@@ -73,6 +73,23 @@ PLAN_polish.md G1, `js/feel.js` (loaded after `js/audio.js`), styles at the end 
   in place of "Turn off tips", and a tap on the note toggles `open` (the full text and "Turn off tips"). A short tip
   shows "Turn off tips" at once. Tips were already queued one at a time (`tipQ`).
 
+## Screen sizes (G7)
+
+PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).
+`layoutClass()` (`js/ui.js`, called from `resize()`) sets body classes from the `#app` size, so the preview frames work
+too: `short` (under 700 tall), `wide` (height under 1.15x the width: the delve side column; on 466x590 a bottom strip
+leaves more map than a column, so the plan's 1.4 moved down), `narrow` (under 320 wide), `broad` (430 wide or more).
+Thresholds live in `LAYOUT`. `visualViewport` resizes (Safari's bars) are debounced 150 ms (`layoutSoon`). Styles: the
+G7 block in `css/style.css`, before the tactile kit.
+- **Short:** a 50 px bottom bar, smaller actives; the open tray shows two rows of chips (`#trayB` at most 104 px, the
+  rest scrolls with `touch-action: pan-y`); with `broad` two groups share a row, so all four fit. The tip note sits
+  above the tray (`--tray`, set on `#app` by `vLayout` in `js/hub.js`: how far the tray reaches up) as one line, and
+  `feelTipShown` marks it `long` so a tap opens the rest.
+- **Narrow:** `#action` is the task icon (`data-ic`) in a conic progress ring (`--p`), no text; the level card says
+  "Lv" for "Level" (`.lvw` / `.lvs`); skill and Hunt rows wrap their buttons under the name; tray chips shrink.
+- **Preview frames** (Settings): Duo open (1.42, its 1878x2670 inner screen), Duo closed 466x590 and 466x678, Narrow
+  280x653 (real CSS sizes, clipped to the window), iPhone 13 Pro Max.
+
 ## HUD
 
 `updateHUD()` runs every 0.1 s from `frame` (it also redraws the tray when a level or the current skill changes,

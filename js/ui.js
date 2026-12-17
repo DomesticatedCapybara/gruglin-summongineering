@@ -52,7 +52,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="sec">Board effects</div>${seg('fx',[['full','Full'],['calm','Calm']])}<p class="small muted" style="margin:4px 2px 0">Calm turns off screen shake and flashes and shortens flying icons.</p>
       <div class="sec">Install</div><p class="small muted" style="margin:0 2px">On iPhone: open the game in Safari, tap Share, then Add to Home Screen. On Android: open the browser menu and tap Install app or Add to Home screen. Installed from your GitHub page, the game also works offline.</p>
       <div class="sec">Graphics</div>${seg('lite',[[false,'Full'],[true,'Lite (faster)']])}
-      <div class="sec">Preview frame (for testing on a computer)</div>${seg('frame',[['off','Off'],['duo','iPhone Duo (open)'],['max','iPhone 13 Pro Max']])}
+      <div class="sec">Preview frame (for testing on a computer)</div>${seg('frame',[['off','Off'],['duo','iPhone Duo (open)'],['fold','Duo closed 466×590'],['foldt','Duo closed 466×678'],['thin','Narrow 280×653'],['max','iPhone 13 Pro Max']])}
       <div class="sec">Camera</div><div class="seg"><button data-act="zoom" data-a="-1">Zoom out</button><button data-act="zoom" data-a="0">Reset</button><button data-act="zoom" data-a="1">Zoom in</button></div><p class="small muted">You can also pinch to zoom.</p>
       ${TEST?`<div class="sec">Dev (test mode only)</div><div class="seg"><button data-act="devDelve">Open a delve</button></div>`:''}
       <div class="sec">What's new</div><div class="seg"><button data-sheet="changelog">What's new in v${VERSION}</button></div>
@@ -207,6 +207,16 @@ $('#aFocus').addEventListener('click',e=>{e.stopPropagation();if(task&&task.type
 $('#gearBtn').addEventListener('click',()=>sheetMode==='settings'?closeSheet():openSheet('settings'));
 $('#aStop').addEventListener('click',()=>stopTask());
 $('#trayH').addEventListener('click',()=>{trayOpen=!trayOpen;trayKey='';renderTray()});
+// G7: short, wide and narrow screens. Sizes come from #app (so the preview frames work too), never from a device list.
+// short: under 700 px tall; wide: height under 1.15x the width (a side column in a delve: on the Duo's 466x590 a bottom
+// strip leaves more map than a column, so the plan's 1.4 moved down); narrow: under 320 px wide;
+// broad: 430 px wide or more (the short tray fits two groups a row). resize() calls it; Safari's bars come and go
+// through visualViewport, so those resizes are debounced.
+const LAYOUT={short:700,wide:1.15,narrow:320,broad:430};
+function layoutClass(){const w=W||innerWidth,h=H||innerHeight,b=document.body.classList;
+  b.toggle('short',h<LAYOUT.short);b.toggle('wide',h/w<LAYOUT.wide);b.toggle('narrow',w<LAYOUT.narrow);b.toggle('broad',w>=LAYOUT.broad)}
+let layoutT=0;function layoutSoon(){clearTimeout(layoutT);layoutT=setTimeout(()=>resize(),150)}
+if(window.visualViewport)visualViewport.addEventListener('resize',layoutSoon);
 $('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow})}return}$('#goal').classList.toggle('min')});
 $('#tipOk').addEventListener('click',dismissTip);
 $('#tipOff').addEventListener('click',()=>{S.set.tips=false;tipQ=[];dismissTip();toast('Tips off. Turn them back on in Settings.')});
@@ -299,7 +309,8 @@ function updateHUD(){
     else if(task.type==='fight'){const f=task.foe;name=f.alive?`⚔️ Fighting ${f.F.n} · ${Math.ceil(Math.max(0,f.hp))}/${f.F.hp}`:`⚔️ ${f.F.n} returns in ${Math.ceil(f.resp)}s`;p=f.alive?task.prog:1-f.resp/10}
     else if(task.type==='restore'){name=`🔨 Restoring the ${RESTORE[task.obj.rid].n}…`;p=task.prog/5}
     else if(task.type==='summon'){name=`🔮 Calling ${GRUBS[task.g].n}'s spirit…`;p=task.prog/2.5}}
-  A.classList.toggle('idle',!task);$('#aName').textContent=name;$('#aFill').style.width=clamp(p,0,1)*100+'%';
+  A.classList.toggle('idle',!task);$('#aName').textContent=name;A.style.setProperty('--p',clamp(p,0,1)*100+'%');A.dataset.ic=task?name.split(' ')[0]:'💤'; // G7: narrow screens show the icon in a ring
+  $('#aFill').style.width=clamp(p,0,1)*100+'%';
   // actives
   const key=S.party.join(',');if(key!==actKey){actKey=key;$('#actives').innerHTML=S.party.map(g=>`<button class="act" data-g="${g}" aria-label="${GRUBS[g].act.n}"><img src="${portrait(g)}" alt=""><div class="cd"></div><div class="lb">${GRUBS[g].act.n}</div></button>`).join('')}
   for(const b of $('#actives').children){const g=b.dataset.g,cd=S.cd[g]||0,G=GRUBS[g];b.querySelector('.cd').style.setProperty('--p',(cd/cdOf(g)*100)+'%');b.querySelector('.cd').textContent=cd>0?Math.ceil(cd):'';const rd=activeReady(g);b.classList.toggle('ready',rd);b.classList.toggle('off',!rd&&cd<=0)}
