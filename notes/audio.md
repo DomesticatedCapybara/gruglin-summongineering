@@ -7,6 +7,9 @@
 carries meaning alone: each comes with a pop, toast or icon. Every effect that plays calls `musicDuck(key)`.
 Button presses use the tactile kit's `uiTap` / `uiClack` / `uiNo` in `js/feel.js` (HAP `tap`, `clack`, `uino`;
 notes/ui.md "Tactile kit"); `sfx('tap')` hands over to `uiTap()` unless a press just ticked.
+Rewards (G2, notes/ui.md "Rewards you can see"): `bag` (an item lands), `roll` (odometer ticks, more for a bigger jump),
+`levelA` (fanfare, a low thump, then a chord as the unlock card rises) and `levelB` (the ribbon's fanfare). The old
+`level` sound stays for bonds and Lucky Finds.
 
 ## Music
 

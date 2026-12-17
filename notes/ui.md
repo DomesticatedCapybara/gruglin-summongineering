@@ -73,6 +73,40 @@ PLAN_polish.md G1, `js/feel.js` (loaded after `js/audio.js`), styles at the end 
   in place of "Turn off tips", and a tap on the note toggles `open` (the full text and "Turn off tips"). A short tip
   shows "Turn off tips" at once. Tips were already queued one at a time (`tipQ`).
 
+## Rewards you can see (G2)
+
+PLAN_polish.md G2, `js/reward.js` (loaded after `js/feel.js`), styles at the end of `css/style.css`. All cosmetic:
+`give()` and `addXP()` apply gains as before, then call the helpers. Nothing runs while `OFF` (catch-up after time away
+shows only its summary card).
+- **Items fly to the Bag.** `give()` calls `flyToBag(id, n, quiet)`. A flight starts from an open skill page's
+  vignette, or from your Gruglin in the village (`VME_S`, set in `hubRender`); other sheets, boards, delves, a modal,
+  quiet gains and Calm start no flight and count at once. It arcs, spins and shrinks (Web Animations, a timer as a
+  fallback), then the Bag squashes and plays `bag`. At most one launch per 250 ms and 6 in the air; a gain inside the
+  gap merges into the last flight ("+3"). `flyFlush()` lands them all (tests).
+- **Bag badge.** `.bdg` on the Bag button: the number of items that came in since you last opened the Bag
+  (`bagNewN`, "99+" cap), plus a ★ when something new is inside (`newBag`). Replaces the colour dot. `bagBadgeSync()`
+  runs from `updateHUD` and also sets the button's aria-label.
+- **Counters roll.** `rollTo(el, to, from)` builds an odometer (one digit column per place, commas kept); Calm sets
+  the number with a brightness blink. `rewardScan(root)` runs after `renderSheet`, `renderTray` and when a board
+  result shows: each `[data-roll=key]` rolls from the last value shown under that key (`data-from` overrides: the
+  board haul rolls up from 0), each `[data-xpb=key]` bar eases from its last width with a shine (`xpgo`, `shine`),
+  and a tray chip that just gained glows. Marked today: Bag counts, the level card's level and XP, tray XP bars, the
+  board result haul.
+- **XP pops.** `rwXP(sk, amt)` from `addXP`: the chip glows; an open page of that skill pops "+18 xp" (`numPop`
+  kind `xp`) over its level card, at most every 350 ms.
+- **Level-up moment** (Andy's pick: A when something unlocks, B otherwise). `addXP` calls `levelMoment(sk, from, to)`
+  in place of the old banner; several levels of one skill merge into one moment showing the top level and every
+  unlock. `levelPump()` (from `updateHUD`) plays one at a time, never under a board, a delve, a modal or a banner.
+  - **A** (`#lvup`): the screen dims, rays turn, a ring bursts, the number stamps in, confetti in the skill's shapes
+    (splinters, chips, drops, leaves, stars), and a parchment card lists the unlocks with their icons (spirits show
+    their portrait; up to 3, then "and N more"). Tap to carry on; it closes itself after 3 s. Calm: fades only, no
+    rays, ring or confetti. Lite halves the confetti. On short screens the number is smaller.
+  - **B** (`#lvrib`): a wooden ribbon drops in under the top bar with the skill icon, its name and the number;
+    2.4 s, tap to dismiss. Calm: a fade.
+  - Both bump the level card if that skill's page is open, and your Gruglin hops twice in the village (`meHop`,
+    none in Calm). Unlocks come from `unlockList()`, the same filter as `unlocksAt()` (which now maps it), so hidden
+    Deepwood things never show.
+
 ## Screen sizes (G7)
 
 PLAN_polish.md G7, for the Duo's closed outer screen (466x678, 466x590 with Safari's bars) and older folds (280 wide).

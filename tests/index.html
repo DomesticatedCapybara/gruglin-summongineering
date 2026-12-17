@@ -298,7 +298,7 @@ async function run() {
   await check('hub: the village is the main screen, with the skill tray and five-button bar', () => {
     G.closeSheet(); G.hubRender();
     expect(!doc().getElementById('tray').hidden && doc().querySelectorAll('#trayB .skc').length === 13, 'skill tray missing');
-    expect([...doc().querySelectorAll('#menu button')].map(b => b.textContent).join(',') === '🎒Bag,🧌Gruglins,⚔️Hunt,🗺️Map,🎲Play', 'bottom bar: ' + doc().getElementById('menu').textContent);
+    expect([...doc().querySelectorAll('#menu button')].map(b => [...b.childNodes].filter(n => !(n.classList && n.classList.contains('bdg'))).map(n => n.textContent).join('')).join(',') === '🎒Bag,🧌Gruglins,⚔️Hunt,🗺️Map,🎲Play', 'bottom bar: ' + doc().getElementById('menu').textContent);
     expect(G.HIT.some(h => h.act.sk === 'summon') && G.HIT.some(h => h.act.sk === 'smelt') && G.HIT.some(h => h.act.burrow), 'village has nothing to tap');
     const h = G.HIT.find(h => h.act.sk === 'smelt'); G.hubTap(h.x, h.y);
     expect(G.sheetMode === 'skill' && /Smelting/.test(doc().getElementById('shTitle').textContent), 'tapping the smelter hut did not open Smelting');
@@ -1381,6 +1381,104 @@ async function run() {
       }
     } finally { W.eval('closeModal()'); G.S.delves = keep.d; G.S.delve = keep.dl; G.S.beaten = keep.b; G.S.me = me0; W.eval('for(const k in portraits)delete portraits[k]'); }
     expect(!errs.length, errs.join(' | '));
+  });
+  // --- rewards you can see (PLAN_polish.md G2, js/reward.js, notes/ui.md "Rewards you can see") ---
+  const rwReset = () => { W.flyFlush(); W.eval('if(lvNow)lvDone(lvNow);LVQ.length=0;bagNewN=0;newBag=false;flyLastT=-1e9;document.querySelectorAll("#lvup,#lvrib,.rwfly").forEach(e=>e.remove())'); W.bagBadgeSync(); };
+  const rwItem = () => G.NODES[focusNode()].item;
+  await check('G2: give() while idle flies the item to the Bag, merges fast gains, and the badge counts up', () => {
+    const d = doc(); G.closeSheet(); W.eval('closeModal()'); G.S.set.fx = 'full'; rwReset(); G.hubRender();
+    try {
+      const it = rwItem(); W.eval(`give('${it}',1)`);
+      expect(W.eval('FLY.length') === 1 && d.querySelectorAll('.rwfly').length === 1, 'no flight: ' + W.eval('FLY.length'));
+      W.eval(`give('${it}',2)`); expect(W.eval('FLY.length') === 1 && W.eval('FLY[0].n') === 3 && d.querySelector('.rwfly b').textContent === '+3', 'a fast second gain did not merge into "+3"');
+      expect(W.eval('bagNewN') === 0, 'the badge counted before the item landed');
+      W.flyFlush(); const bd = d.querySelector('#menu [data-sheet=bag] .bdg');
+      expect(!d.querySelector('.rwfly') && W.eval('bagNewN') === 3 && bd && !bd.hidden && bd.classList.contains('num'), 'the badge does not show 3 after the landing');
+      expect(/3/.test(bd.querySelector('.bn').getAttribute('aria-label') || bd.textContent), 'the badge has no number: ' + bd.textContent);
+      expect(/3 new items/.test(d.querySelector('#menu [data-sheet=bag]').getAttribute('aria-label')), 'the Bag button does not say how many came in');
+      G.openSheet('bag'); W.bagBadgeSync(); expect(W.eval('bagNewN') === 0 && bd.hidden, 'opening the Bag did not clear the badge'); G.closeSheet();
+      W.eval(`give('${it}',1,0,0,true)`); expect(!W.eval('FLY.length') && W.eval('bagNewN') === 1, 'a quiet gain flew, or was not counted');
+      G.S.set.fx = 'calm'; W.eval('flyLastT=-1e9'); W.eval(`give('${it}',1)`); expect(!W.eval('FLY.length') && W.eval('bagNewN') === 2, 'Calm started a flight');
+      G.S.set.fx = 'full'; strong(); G.openBattle('mudslug'); W.eval('flyLastT=-1e9'); W.eval(`give('${it}',1)`); expect(!W.eval('FLY.length'), 'a gain under a board flew'); G.bClose();
+    } finally { G.S.set.fx = 'full'; rwReset(); }
+  });
+  await check('G2: catch-up after time away fires no flights and no level moments (the summary card only)', () => {
+    rwReset(); G.closeSheet(); W.eval('closeModal()'); const xp0 = G.S.xp.woodcut; G.S.xp.woodcut = 0; G.trainNode(focusNode());
+    try {
+      G.catchUp(1800, true);
+      expect(!W.eval('FLY.length') && !doc().querySelector('.rwfly') && !W.eval('LVQ.length') && !W.eval('lvNow'), 'catch-up fired effects: ' + W.eval('FLY.length') + ' flights, ' + W.eval('LVQ.length') + ' moments');
+      expect(G.task && !doc().getElementById('modal').hidden, 'no task, or no summary card');
+    } finally { W.eval('closeModal()'); G.stopTask && W.eval('stopTask()'); G.S.xp.woodcut = xp0; rwReset(); }
+  });
+  await check('G2: a level-up queues one moment (two levels at once show the top one): A when it unlocks, B otherwise', () => {
+    const d = doc(); rwReset(); G.closeSheet(); W.eval('closeModal();document.getElementById("banner").classList.remove("on")'); G.S.set.fx = 'full';
+    const keep = { w: G.S.xp.woodcut, a: G.S.xp.attack };
+    try {
+      G.S.xp.woodcut = XPT(6); G.addXP('woodcut', XPT(8) - XPT(6));
+      expect(W.eval('LVQ.length') === 1 && W.eval('LVQ[0].l') === 8, 'not one moment at level 8: ' + W.eval('JSON.stringify(LVQ.map(q=>[q.sk,q.l]))'));
+      expect(G.banner.indexOf('Woodcutting 8') < 0, 'the old level banner still shows');
+      const m = W.levelPump(); expect(m && m.kind === 'A', 'an unlock did not get the big moment');
+      const L = W.eval('lvNow.el'); expect(L && /8/.test(L.querySelector('.stamp b').textContent) && /Mossy Oak/.test(L.querySelector('.unl').textContent), 'the big moment lacks the level or the unlock');
+      expect(W.getComputedStyle(L.querySelector('.rays')).display !== 'none' && L.querySelectorAll('.cf').length > 0, 'no rays or confetti in Full');
+      expect(!W.levelPump(), 'a second moment played over the first');
+      L.click(); expect(!W.eval('lvNow'), 'a tap did not carry on');
+      G.S.xp.attack = XPT(3); G.addXP('attack', XPT(4) - XPT(3)); const r = W.levelPump();
+      expect(r && r.kind === 'B' && W.eval('lvNow&&lvNow.el') && /4/.test(W.eval('lvNow.el').querySelector('b').textContent), 'a level with no unlock did not get the ribbon');
+      W.eval('lvDone(lvNow)');
+      // Calm: the same moment, faded in, with no rays, ring or confetti
+      G.S.set.fx = 'calm'; W.eval('LVQ.push({sk:"woodcut",l:8,un:unlockList("woodcut",8)})'); W.levelPump(); const C = W.eval('lvNow.el');
+      expect(C && W.getComputedStyle(C.querySelector('.rays')).display === 'none' && !C.querySelectorAll('.cf').length, 'Calm has rays or confetti');
+      W.eval('lvDone(lvNow)');
+    } finally { G.S.set.fx = 'full'; G.S.xp.woodcut = keep.w; G.S.xp.attack = keep.a; rwReset(); }
+  });
+  await check('G2: a level-up during a board waits until the board closes', () => {
+    rwReset(); G.closeSheet(); W.eval('closeModal();document.getElementById("banner").classList.remove("on")'); const a0 = G.S.xp.attack;
+    try {
+      strong(); G.openBattle('mudslug'); G.S.xp.woodcut = XPT(6); G.addXP('woodcut', XPT(7) - XPT(6));
+      expect(!W.levelPump() && W.eval('LVQ.length') === 1 && !W.eval('lvNow'), 'the moment played over the board');
+      G.bClose(); W.updateHUD(); expect(W.eval('lvNow') && W.eval('lvNow.l') === 7, 'the moment did not play after the board');
+    } finally { if (G.B) G.bClose(); G.S.xp.attack = a0; rwReset(); }
+  });
+  await check('G2: no level-up card names something hidden (the same filter as the old banner)', () => {
+    const sr = G.S.rootway, sd = G.S.seen.deep; G.S.rootway = false; delete G.S.seen.deep;
+    try {
+      const deep = Object.keys(G.NODES).filter(k => W.eval(`nodeHidden('${k}')`)).map(k => G.NODES[k].n);
+      expect(deep.length, 'no hidden nodes to check');
+      for (const sk of Object.keys(W.eval('SKILLS'))) for (let l = 2; l <= 99; l++) { const u = W.eval(`unlockList('${sk}',${l})`).map(x => x.n);
+        const bad = u.filter(n => deep.includes(n)); expect(!bad.length, sk + ' ' + l + ' names ' + bad.join()); }
+    } finally { G.S.rootway = sr; if (sd) G.S.seen.deep = sd; }
+  });
+  await check('G2: numbers roll (an odometer; Calm just sets them), XP bars ease with a shine, the chip glows', () => {
+    const d = doc(); G.S.set.fx = 'full'; const el = d.createElement('span'); d.getElementById('app').appendChild(el);
+    try {
+      W.rollTo(el, '12', '9'); expect(el.querySelectorAll('.odo>span').length === 2 && el.getAttribute('aria-label') === '12', 'no odometer: ' + el.innerHTML.slice(0, 80));
+      W.rollTo(el, '1,204', '998'); expect(el.querySelectorAll('.odo>span').length === 4 && el.querySelector('.odo>b').textContent === ',', 'commas break the odometer');
+      G.S.set.fx = 'calm'; W.rollTo(el, '13'); expect(el.textContent === '13' && !el.querySelector('.odo'), 'Calm rolled');
+      G.S.set.fx = 'full'; const w0 = G.S.xp.woodcut; G.S.xp.woodcut = XPT(3) + 2; G.openSkill('woodcut'); W.renderSheet();
+      G.addXP('woodcut', 5); W.renderSheet();
+      expect(d.querySelector('#shBody .lvc [data-roll^="xp:"] .odo'), 'the level card XP did not roll');
+      const bar = d.querySelector('#shBody .lvc [data-xpb]'); expect(bar.classList.contains('xpgo') && bar.classList.contains('shine'), 'the XP bar did not ease and shine');
+      W.eval('trayOpen=true;trayKey="";renderTray()'); expect(d.querySelector('#trayB .skc[data-a=woodcut]').classList.contains('glow'), 'the tray chip did not glow');
+      G.closeSheet(); G.S.xp.woodcut = w0;
+    } finally { el.remove(); G.S.set.fx = 'full'; rwReset(); }
+  });
+  await check('G2: the level-up and the Bag flight fit at 466x590 and 390x844', async () => {
+    const d = doc(), A = () => d.getElementById('app').getBoundingClientRect(), fr = G.S.set.frame; G.S.set.frame = 'off'; rwReset(); G.closeSheet(); W.eval('closeModal();document.getElementById("banner").classList.remove("on")');
+    try {
+      for (const [w, h] of [[466, 590], [390, 844]]) {
+        frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(60); W.resize(); G.hubRender(); const tag = w + 'x' + h, a = A();
+        W.eval('LVQ.push({sk:"summon",l:12,un:unlockList("summon",12).concat(unlockList("woodcut",8))})'); W.levelPump(); const L = W.eval('lvNow.el');
+        for (const an of L.getAnimations({ subtree: true })) try { if (an.effect.getTiming().iterations !== Infinity) an.finish(); } catch (e) {} // measure where things settle
+        for (const s of ['.stamp', '.unl', '.tapon']) { const r = L.querySelector(s).getBoundingClientRect(); expect(r.top >= a.top - 1 && r.bottom <= a.bottom + 1 && r.left >= a.left - 1 && r.right <= a.right + 1, tag + ': ' + s + ' is off screen'); }
+        W.eval('lvDone(lvNow)'); W.eval('LVQ.push({sk:"attack",l:5,un:[]})'); W.levelPump(); const rb = W.eval('lvNow&&lvNow.el').getBoundingClientRect();
+        expect(rb.left >= a.left && rb.right <= a.right, tag + ': the ribbon is off screen'); W.eval('lvDone(lvNow)');
+        W.eval('flyLastT=-1e9'); W.eval(`give('${rwItem()}',1)`); const f = W.eval('FLY[0]'); expect(f, tag + ': no flight');
+        const kf = f.el.getAnimations ? f.el.getAnimations()[0].effect.getKeyframes() : []; const end = kf.length ? kf[kf.length - 1].transform : '';
+        const m = /translate\(([\d.\-]+)px, ?([\d.\-]+)px\)/.exec(end), bag = d.querySelector('#menu [data-sheet=bag]').getBoundingClientRect();
+        if (m) expect(Math.abs(+m[1] + a.left - (bag.left + bag.width / 2)) < 4 && Math.abs(+m[2] + a.top - (bag.top + bag.height * .45)) < 4, tag + ': the flight does not end on the Bag');
+        W.flyFlush();
+      }
+    } finally { frame.style.width = ''; frame.style.height = ''; await sleep(60); W.resize(); G.S.set.frame = fr; rwReset(); }
   });
   // --- short, wide and narrow screens (PLAN_polish.md G7) ---
   await check('G7: hub, skill page, Bag, battle and delve fit at 375x812, 466x590, 466x678 and 280x653', async () => {

@@ -137,6 +137,14 @@ The tests never wait on frames: they step boards by hand with `__G.boardStep(1/6
   height; on short screens the open tray is at most 110 px of chips and a tip is one line above it, not over it; delve
   tiles are 44 px or more and your Gruglin is in view; `dEdge` marks an off-view monster at the edge and nothing in
   view. Each size logs its village share and delve tile size.
+- G2 (rewards): a `give()` on the hub starts one flight, a gain inside 250 ms merges into it ("+3"), the badge counts
+  only on landing and clears when the Bag opens; quiet gains, Calm and gains under a board start no flight but still
+  count. Catch-up (30 min with a task) fires no flight and no level moment. A level-up queues one moment (two levels
+  show the top one), A when it unlocks (rays, confetti, the unlock named) and B otherwise; a tap carries on; Calm has
+  no rays or confetti; under a board it waits for `bClose`. No level 2-99 card of any skill names a hidden Deepwood
+  node. `rollTo` builds an odometer (commas kept; Calm just sets), the level card XP rolls and its bar eases and shines,
+  the tray chip glows. At 466x590 and 390x844 the settled level-up and the ribbon stay on screen and a flight ends on
+  the Bag. `rwReset()` in the test page clears flights, moments and the badge between checks.
 - Character C2 (the "Who are you?" card): Begin on a new game opens the card (no Keep as is, no way to skip) with a
   usable random name and sets `meAsk` 2; 300 rolls never give a spirit's name or a rank title; names are cleaned and
   cut to 14, and a taken, letter-less or empty name greys out That's me! without saying whose name it is; Girl

@@ -34,7 +34,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
     const ids=Object.keys(S.bag).filter(k=>!ITEMS[k].gear||true);
     if(bagSel&&!S.bag[bagSel])bagSel=null;
     if(bagSel){const it=ITEMS[bagSel];h+=`<div class="sec">Item</div><div class="card"><div class="info">${itemChip(bagSel)}<div style="flex:1"><b>${it.n}</b> ×${S.bag[bagSel]}<div class="small muted">${itemDesc(bagSel)}</div></div>${it.heal?`<button class="btn" data-act="eat" data-a="${bagSel}">Eat</button>`:''}</div></div>`}
-    h+=`<div class="sec">Items</div>`+(ids.length?`<div class="grid">${ids.map(k=>`<button class="cell${k===bagSel?' sel':''}" data-act="bagsel" data-a="${k}">${itemChip(k)}<span>${S.bag[k]}</span><small>${ITEMS[k].n}</small></button>`).join('')}</div>`:`<p class="muted">Empty. Pick a skill in the village and tap Train to start gathering.</p>`)}
+    h+=`<div class="sec">Items</div>`+(ids.length?`<div class="grid">${ids.map(k=>`<button class="cell${k===bagSel?' sel':''}" data-act="bagsel" data-a="${k}">${itemChip(k)}<span data-roll="bag:${k}">${S.bag[k]}</span><small>${ITEMS[k].n}</small></button>`).join('')}</div>`:`<p class="muted">Empty. Pick a skill in the village and tap Train to start gathering.</p>`)}
   else if(sheetMode==='gruglins'){title='Gruglins';h+=`<p class="small muted" style="margin:0 2px 8px">Party slots: ${S.party.length}/${partySlots()}${partySlots()<3?' (more slots open at Summongineering 12 and 24)':''}. Spirits in your party give their passive and an active button. The rest work jobs around Hollowburrow, even while you're away. Bond grows as spirits work with you; gift Shinies to speed it up.</p>`;
     for(const g of GRUB_ORDER){const G=GRUBS[g],own=S.grubs.includes(g);
       if(own){const ip=inParty(g);h+=`<div class="card"><div class="gcard"><img src="${portrait(g)}" alt=""><div style="flex:1;min-width:0"><div class="t">${G.n} <small>${G.title}</small></div>
@@ -60,7 +60,7 @@ function renderSheet(resetScroll){if(!sheetMode)return;const body=$('#shBody');c
       <div class="seg" style="margin-top:6px"><button data-act="copySave">Copy code</button><button data-act="loadSave">Load pasted code</button></div>
       <div class="sec">Danger zone</div><button class="btn alt" data-act="reset" id="resetBtn">Start over</button>
       <p class="small muted">Gruglin Summongineering v${VERSION}. Progress saves on this device automatically.</p>`}
-  $('#shTitle').textContent=title;body.innerHTML=h;body.scrollTop=resetScroll?0:st}
+  $('#shTitle').textContent=title;body.innerHTML=h;body.scrollTop=resetScroll?0:st;rewardScan(body)}
 let silURL=null;function portraitSil(){if(silURL)return silURL;const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.translate(48,82);drawGruglin(x,0,0,96/52,{skin:'#1b271f',body:'#1b271f',dir:1,seed:1},0);x.globalCompositeOperation='source-atop';x.fillStyle='#0f1612';x.fillRect(-60,-90,120,100);return silURL=c.toDataURL()}
 /* ---------- bounty board ---------- */
 function knownFoes(){return['mudslug','thornback','grubcrab'].concat(deepFound()?['bramblewolf','rotstump','oldgnarl']:[])}
@@ -326,7 +326,7 @@ function updateHUD(){
   const boss=fighting&&task.foe.F.boss&&task.arrived;$('#bossbar').hidden=!boss;$('#goal').hidden=!!boss;
   if(boss){const f=task.foe;$('#bossFill').style.width=clamp(f.hp/f.F.hp,0,1)*100+'%';$('#bossTxt').textContent=f.alive?`${Math.ceil(Math.max(0,f.hp))} / ${f.F.hp}`:`returns in ${Math.ceil(f.resp)}s`}
   $('#grubBtn').classList.toggle('dot',false);
-  document.querySelector('[data-sheet=bag]').classList.toggle('dot',newBag);$('#playBtn').classList.toggle('dot',bountyReady());
+  bagBadgeSync();levelPump();$('#playBtn').classList.toggle('dot',bountyReady());
   for(const b of $('#menu').children)b.classList.toggle('on',b.dataset.sheet===sheetMode||(b.dataset.sheet==='bag'&&sheetMode==='shop'));
   renderTray();
 }

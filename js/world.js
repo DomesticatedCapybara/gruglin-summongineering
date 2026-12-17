@@ -155,18 +155,15 @@ function refineMult(sk){let m=1;if(inParty('sparkwick'))m+=.2*pm('sparkwick');if
 /* ---- inventory & xp ---- */
 let gainLog=null; // used by offline summary
 function give(id,n=1,x,y,quiet){if(S.bounties&&S.bounties.length)bountyEvent('collect',{id,n});if(!OFF){if(Object.values(S.got).reduce((a,b)=>a+b,0)>=5)tip('bag');if(id==='shiny')tip('shiny');if(ITEMS[id].gear)tip('gear')}S.bag[id]=(S.bag[id]||0)+n;S.got[id]=(S.got[id]||0)+n;if(gainLog)gainLog.items[id]=(gainLog.items[id]||0)+n;
-  if(!OFF){if(!quiet)floater(`+${n} ${ITEMS[id].i}`,x??P.x,y??P.y,'#f1ead2');if(!S.seen[id]){S.seen[id]=1;newBag=true}if(id==='burrowglass')glassTip()}dirtyUI=true}
+  if(!OFF){if(!quiet)floater(`+${n} ${ITEMS[id].i}`,x??P.x,y??P.y,'#f1ead2');if(!S.seen[id]){S.seen[id]=1;newBag=true}flyToBag(id,n,quiet);if(id==='burrowglass')glassTip()}dirtyUI=true}
 // v1.13.2: the Burrowglass gear tip, once a piece can first be made (the level and the Burrowglass for it)
 function glassTip(){if(OFF||(S.tips||{}).glass)return;if(RECIPES.tinker.some(x=>DGLASS.includes(x.id)&&!recHidden(x)&&lv('tinker')>=x.lvl&&(S.bag.burrowglass||0)>=x.in.burrowglass))tip('glass')}
 function take(id,n=1){S.bag[id]-=n;if(S.bag[id]<=0)delete S.bag[id];dirtyUI=true}
 function addXP(sk,amt){const b=lv(sk);S.xp[sk]=(S.xp[sk]||0)+amt;if(gainLog)gainLog.xp[sk]=(gainLog.xp[sk]||0)+amt;const a=lv(sk);
-  if(a>b){if(gainLog)gainLog.lv[sk]=a;if(!OFF){tip('level');const un=unlocksAt(sk,a);banner(`${SKILLS[sk].n} ${a}!`,un.length?'Unlocked: '+un.join(', '):'');sfx('level')}
+  if(a>b){if(gainLog)gainLog.lv[sk]=a;if(!OFF){tip('level');levelMoment(sk,b,a)}
     if(sk==='vitality')S.hp=Math.min(maxHP(),S.hp+3);if(sk==='tinker')glassTip()}
-  dirtyUI=true}
-function unlocksAt(sk,l){const r=[];for(const[nk,n]of Object.entries(NODES))if(n.skill===sk&&n.lvl===l&&!nodeHidden(nk))r.push(n.n);
-  for(const list of Object.values(RECIPES))for(const x of list)if(x.skill===sk&&x.lvl===l&&x.lvl>1&&!recHidden(x))r.push(ITEMS[Object.keys(x.out)[0]].n);
-  if(sk==='summon'){for(const[g,G]of Object.entries(GRUBS))if(G.lvl===l)r.push(`call ${G.n}'s spirit`);if(l===12)r.push('a 3rd party slot')}
-  if(sk==='combat')return r;return r}
+  if(!OFF)rwXP(sk,amt);dirtyUI=true}
+function unlocksAt(sk,l){return unlockList(sk,l).map(u=>u.n)} // js/reward.js holds the list (with icons for the level-up card)
 
 /* ---- combat ---- */
 function hitFoe(f,dmg,col='#fff'){if(!f.alive)return;f.hp-=dmg;f.flash=.15;if(!OFF){floater(dmg>0?String(dmg):'miss',f.x,f.y,dmg>0?col:'#9aa',f.z+1.6);sfx(dmg>0?'hit':'miss')}

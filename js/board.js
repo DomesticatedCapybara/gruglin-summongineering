@@ -86,7 +86,7 @@ function fxLand(f,T){const g=f.grp;if(g.kind==='ch')B.pend.ch[g.g]=Math.max(0,(B
 function fxStep(dt){if(!B||!B.fl)return;let T=null;for(const f of B.fl){f.t+=dt;if(f.t>=f.d){f.done=1;fxLand(f,T||(T=fxTargets()))}}B.fl=B.fl.filter(f=>!f.done);
   for(const x of B.fxt)x.t+=dt;B.fxt=B.fxt.filter(x=>x.t<1);for(const p of B.fxp){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*300}B.fxp=B.fxp.filter(p=>p.t<p.life);
   B.hitT=Math.max(0,(B.hitT||0)-dt);for(const k of['edge','clang','lunge'])if(B[k]>0)B[k]=Math.max(0,B[k]-dt);if(B.slash){B.slash.t+=dt;if(B.slash.t>.5)B.slash=null}if(B.ping){B.ping.t-=dt;if(B.ping.t<=0)B.ping=null}if(B.sndCd)for(const k in B.sndCd)B.sndCd[k]-=dt;
-  if(B.resWait&&!B.fl.length){B.resWait=0;$('#bresult').hidden=false}}
+  if(B.resWait&&!B.fl.length){B.resWait=0;$('#bresult').hidden=false;rewardScan($('#bresult'))}}
 function fxRender(){const cv=$('#bfx');if(!cv||!B)return;const wr=$('#bwrap'),W=wr.clientWidth,H=wr.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);bAtkDraw(g,W,H);if(!B.fl.length&&!B.fxt.length&&!B.fxp.length)return;const T=fxTargets(),cs=B.L?B.L.cs:40;
@@ -517,11 +517,11 @@ function bFocusEnd(){if(B.done)return;B.done=true;bountyEvent('board',{stat:B.st
 function bResult(won,stars,loot,line,first,extra=''){const el=$('#bresult');const isB=B.mode==='battle';
   el.innerHTML=`<div class="box"><h2>${won?(isB?'Victory!':'Board complete!'):'Knocked back!'}</h2>
     ${won?`<div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>`:`<p class="muted">The ${esc(B.F.n)} was too much this time. Match Moss to heal and Stone to block, or come back stronger.</p>`}
-    ${Object.keys(loot).length?`<div class="gains">${Object.entries(loot).map(([k,v])=>`<div>${itemChip(k,1)} +${v} ${ITEMS[k].n}</div>`).join('')}</div>`:''}
+    ${Object.keys(loot).length?`<div class="gains">${Object.entries(loot).map(([k,v])=>`<div>${itemChip(k,1)} +<span data-roll="haul:${k}" data-from="0">${v}</span> ${ITEMS[k].n}</div>`).join('')}</div>`:''}
     ${line?`<p class="small">${line}</p>`:''}${extra?`<p class="small" style="color:var(--gold)">${extra}</p>`:''}
     ${first?`<p class="small" style="color:var(--gold)">Auto-hunt unlocked for ${esc(B.F.n)}s! ${esc(meWho(1))} can now hunt them on ${pro('own')} own.</p>`:''}
     <div class="row">${isB&&B.delve?'':isB?`<button class="btn alt" data-act="bAgain">${won?'Battle again':'Try again'}</button>${S.beaten[B.kind]?`<button class="btn alt" data-act="bAuto">Auto-hunt</button>`:''}`:`<button class="btn alt" data-act="bAgainF">Play again</button>`}<button class="btn" data-act="bDone">Done</button></div></div>`;
-  if(B.fl&&B.fl.length)B.resWait=1;else el.hidden=false;dirtyUI=true}
+  if(B.fl&&B.fl.length)B.resWait=1;else{el.hidden=false;rewardScan(el)}dirtyUI=true}
 function bMechText(){const sk=B.theme,tn=e=>tName(e,sk);
   if(sk==='woodcut')return` · Timber ${B.meter||0}/12`;
   if(sk==='smelt')return` · Heat ${Math.round(B.heat)}${B.heat<40?' (cold, ×¾)':B.heat<=75?' 🔥 sweet spot ×2':' (too hot!)'}`;

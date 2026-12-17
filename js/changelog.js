@@ -4,6 +4,13 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.17',d:'2026-12-16',t:'Rewards you can see',n:[
+    'What you gather flies from your Gruglin into the Bag, and the Bag shows how many things came in since you last looked (with a ★ when something is new).',
+    'Numbers in the Bag, on the level card and on board results roll up like an odometer.',
+    'XP bars ease forward with a shine, and the skill that gained glows in the tray.',
+    'A level-up is a moment now: a big one when it opens something new, a wooden ribbon otherwise. Your Gruglin does a little cheer. Tap to carry on.',
+    'Board effects set to Calm: things fade instead of flying.',
+  ]},
   {v:'1.16',d:'2026-12-16',t:'Your name, everywhere',n:[
     'Your Gruglin\'s name shows at the top of the screen, with your rank beside or under it.',
     'Your portrait sits beside your HP bar on every board, with your name on the bar.',

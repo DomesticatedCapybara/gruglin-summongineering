@@ -187,7 +187,7 @@ function hubRender(){hubDraws++;const g=ctx;g.setTransform(1,0,0,1,0,0);vLayout(
     else at(di,dj,(x,y)=>{VDRAWN.add(q);vSpirit(g,q,x,y,.9,Math.sin(a)>0?-1:1,false);vJobPop(g,q,x,y,8);VSPOT[q]={x,y,home:null};hit(x,y,22,{sheet:'gruglins'},24)})});
   const work=!!(task&&task.arrived&&(task.type!=='fight'||task.foe.alive));
   const[mx0,my0]=VP(VME[0],VME[1]);S.party.forEach((q,k)=>{const[i,j]=VPARTY[k%4];at(i,j,(x,y)=>{VDRAWN.add('party:'+q);vParty(g,q,k,x,y,work,mx0,my0);hit(x,y,22,{sheet:'gruglins'},24)})});
-  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;drawGruglin(g,x-lunge,y,1.1,meLook({dir:-1,moving:false,work,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:2},30)});
+  at(VME[0],VME[1],(x,y)=>{const lunge=P.lungeT>0?Math.sin(P.lungeT/.25*Math.PI)*6:0;VME_S={x:ox+x*V.Z,y:oy+(y-22)*V.Z};drawGruglin(g,x-lunge,y-meHop(),1.1,meLook({dir:-1,moving:false,work,seed:0}),time);if(S.up.magpie){VDRAWN.add('magpie');vPouch(g,x+9-lunge,y-12)}hit(x,y,26,{me:2},30)});
   L.sort((a,b)=>a.d-b.d);for(const e of L)e.fn();
   // the repair moment: building dust where something was just rebuilt
   for(const f of VFXB){const a=time-f.b;if(a<0||a>2.2)continue;const b=BUILD_BY[f.id];const[x,y]=VP(b.at[0],b.at[1]);vDust(g,x,y,a)}
@@ -231,7 +231,7 @@ let trayOpen=true,trayKey='';
 function renderTray(){renderNow();const cur=task&&task.type==='gather'?NODES[task.obj.kind].skill:task&&task.type==='refine'?task.rec.skill:task&&task.type==='fight'?'combat':null;
   const key=trayOpen+'|'+cur+'|'+Object.keys(SKILLS).map(k=>lv(k)+':'+Math.round(xpFrac(k)*20)).join(',');if(key===trayKey)return;trayKey=key;
   $('#tray').classList.toggle('shut',!trayOpen);$('#trayH').textContent=trayOpen?'▾ Skills':'▴ Skills';
-  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}"><i>${SKILLS[k].i}</i><b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('')}
+  $('#trayB').innerHTML=TRAY.map(([gn,ks])=>`<div class="grp"><h5>${gn}</h5><div class="chips">${ks.map(k=>{const on=cur===k||(cur==='combat'&&COMBAT.has(k));return`<button class="skc${on?' tr':''}" data-act="openSk" data-a="${k}" aria-label="${SKILLS[k].n} level ${lv(k)}"><i>${SKILLS[k].i}</i><b>${lv(k)}</b>${gn==='Summoning'?`<span class="nm">${SKILLS[k].n}</span>`:''}<span class="xb"><u data-xpb="tray:${k}" style="width:${xpFrac(k)*100}%"></u></span></button>`}).join('')}</div></div>`).join('');rewardScan($('#trayB'))}
 function xpFrac(k){const l=lv(k),x=S.xp[k]||0,a=XPT[l],b=XPT[l+1]||a+1;return l>=MAXL?1:clamp((x-a)/(b-a),0,1)}
 
 /* =================== PAGES: skills, Hunt, Map =================== */
@@ -243,7 +243,7 @@ function nodeThumb(k){if(thumbs[k])return thumbs[k];const c=document.createEleme
 function spiritFor(sk){for(const[g,G]of Object.entries(GRUBS)){if(G.sk===sk||(G.sk==='refine'&&REFINE.has(sk)&&sk!=='summon'))return g}return null}
 const lockBtn=l=>`<span class="lk" aria-label="Locked until level ${l}">🔒 ${l}</span>`;
 function levelCard(sk){const l=lv(sk),x=Math.floor(S.xp[sk]||0),a=XPT[l],b=XPT[l+1]||a+1,nx=nextUnlock(sk);
-  return`<div class="lvc"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${l}</b><span>${x.toLocaleString()}${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
+  return`<div class="lvc"><div class="top"><b><span class="lvw">Level</span><span class="lvs">Lv</span> <span data-roll="lv:${sk}">${l}</span></b><span><span data-roll="xp:${sk}">${x.toLocaleString()}</span>${l<MAXL?' / '+b.toLocaleString():''} XP</span></div><div class="bar prog"><i data-xpb="lvc:${sk}" style="width:${xpFrac(sk)*100}%"></i><span>${l<MAXL?(b-x).toLocaleString()+' XP to level '+(l+1):'Max level'}</span></div>${nx?`<div class="nx">Next unlock: 🔒 ${esc(nx)}</div>`:''}</div>`}
 const goalMark=on=>on?'<span class="goaltag">🎯 Goal</span>':'';
 function skillPageHTML(sk){const S_=SKILLS[sk];let h=`<canvas class="vig" data-vig="sk:${sk}" width="748" height="300" role="img" aria-label="${esc(S_.n)}: ${esc(meName()||'your Gruglin')} at work"></canvas>`+levelCard(sk);
   if(GATHER.has(sk)){for(const pl of placeList()){const kinds=Object.keys(NODES).filter(k=>NODES[k].skill===sk&&nodePlace(k)===pl).sort((a,b)=>NODES[a].lvl-NODES[b].lvl);if(!kinds.length)continue;

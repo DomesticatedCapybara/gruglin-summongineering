@@ -6,7 +6,7 @@ let AC=null;function unlockAudio(){if(AC||(!S.set.sound&&!S.set.music))return;tr
 function tone(f,d,type='sine',v=.12,f2,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
 const HAP={match:8,special:22,boom:[30,30,40],hurt:45,level:[20,40,20],summon:[15,30,15,30,40],active:25,combo:[15,20,15,20,30],cross:[20,20,30],bigcross:[25,20,35],mega:[40,30,60],prime:[10,20,10,20,10],storm:[30,20,30,20,50],wipe:[50,30,50,30,80],rush:[15,15,15,15,30],ko:[60,40,30],kill:30,bonk:12,fxhit:10,whoosh:15,rise:30,repair:[12,90,12,90,12,120,40],upgrade:[12,90,12,120,50],
   dbump:20,dspot:10,dstairs:[15,40,15],dchest:[10,30,20],dspring:[10,20,10],dshrine:[10,40,10],dtrap:40,dlow:[10,40,10],ddark:[30,60,30],dboss:[60,40,60],dbossdown:[20,30,20,30,60],dclear:[20,30,20,30,20,30,80],
-  tap:6,clack:10,uino:[8,40,8]}; // the tactile kit (js/feel.js): a press, a .seg choice, a disabled button
+  tap:6,clack:10,uino:[8,40,8],bag:10,levelA:[20,40,20,40,60],levelB:[20,40,20]}; // + rewards (js/reward.js) // the tactile kit (js/feel.js): a press, a .seg choice, a disabled button
 function buzz(k,a){if(OFF||!S.set.haptic||!navigator.vibrate)return;let v=HAP[k];if(!v)return;if(k==='match'&&a>=2)v=12+a*4;try{navigator.vibrate(v)}catch(e){}}
 function sfx(k,a){if(k==='tap'){if(performance.now()-uiTapT>150)uiTap();return} // one tick per press: the press handler already ticked
   buzz(k,a);if(OFF||!S.set.sound||!AC)return;musicDuck(k);try{switch(k){
@@ -58,4 +58,11 @@ function sfx(k,a){if(k==='tap'){if(performance.now()-uiTapT>150)uiTap();return} 
   case'summon':[392,523,659,784,1046].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.09));break;
   case'hit':tone(140,.1,'square',.06,70);break;case'miss':tone(500,.06,'sine',.03,400);break;case'hurt':tone(110,.18,'sawtooth',.06,60);break;
   case'kill':tone(300,.25,'triangle',.07,80);break;case'level':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,null,i*.08));break;
+  // rewards (G2): the Bag's soft fwump as an item lands, odometer ticks rising with the jump, the big level-up (a fanfare,
+  // a low thump under the stamp, then a warm chord as the unlock card rises) and the ribbon's shorter fanfare
+  case'bag':tone(320,.06,'triangle',.06,240);tone(1200,.05,'sine',.03,1600,.05);break;
+  case'roll':for(let i=0,n=Math.min(6,2+Math.floor(Math.log2(a||1)));i<n;i++)tone(1500+i*90,.03,'square',.016,null,i*.045);break;
+  case'levelA':[523,659,784,1046].forEach((f,i)=>tone(f,.35,'triangle',.07,null,i*.08));tone(1568,.6,'sine',.03,null,.36);tone(90,.25,'sine',.1,50,.15);
+    [392,523,659,784].forEach(f=>tone(f,.8,'triangle',.035,null,.62));break;
+  case'levelB':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,null,i*.08));break;
   case'eat':tone(600,.08,'sine',.06,900);break;case'active':tone(700,.2,'sine',.07,1400);break;case'tip':tone(660,.12,'sine',.05,990);break;case'no':tone(200,.15,'square',.04,150);break}}catch(e){}}
