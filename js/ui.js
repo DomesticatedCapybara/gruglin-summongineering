@@ -221,7 +221,7 @@ function layoutClass(){const w=W||innerWidth,h=H||innerHeight,b=document.body.cl
   b.toggle('short',h<LAYOUT.short);b.toggle('wide',h/w<LAYOUT.wide);b.toggle('narrow',w<LAYOUT.narrow);b.toggle('broad',w>=LAYOUT.broad)}
 let layoutT=0;function layoutSoon(){clearTimeout(layoutT);layoutT=setTimeout(()=>resize(),150)}
 if(window.visualViewport)visualViewport.addEventListener('resize',layoutSoon);
-$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow})}return}$('#goal').classList.toggle('min')});
+$('#goal').addEventListener('click',e=>{if(e.target.id==='goalGo'){const g=GOAL.go;if(g){if(g.sk)openSkill(g.sk);else if(g.sheet)openSheet(g.sheet);else if(g.burrow)hubAct({burrow:g.burrow});else if(g.ui){const b=$(g.ui);if(b)b.click()}}return}$('#goal').classList.toggle('min')});
 $('#tipOk').addEventListener('click',dismissTip);
 $('#tipOff').addEventListener('click',()=>{S.set.tips=false;tipQ=[];dismissTip();toast('Tips off. Turn them back on in Settings.')});
 $('#actives').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)useActive(b.dataset.g)});
@@ -229,27 +229,7 @@ $('#actives').addEventListener('click',e=>{const b=e.target.closest('.act');if(b
 function nearestObj(f){let b=null,bd=1e9;for(const o of OBJ)if(f(o)){const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd){bd=d;b=o}}return b}
 function nearestFoe(k){let b=null,bd=1e9;for(const f of foes)if(f.kind===k){const d=Math.hypot(f.x-P.x,f.y-P.y)+(f.alive?0:50);if(d<bd){bd=d;b=f}}return b}
 const kindObj=k=>nearestObj(o=>o.kind===k);
-// The guided chain: each step has text and where its Go button leads (go: a skill page, a sheet or a burrow);
-// node/rec/foe/spirit mark the row to highlight on that page, and ui a menu button to pulse.
-function currentGoal(){const g=S.got,n=k=>g[k]||0;
-  if(n('twiglog')<10)return{t:`Chop 10 Twiglogs: open 🪓 Woodcutting and Train on the Twiggle Tree (${n('twiglog')}/10).`,go:{sk:'woodcut'},node:'twigtree'};
-  if(n('grubroot')<4)return{t:`Forage 4 Grubroot: open 🌿 Foraging and Train on the Grubroot Patch (${n('grubroot')}/4).`,go:{sk:'forage'},node:'rootpatch'};
-  if(n('goo')<2)return{t:`Battle a Mudslug in ⚔️ Hunt for Slug Goo (${n('goo')}/2).`,go:{sheet:'hunt'},foe:'mudslug'};
-  if(n('grubcharm')<2&&!S.grubs.length)return{t:`Bind 2 Grubcharms in 🔮 Summongineering (${n('grubcharm')}/2).`,go:{sk:'summon'},rec:'grubcharm'};
-  if(!S.grubs.length)return{t:'Call back the spirit of Chopsy in 🔮 Summongineering!',go:{sk:'summon'},spirit:'chopsy'};
-  if(!S.seen.usedActive&&inParty('chopsy'))return{t:"Tap Chopsy's button at the bottom left to use Timber!",ui:'#actives .act'};
-  if(!S.seen.openedGrubs)return{t:'Open the Gruglins menu to see your spirit, its bond and its job.',ui:'#grubBtn'};
-  if(S.seen.bounty&&!S.seen.shop&&has('shiny',20))return{t:`You have ${S.bag.shiny} Shinies. Spend them at Nana Rummage's cart.`,go:{sheet:'shop'}};
-  if(S.seen.focus&&!S.seen.bounty)return{t:'Open 🎲 Play to see the Bounty Board and play any board.',ui:'#playBtn'};
-  if(!S.seen.focus)return task&&task.type==='gather'?{t:'Tap ✨ Focus for a quick bonus board. Your chopping keeps going underneath.',ui:'#aFocus'}:{t:'On a skill page, tap 🎲 Focus for a bonus board. Try the Twiggle Tree.',go:{sk:'woodcut'},node:'twigtree'};
-  if(!n('twigplank'))return{t:'Saw Twiglogs into planks: open 🪚 Carpentry and Train on Twig Plank.',go:{sk:'carpentry'},rec:'twigplank'};
-  if(!n('roastfish'))return n('mudfish')?{t:'Cook your Mudfish: open 🍲 Cooking. Food heals you in fights.',go:{sk:'cooking'},rec:'roastfish'}:{t:'Catch a Mudfish: open 🎣 Fishing and Train on Murky Ripples.',go:{sk:'fishing'},node:'mudspot'};
-  if(!S.seen.burrow){const b=BURROWS.find(b=>!R_(b[4]));if(b)return{t:'Tap a heap of rubble in the village to see how to restore that burrow.',go:{burrow:b[4]}}}
-  if(!S.rootway&&lv('summon')>=8&&lv('woodcut')>=8)return{t:'The Rootway can be cleared from the 🗺️ Map with Woodcutting 10, 10 Mossy Oak Logs and 2 Thornsigils.',go:{sheet:'map'}};
-  if(deepFound()&&!S.gnarl&&combatLvl()>=18)return{t:'Old Gnarl guards the heart of the Deepwood (level 30). Bring food and your strongest spirits.',go:{sheet:'hunt'},foe:'oldgnarl'};
-  for(const gid of GRUB_ORDER)if(!S.grubs.includes(gid)){const G=GRUBS[gid];if(lv('summon')<G.lvl)return{t:`Train Summongineering to ${G.lvl} by binding charms to call your next spirit.`,go:{sk:'summon'}};
-    const ready=Object.entries(G.cost).every(([k,q])=>has(k,q));return{t:ready?`Everything is ready. Call ${G.n}'s spirit in 🔮 Summongineering!`:`Gather what ${G.n} needs: ${Object.entries(G.cost).map(([k,q])=>`${Math.min(S.bag[k]||0,q)}/${q} ${ITEMS[k].n}`).join(', ')}.`,go:ready?{sk:'summon'}:null,spirit:gid}}
-  return{t:'Every spirit in Hollowburrow has answered. Keep training. New lands are coming!'}}
+// The goal bar's goal: currentGoal() in js/guide.js (PLAN_guide.md).
 let GOAL={t:''};
 /* ---------- first-time tips ---------- */
 const TIPS={

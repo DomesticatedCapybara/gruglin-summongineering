@@ -3,7 +3,7 @@
 'use strict';
 /* =================== STATE =================== */
 const fresh=()=>({v:SAVE_V,xp:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),bag:{},got:{},grubs:[],party:[],hp:20,pos:null,task:null,cd:{},buff:{shield:0,shieldT:0,over:0,wild:0},tick:{},t:Date.now(),
-  set:{sound:true,music:true,mvol:.6,lite:false,frame:'off',tips:true,haptic:true,bspeed:1,fx:defaultFx()},tips:{},intro:false,region:'hub',bond:{},restored:{},style:'stab',rootway:false,gnarl:0,bounties:[],boost:{},up:{},cos:{},owned:{},luckyT:0,beaten:{},foeStars:{},mastery:{},insp:{},surge:0,kills:0,seen:{},pick:{},built:{},delve:null,delves:{runs:0,best:0,clears:0,trophy:0},me:null,meAsk:0});
+  set:{sound:true,music:true,mvol:.6,lite:false,frame:'off',tips:true,haptic:true,bspeed:1,fx:defaultFx()},tips:{},intro:false,region:'hub',bond:{},restored:{},style:'stab',rootway:false,gnarl:0,bounties:[],boost:{},up:{},cos:{},owned:{},luckyT:0,beaten:{},foeStars:{},mastery:{},insp:{},surge:0,kills:0,seen:{},pick:{},built:{},delve:null,delves:{runs:0,best:0,clears:0,trophy:0},me:null,meAsk:0,guide:{step:'w1',intro:{},done:0}});
 let S=fresh();
 const lv=k=>lvlOf(S.xp[k]||0);
 const has=(id,n=1)=>(S.bag[id]||0)>=n;

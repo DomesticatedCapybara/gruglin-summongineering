@@ -33,10 +33,24 @@ then (v1.11 on), so delve news reaches only players who have found the door.
 ## Tips and goals
 
 `TIPS` holds first-time tips, queued with `tip(id)` and shown by `pumpTips()` (board tips wait for
-a board). The first tip is `hub` (the old `move` tip is retired). `currentGoal()` is the guided chain shown in
-`#goal`: `{t, go, node|rec|foe|spirit, ui}`. `go` is where Go leads (`{sk}` a skill page, `{sheet}`, `{burrow}`);
-the row named by node/rec/foe/spirit gets a dashed gold outline and a 🎯 Goal tag on its page; `ui` pulses a
-button. No tip or goal may say walk or tap the tree (a test checks).
+a board). The first tip is `hub` (the old `move` tip is retired). `currentGoal()` (`js/guide.js`, PLAN_guide.md) is the goal shown in
+`#goal`: `{t, go, node|rec|foe|spirit, ui}`. `go` is where Go leads (`{sk}` a skill page, `{sheet}`, `{burrow}`, `{ui}` a
+button Go presses); the row named by node/rec/foe/spirit gets a dashed gold outline and a 🎯 Goal tag on its page; `ui`
+pulses a button.
+
+- **Order:** an aside first (Shinies to spend, Focus while working), then the guide step (`GUIDE`, `guideStep()`;
+  `S.guide.step` only moves forward, and `S.guide.done` ends it), then `chainGoal()`: the old chain, for saves from
+  before the guide (choice F1) and after it (Rootway, Old Gnarl, the next spirit).
+- **The resolver:** every goal that needs items or a level goes through `nextNeed(item, qty)` / `levelNeed(skill, L)` /
+  `spiritGoal(id)`. They walk back through recipes (a missing input for one batch: fetch the whole amount), nodes,
+  foe drops and levels (the best unlocked node, or the best recipe you have inputs for, else the cheapest recipe's
+  inputs) to the first thing you can do now. So Go never opens a page where the goal row's button is locked or
+  disabled. Texts are short (aim ≤ 48 characters) with progress as ` · 6/10`.
+- **Steps are data:** `done` is `{got}`, `{lv}`, `{own}`, `{seen}`, `{beaten}` or `{spirit}`, and `skip()` passes a
+  step that can't apply. Tests grant each kind and walk a fresh save to the end; `line`/`who` wait for phase 3.
+- Phase 1 changes no reveals: the tray, Hunt and Map still show everything (phase 2).
+
+No tip or goal may say walk or tap the tree (a test checks).
 
 v1.13.2 tips: `rebuild` (2.6 s after a loud repair moment in `checkBuilds`, so it follows the banner; says level 5
 rebuilds, level 20 upgrades, spirits move in; the `level` tip also says level 5 rebuilds), `delve` (opening the door

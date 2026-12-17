@@ -32,6 +32,10 @@ function migrate(d){const v=d.v||1;const s=Object.assign(fresh(),d);
   // v7 -> v8 (C1, PLAN_character.md): your Gruglin's name and look (S.me). null means not chosen yet, which draws today's
   // look (Moss skin). A save that had begun is asked once (meAsk) by the "Who are you?" card (C2), with Keep as is.
   if(v<8){s.me=null;s.meAsk=d.intro?1:0}
+  // v8 -> v9 (v1.23, PLAN_guide.md): the guide (S.guide). A save that had begun skips it (choice F1): every skill counts
+  // as introduced; it still gets the resolver's Go buttons. A save that never began starts the guide.
+  if(v<9)s.guide={step:'w1',intro:{},done:d.intro?1:0};
+  s.guide=Object.assign(fresh().guide,s.guide||{});s.guide.intro=s.guide.intro||{};
   // every load: no Deepwood without the rootway, every skill has xp
   if(s.region==='deep'&&!s.rootway)s.region='hub';for(const k of Object.keys(SKILLS))s.xp[k]=s.xp[k]||0;
   s.v=SAVE_V;return s}

@@ -120,7 +120,7 @@ const RECIPES={
     {id:'glassmail',skill:'tinker',lvl:16,t:6,xp:100,in:{burrowglass:10,chitin:4},out:{glassmail:1}},
   ],
   circle:[
-    {id:'grubcharm',skill:'summon',lvl:1,t:3,xp:12,in:{grubroot:2,goo:1},out:{grubcharm:1}},
+    {id:'grubcharm',skill:'summon',lvl:1,t:3,xp:12,in:{grubroot:2,twigplank:1},out:{grubcharm:1}},
     {id:'thornsigil',skill:'summon',lvl:8,t:4,xp:24,in:{spinefern:2,thorn:1},out:{thornsigil:1}},
     {id:'embercore',skill:'summon',lvl:16,t:6,xp:60,in:{ember:1,glimmer:2},out:{embercore:1}},
     {id:'wispcharm',skill:'summon',lvl:22,t:5,xp:50,in:{wispbloom:2,pelt:1},out:{wispcharm:1}},

@@ -57,6 +57,10 @@ pools carries on unchanged.
 starts `null`, which draws today's look in Moss, so old saves look the same. A save that had begun (`intro`) gets
 `meAsk=1`: the "Who are you?" card (C2) shows once, with Keep as is. Begin on a new game sets `meAsk=2`, so a reload
 while the card is up shows it again (without Keep as is). `setMe()` clears `meAsk`.
+**v8 -> v9 (v1.23, PLAN_guide.md phase 1):** `guide` (`{step, intro, done}`: the current guide step id, the skills
+introduced, and whether the guide is over). A save that had begun (`intro`) gets `done: 1` (choice F1: it skips the
+guide but still gets the resolver's Go buttons); a save that never began starts at `w1`. Every load merges `guide`
+onto `fresh().guide`.
 
 ## Export and import
 

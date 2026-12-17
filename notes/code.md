@@ -10,8 +10,9 @@
 | `js/data.js` | Content tables: `SKILLS`, `ITEMS`, `SLOTS`, `NODES`, `STATIONS`, `RECIPES`, `FOES`, `GRUBS`, `EMP`, `JOBS`, `RESTORE`, `REGIONS`, `STYLES`, the XP curve (`XPT`, `lvlOf`). |
 | `js/world.js` | State `S` (`fresh()`), the hidden island simulation (`buildWorld`, `buildHub`, `buildDeep`, `OBJ`, `foes`), open tiles (`walk`, `nbrs`), the player `P` and tasks, stats (`maxHP`, `maxHit`, `pDef`), items and XP (`give`, `take`, `addXP`), island combat, actives, `update(dt)`, restore, summoning. |
 | `js/render.js` | Canvas `#cv`: `resize`, tile colours (`TOP`), sprites (`drawGruglin`, `drawFoe`, `drawObj`), floaters, `tickFX`. The island renderer is gone (H4). |
-| `js/ui.js` | Toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, goals (`currentGoal`), tips, `updateHUD`. |
+| `js/ui.js` | Toasts, modals, sheets (`openSheet`, `renderSheet`), the click handler for every `data-act`, shop, bounties, the goal bar's Go, tips, `updateHUD`. |
 | `js/hub.js` | The village hub (notes/ui.md "Village hub"): `PLACES`, `setRegion`, the train/hunt actions, the village drawing and input (`hubRender`, `hubTap`, `HIT`, `V`), the tray (`renderTray`), the pages (`HUB_SHEETS`: skill, Hunt, Map), `showHubNews`. |
+| `js/guide.js` | The guide (PLAN_guide.md, notes/ui.md "Tips and goals"): the `GUIDE` step table, `guideStep`, the resolver `nextNeed` / `levelNeed` / `spiritGoal`, and `currentGoal` (guide first, then `chainGoal`). Loads after `js/hub.js`. |
 | `js/vignette.js` | The living village (notes/ui.md "Village hub"): skill and foe vignettes (`vigTick`, `vigPick`, `drawVig`), spirits at work (`vJob`, `jobPop`), party spirits (`vParty`), the now-training chip and card (`nowChip`, `renderNow`). |
 | `js/rebuild.js` | Rebuilding the village (notes/ui.md "Rebuilding"): `BUILDS` and their tiers, spirit homes (`HOME`, `homeOf`), the repair moment (`checkBuilds`), moving in (`moveInAt`), the building, upgrade and dust drawings, the drawn Map (`mapVig`, `mapGo`). |
 | `js/board.js` | Every match-3 board (notes/board.md). |

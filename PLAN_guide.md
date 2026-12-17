@@ -1,8 +1,7 @@
 # PLAN_guide: a guided introduction to the skills
 
-Status: **proposal, waiting for Andy** (2026-12-16). No code yet. Build after Andy picks the
-"Choices for Andy" and polish G6 has landed (G6 touches `js/ui.js`, `css/style.css`, `js/main.js`,
-`js/board.js`, `js/delve.js`, `tests/index.html`).
+Status: **agreed** (2026-12-16, all option 1). Phase 1 (engine and resolver) built in v1.23.
+Phases 2–4 follow (§8). Grubroot Hash (D2) waits for phase 4, as §8 lists it there.
 
 **The problem:** a playtester kept asking "Where do I go?" and "What do I do?".
 
@@ -333,6 +332,11 @@ OK, through the parent session.
    - **Tests:** a sim check of the Thornback fight with and without the kit.
 
 ## 9. Choices for Andy
+
+**Decided (2026-12-16): all option 1.** A1 combat hidden until the reveal; B1 Grubcharm = 2 Grubroot + 1 Twig
+Plank; C1 the Circle's hum, then the spirits; D1 the tray adds skills one by one; E1 add Grubroot Hash; F1 existing
+saves skip the guide but get the better Go and the faint help; G1 the Thornback after a Mudslug warm-up; H1 no skip
+button, Settings → Guide off.
 
 Suggested defaults are marked ★.
 

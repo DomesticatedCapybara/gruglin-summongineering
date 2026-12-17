@@ -5,9 +5,9 @@
 // Only the game page itself is saved as index.html. Any other page on the site (tests, mockups)
 // goes straight to the network, so it can never replace the game in the offline cache.
 // Change CACHE on every release, and add every new file to FILES.
-const CACHE = 'gruglin-v27';
+const CACHE = 'gruglin-v28';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
-  'css/style.css', 'css/me.css', 'js/core.js', 'js/data.js', 'js/icons.js', 'js/world.js', 'js/render.js', 'js/ui.js', 'js/hub.js', 'js/vignette.js', 'js/rebuild.js', 'js/board.js', 'js/delve.js', 'js/audio.js', 'js/feel.js', 'js/trans.js', 'js/reward.js', 'js/me.js', 'js/music.js', 'js/save.js',
+  'css/style.css', 'css/me.css', 'js/core.js', 'js/data.js', 'js/icons.js', 'js/world.js', 'js/render.js', 'js/ui.js', 'js/hub.js', 'js/guide.js', 'js/vignette.js', 'js/rebuild.js', 'js/board.js', 'js/delve.js', 'js/audio.js', 'js/feel.js', 'js/trans.js', 'js/reward.js', 'js/me.js', 'js/music.js', 'js/save.js',
   'js/changelog.js', 'js/main.js'];
 
 self.addEventListener('install', e => {

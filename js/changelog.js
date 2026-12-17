@@ -4,6 +4,12 @@
 // A line can be {t, delve:1}: it shows only once the delve door is open; an entry's td is its title then (v1.11+).
 'use strict';
 const CHANGELOG=[
+  {v:'1.23',d:'2026-12-16',t:'Clearer goals',n:[
+    'Go always takes you somewhere useful. When a goal needs something you don\'t have yet, it points at the first thing you can do right now, with its row outlined.',
+    'New players get a gentler start: one skill leads to the next, each step building on the last.',
+    'Goals are shorter, with your progress at the end (6/10).',
+    'Grubcharms are now bound from 2 Grubroot and a Twig Plank.',
+  ]},
   {v:'1.22',d:'2026-12-16',t:'Smooth moves',n:[
     'Pages slide up from the bottom bar over a soft dim of the village and slide back down when you close them. Switching tabs slides sideways, in the order of the bar.',
     'Starting a board flashes its button and opens the board through a round iris; the tiles drop in column by column.',

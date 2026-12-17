@@ -1347,9 +1347,9 @@ async function run() {
   });
   // --- your Gruglin's look (PLAN_character.md C1) ---
   await check('character C1: save version 8; old saves keep today\'s look and Moss skin, and begun saves are asked once', () => {
-    expect(G.SAVE_V === 8 && W.eval('fresh()').me === null, 'fresh: ' + G.SAVE_V);
+    expect(G.SAVE_V >= 8 && W.eval('fresh()').me === null, 'fresh: ' + G.SAVE_V);
     const begun = G.migrate({ v: 7, intro: true, xp: {}, set: {} }), unbegun = G.migrate({ v: 7, xp: {}, set: {} });
-    expect(begun.v === 8 && begun.me === null && begun.meAsk === 1 && unbegun.me === null && !unbegun.meAsk, 'migrate: ' + JSON.stringify([begun.me, begun.meAsk, unbegun.meAsk]));
+    expect(begun.v === G.SAVE_V && begun.me === null && begun.meAsk === 1 && unbegun.me === null && !unbegun.meAsk, 'migrate: ' + JSON.stringify([begun.me, begun.meAsk, unbegun.meAsk]));
     const kept = G.migrate({ v: 8, xp: {}, set: {}, me: { name: 'Snibwick', look: 'g', st: 'bow', skin: 'bog' } }); expect(kept.me.st === 'bow' && kept.me.skin === 'bog', 'a v8 look was lost');
     const me0 = G.S.me; G.S.me = null; const o = W.eval('meLook()'); G.S.me = me0;
     expect(o.player && o.pres === 't' && o.st === 'cone' && o.skin === '#7fbf4d', 'no look should draw today\'s look: ' + JSON.stringify(o));
@@ -1948,6 +1948,90 @@ async function run() {
     W.eval('dTrIn()'); expect(!d.hidden && dw.classList.contains('trpre'), 'no door'); await sleep(1100); expect(d.hidden && !dw.classList.contains('trpre'), 'the door did not end');
     W.eval('dTrOut()'); expect(!f.hidden && f.classList.contains('dusk'), 'no dusk fade'); await sleep(800); expect(f.hidden, 'the dusk fade did not end');
   }));
+  // --- the guide (PLAN_guide.md phase 1): the step table, the resolver, save v9 ---
+  {
+    const useS = o => { for (const k of Object.keys(G.S)) delete G.S[k]; Object.assign(G.S, JSON.parse(JSON.stringify(o))); };
+    const goCheck = (g, tag) => {
+      expect(g && g.go, tag + ': no Go for "' + (g && g.t) + '"');
+      expect(g.t.length <= 64, tag + ': goal text too long (' + g.t.length + '): ' + g.t);
+      W.eval('if(task)stopTask();GOAL=currentGoal()'); const go = g.go;
+      try {
+        if (go.sk) {
+          G.openSkill(go.sk); const row = doc().querySelector('#shBody .goal');
+          expect(row, tag + ': no goal row on ' + go.sk + ' for "' + g.t + '"');
+          const b = row.querySelector('[data-act=trainN],[data-act=trainR],[data-act=summon]');
+          expect(b && !b.disabled, tag + ': the goal row\'s button is missing or disabled for "' + g.t + '"');
+        } else if (go.sheet === 'hunt') {
+          G.openSheet('hunt'); const row = doc().querySelector('#shBody .hr.goal');
+          expect(row && row.querySelector('[data-act=battle]'), tag + ': no foe row to battle for "' + g.t + '"');
+        } else if (go.sheet) expect(['gruglins', 'play', 'shop', 'map'].includes(go.sheet), tag + ': unknown sheet ' + go.sheet);
+        else if (go.ui) { W.eval('updateHUD()'); expect(doc().querySelector(go.ui), tag + ': nothing to press at ' + go.ui + ' for "' + g.t + '"'); }
+        else expect(go.burrow, tag + ': a Go that leads nowhere: ' + JSON.stringify(go));
+      } finally { G.closeSheet(); }
+    };
+    const grant = st => { const d = st.done;
+      if (d.got) G.give(d.got[0], Math.max(1, d.got[1] - (G.S.got[d.got[0]] || 0)), 0, 0, true);
+      else if (d.lv) G.S.xp[d.lv[0]] = Math.max(G.S.xp[d.lv[0]] || 0, W.eval('XPT')[d.lv[1]]);
+      else if (d.own) G.give(d.own, 1, 0, 0, true);
+      else if (d.seen) G.S.seen[d.seen] = 1;
+      else if (d.beaten) G.S.beaten[d.beaten] = 1;
+      else if (d.spirit) { G.S.grubs.push(d.spirit); if (G.S.party.length < W.eval('partySlots()')) G.S.party.push(d.spirit); }
+    };
+    const freshS = () => { const f = W.eval('fresh()'); f.set = JSON.parse(JSON.stringify(G.S.set)); f.tips = { ...G.S.tips }; return f; };
+    await check('guide: a fresh save walks every step, and every goal (also with an empty bag) has a Go to an enabled row', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S)), tq = W.eval('JSON.stringify(tipQ)');
+      try {
+        useS(freshS()); expect(!G.S.guide.done && W.eval('guideStep()').id === 'w1', 'a fresh save does not start at w1');
+        expect(/Twiglog/.test(G.currentGoal().t) && G.currentGoal().node === 'twigtree', 'the first goal is not chopping: ' + G.currentGoal().t);
+        const walked = [];
+        for (let n = 0; n < 80; n++) {
+          const st = W.eval('guideStep()'); if (!st) break; walked.push(st.id);
+          goCheck(G.currentGoal(), st.id);
+          const bag = JSON.stringify(G.S.bag); G.S.bag = {}; goCheck(G.currentGoal(), st.id + ' (empty bag)'); G.S.bag = JSON.parse(bag);
+          grant(st); const nx = W.eval('guideStep()'); expect(!nx || nx.id !== st.id, st.id + ': the step did not finish after its grant');
+        }
+        expect(G.S.guide.done === 1, 'the guide never finished: ' + walked.join(' '));
+        const want = W.eval('GUIDE.filter(s=>!s.skip||!s.skip()).map(s=>s.id)'); for (const id of want) expect(walked.includes(id), 'step ' + id + ' was skipped');
+        goCheck(G.currentGoal(), 'after the guide');
+        expect(!/Slug Goo|Mudslug/.test(W.eval('JSON.stringify(RECIPES.circle[0].in)')) && G.RECIPES.circle[0].in.twigplank === 1, 'Grubcharm still needs Slug Goo');
+      } finally { useS(s0); W.eval('tipQ=' + tq); }
+    });
+    await check('guide: the resolver walks back to the first thing you can do (Shiv with 1 bar and no ore: mine 4 ore)', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        useS(freshS()); G.S.xp.tinker = W.eval('XPT')[4]; G.S.bag = { copperbar: 1 };
+        const g = W.eval('nextNeed("shiv",1)'); expect(g && g.node === 'copperrock' && /Copper Ore · 0\/4/.test(g.t), 'got ' + JSON.stringify(g));
+        G.S.xp.tinker = 0; const l = W.eval('nextNeed("shiv",1)'); expect(l && /Tinkering to 4/.test(l.t), 'a level block: ' + JSON.stringify(l));
+        G.S.bag = { copper: 6 }; const c = W.eval('nextNeed("shiv",1)'); expect(c.rec === 'copperbar' && c.go.sk === 'smelt', 'with ore it should smelt: ' + JSON.stringify(c));
+      } finally { useS(s0); }
+    });
+    await check('guide: save v9; a v8 save that had begun loads with the guide done and still gets a Go', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        expect(G.SAVE_V === 9 && W.eval('fresh()').guide.step === 'w1', 'version ' + G.SAVE_V);
+        const m = G.migrate({ v: 8, intro: true, xp: { woodcut: 50 }, set: {}, got: { twiglog: 3 }, bag: { twiglog: 3 }, grubs: [], party: [] });
+        expect(m.v === 9 && m.guide.done === 1, 'old save: ' + JSON.stringify(m.guide));
+        const u = G.migrate({ v: 8, xp: {}, set: {} }); expect(!u.guide.done && u.guide.step === 'w1', 'unbegun save: ' + JSON.stringify(u.guide));
+        const k = G.migrate({ v: 9, xp: {}, set: {}, guide: { step: 'm1', done: 0 } }); expect(k.guide.step === 'm1' && k.guide.intro, 'a v9 guide was lost');
+        m.set = G.S.set; useS(m); expect(W.eval('guideStep()') === null, 'an old save is in the guide');
+        const g = G.currentGoal(); goCheck(g, 'old save'); expect(!/Slug Goo|Mudslug/.test(g.t), 'an old save is sent to fight for charms: ' + g.t);
+      } finally { useS(s0); }
+    });
+    await check('guide: the "gather what Clonk needs" goal always has a Go', () => {
+      const s0 = JSON.parse(JSON.stringify(G.S));
+      try {
+        const base = freshS(); base.guide.done = 1; base.intro = true; base.grubs = ['chopsy']; base.party = ['chopsy'];
+        base.seen = { usedActive: 1, openedGrubs: 1, focus: 1, bounty: 1, shop: 1, burrow: 1 }; base.got = { twigplank: 1, roastfish: 1 };
+        const bags = [{}, { copper: 10 }, { copper: 4, twigplank: 4 }, { copper: 10, twigplank: 4, grubcharm: 1 }, { grubroot: 9 }, { twiglog: 30 }, { copper: 10, twigplank: 4, grubcharm: 3, grubroot: 2 }, { twigplank: 1, grubroot: 1 }];
+        for (const inGuide of [false, true]) for (const slv of [1, 4]) for (const bag of bags) {
+          useS(base); G.S.bag = { ...bag }; G.S.xp.summon = W.eval('XPT')[slv];
+          if (inGuide) { G.S.guide = { step: 's4', intro: {}, done: 0 }; G.S.got = { twiglog: 10, twigplank: 4, grubroot: 4, grubcharm: 2, copper: 6, copperbar: 3, chatchet: 1, cpick: 1 }; G.S.xp.tinker = W.eval('XPT')[3]; }
+          const g = G.currentGoal(), tag = (inGuide ? 'guide' : 'chain') + ' summon ' + slv + ' bag ' + JSON.stringify(bag);
+          expect(/Clonk/.test(g.t), tag + ': not a Clonk goal: ' + g.t); goCheck(g, tag);
+        }
+      } finally { useS(s0); }
+    });
+  }
   await check('no script errors', () => expect(!errs.length, errs.join(' | ')));
   await check('the player save was never touched', () => expect(localStorage.getItem(PLAYER_KEY) === playerSave, 'player save changed'));
 
